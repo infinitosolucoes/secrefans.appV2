@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -15,7 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
-import { buttonClasses, CreatorCard, CtaPill, SectionHeader } from "@/components/ui";
+import { buttonClasses, CreatorCard, CtaPill, HeroReel, SectionHeader } from "@/components/ui";
 import { createServerSupabase } from "@/server/auth/supabase";
 
 /*
@@ -162,26 +161,8 @@ export default async function Landing() {
               </div>
             </div>
 
-            <div className="relative flex min-h-[340px] flex-[1_1_380px] items-center justify-center md:min-h-[440px]">
-              <div
-                aria-hidden
-                className="absolute aspect-square w-[min(400px,90%)] rounded-full border border-accent/70 shadow-[0_0_32px_color-mix(in_srgb,var(--rosa-neon)_60%,transparent),inset_0_0_40px_color-mix(in_srgb,var(--rosa-neon)_25%,transparent)]"
-              />
-              <div
-                aria-hidden
-                className="absolute aspect-square w-[min(300px,70%)] rounded-full bg-[radial-gradient(circle_at_50%_40%,var(--brand-deep),var(--surface)_75%)]"
-              />
-              <Image
-                src="/brand/simbolo-coracao-cadeado.png"
-                alt=""
-                width={180}
-                height={200}
-                className="relative w-[min(180px,45%)] mix-blend-screen"
-                priority
-              />
-              <p className="absolute right-0 bottom-2 -rotate-[7deg] type-script-fluid text-accent-text [text-shadow:0_0_14px_color-mix(in_srgb,var(--rosa-neon)_50%,transparent)]">
-                Aqui tem mais.
-              </p>
+            <div className="relative flex flex-[1_1_380px] items-center justify-center pb-8 md:py-4">
+              <HeroReel />
             </div>
           </div>
         </section>

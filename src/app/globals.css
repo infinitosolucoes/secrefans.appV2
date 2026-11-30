@@ -53,3 +53,85 @@
   -webkit-background-clip: text;
   color: transparent;
 }
+
+/*
+ * Hero da landing: vitrine de fotos em arco com troca lenta (ciclo de 18s, 3 fotos, 6s cada).
+ * Cada foto entra com um zoom que assenta; a barra de progresso acompanha a vez da foto.
+ * Sem movimento quando o usuário pede menos animação.
+ */
+@keyframes reel-photo {
+  0% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+  6% {
+    opacity: 1;
+  }
+  33.3% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  40% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes reel-bar {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  33.3% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  34% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+@keyframes reel-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+.reel-photo {
+  animation: reel-photo 18s ease-in-out infinite both;
+}
+.reel-bar {
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: reel-bar 18s linear infinite both;
+}
+.reel-glow {
+  animation: reel-glow 6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel-photo,
+  .reel-bar,
+  .reel-glow {
+    animation: none;
+  }
+  .reel-photo {
+    opacity: 0;
+  }
+  .reel-photo:first-child {
+    opacity: 1;
+  }
+  .reel-bar {
+    transform: scaleX(1);
+    opacity: 0.4;
+  }
+}

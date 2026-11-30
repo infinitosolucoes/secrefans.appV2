@@ -5,3 +5,4 @@ export * from "./Table";
 export * from "./brand";
 export * from "./stat";
 export * from "./ScrollRow";
+export * from "./HeroReel";
