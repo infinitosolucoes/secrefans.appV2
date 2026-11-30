@@ -24,7 +24,7 @@ export default async function Page() {
   const account = await getPayoutAccount(user.id, "asaas");
 
   return (
-    <AppShell user={user} active="/estudio">
+    <AppShell user={user} active="/estudio/financeiro">
       <PageHeader
         eyebrow="Studio"
         title="Recebimentos"

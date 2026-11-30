@@ -71,6 +71,7 @@ test("rotas protegidas exigem login e preservam o destino", async ({ page }) => 
 
 test("logout encerra a sessão", async ({ page }) => {
   await login(page, USERS.fan.email);
+  await page.getByLabel("Menu da conta").click();
   await page.getByRole("button", { name: "Sair" }).click();
   await page.waitForURL("**/entrar");
   await page.goto("/inicio");

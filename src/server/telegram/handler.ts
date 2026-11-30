@@ -140,7 +140,10 @@ async function handlePrivate(ctx: Ctx, msg: Message): Promise<void> {
 
 async function handleJoinRequest(ctx: Ctx, req: ChatJoinRequest): Promise<void> {
   const groupId = ctx.config.groupId;
-  const [linked, member] = await Promise.all([ctx.repo.userFor(req.from.id), ctx.repo.getMember(req.from.id)]);
+  const [linked, member] = await Promise.all([
+    ctx.repo.userFor(req.from.id),
+    ctx.repo.getMember(req.from.id),
+  ]);
 
   if (linked?.status === "active" && member?.status !== "banned") {
     await ctx.api.approveChatJoinRequest(groupId, req.from.id);
@@ -190,7 +193,8 @@ async function handleChatMember(ctx: Ctx, upd: ChatMemberUpdated): Promise<void>
   // boas-vindas. Entra como "member" ou já como "restricted" com is_member (ex.: adicionado por um
   // admin com restrição vigente).
   const next = upd.new_chat_member;
-  const entering = next.status === "member" || (next.status === "restricted" && next.is_member === true);
+  const entering =
+    next.status === "member" || (next.status === "restricted" && next.is_member === true);
   if (entering && !isInside(upd.old_chat_member)) {
     await registerEntry(ctx, user.id);
     const settings = await ctx.repo.getSettings();
@@ -242,7 +246,12 @@ async function handleEditedGroupMessage(ctx: Ctx, msg: Message): Promise<void> {
   await checkSpam(ctx, msg, from, { flood: false });
 }
 
-async function handleModeration(ctx: Ctx, msg: Message, from: User, cmd: ModerationCommand): Promise<void> {
+async function handleModeration(
+  ctx: Ctx,
+  msg: Message,
+  from: User,
+  cmd: ModerationCommand,
+): Promise<void> {
   const groupId = ctx.config.groupId;
   const deleteCommand = () => ignoreApiError(ctx.api.deleteMessage(groupId, msg.message_id));
 
@@ -313,14 +322,24 @@ async function handleReport(
     hasMedia: hasMedia(reported),
   });
   await ignoreApiError(
-    ctx.api.sendMessage(from.id, "Recebemos sua denúncia. Obrigado por ajudar a manter o grupo VIP seguro."),
+    ctx.api.sendMessage(
+      from.id,
+      "Recebemos sua denúncia. Obrigado por ajudar a manter o grupo VIP seguro.",
+    ),
   );
 }
 
-async function checkSpam(ctx: Ctx, msg: Message, from: User, opts = { flood: true }): Promise<void> {
+async function checkSpam(
+  ctx: Ctx,
+  msg: Message,
+  from: User,
+  opts = { flood: true },
+): Promise<void> {
   const settings = await ctx.repo.getSettings();
   const hash = opts.flood ? textHash(msg) : null;
-  const recent = hash ? await ctx.repo.countRecentHash(from.id, hash, settings.floodWindowSeconds) : 0;
+  const recent = hash
+    ? await ctx.repo.countRecentHash(from.id, hash, settings.floodWindowSeconds)
+    : 0;
   // Sem flood, o limite infinito desliga só essa regra no detectSpam.
   const verdict = detectSpam(
     msg,

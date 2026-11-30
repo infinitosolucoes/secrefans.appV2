@@ -15,7 +15,9 @@ vi.mock("@/server/telegram/client", () => ({
 vi.mock("@/server/telegram/repo", () => ({
   createTelegramRepo: vi.fn(() => ({ markUpdateSeen })),
 }));
-vi.mock("@/server/telegram/handler", () => ({ handleUpdate: (...a: unknown[]) => handleUpdate(...a) }));
+vi.mock("@/server/telegram/handler", () => ({
+  handleUpdate: (...a: unknown[]) => handleUpdate(...a),
+}));
 vi.mock("@/lib/env", () => ({ publicEnv: () => ({ NEXT_PUBLIC_SITE_URL: "https://site.test" }) }));
 
 import { POST } from "@/app/api/webhooks/telegram/route";

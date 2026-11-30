@@ -66,7 +66,7 @@ export default async function Page() {
   ).length;
 
   return (
-    <AppShell user={user} active="/estudio">
+    <AppShell user={user} active="/estudio/financeiro">
       <PageHeader
         eyebrow="Studio"
         title="Vendas"

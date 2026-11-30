@@ -13,7 +13,10 @@ describe("parseCommand", () => {
   });
 
   it("ban com menção ao bot e motivo", () => {
-    expect(parseCommand("/banir@SfBot spam pesado", BOT)).toEqual({ kind: "ban", reason: "spam pesado" });
+    expect(parseCommand("/banir@SfBot spam pesado", BOT)).toEqual({
+      kind: "ban",
+      reason: "spam pesado",
+    });
   });
 
   it("ignora comando endereçado a outro bot", () => {
@@ -21,7 +24,11 @@ describe("parseCommand", () => {
   });
 
   it("mute com duração válida e inválida", () => {
-    expect(parseCommand("/silenciar 7d flood", BOT)).toEqual({ kind: "mute", hours: 168, reason: "flood" });
+    expect(parseCommand("/silenciar 7d flood", BOT)).toEqual({
+      kind: "mute",
+      hours: 168,
+      reason: "flood",
+    });
     expect(parseCommand("/silenciar 2h", BOT)).toBeNull();
     // Chaves herdadas do protótipo não são durações.
     for (const k of ["constructor", "toString", "__proto__", "hasOwnProperty", "valueOf"]) {
@@ -35,7 +42,11 @@ describe("parseCommand", () => {
 
   it("denunciar com apelidos de motivo", () => {
     const r = (t: string) => parseCommand(t, BOT);
-    expect(r("/denunciar menor")).toEqual({ kind: "report", reason: "menor_de_idade", details: "" });
+    expect(r("/denunciar menor")).toEqual({
+      kind: "report",
+      reason: "menor_de_idade",
+      details: "",
+    });
     expect(r("/denunciar nao consensual")).toMatchObject({ reason: "nao_consensual" });
     expect(r("/denunciar não consensual")).toMatchObject({ reason: "nao_consensual" });
     expect(r("/denunciar spam")).toMatchObject({ reason: "spam" });
@@ -43,7 +54,11 @@ describe("parseCommand", () => {
     expect(r("/denunciar copia")).toMatchObject({ reason: "direitos_autorais" });
     expect(r("/denunciar direitos")).toMatchObject({ reason: "direitos_autorais" });
     expect(r("/denunciar")).toEqual({ kind: "report", reason: "outro", details: "" });
-    expect(r("/denunciar golpe de pix")).toEqual({ kind: "report", reason: "outro", details: "golpe de pix" });
+    expect(r("/denunciar golpe de pix")).toEqual({
+      kind: "report",
+      reason: "outro",
+      details: "golpe de pix",
+    });
   });
 
   it("texto que não é comando", () => {
@@ -53,10 +68,20 @@ describe("parseCommand", () => {
   });
 });
 
-const settings = { allowedDomains: ["secretfans.app.br"], floodRepeatLimit: 3, floodWindowSeconds: 60 };
+const settings = {
+  allowedDomains: ["secretfans.app.br"],
+  floodRepeatLimit: 3,
+  floodWindowSeconds: 60,
+};
 
 function msg(text: string, entities?: MessageEntity[], extra: Partial<Message> = {}): Message {
-  return { message_id: 1, chat: { id: 1, type: "supergroup" } as Message["chat"], text, entities, ...extra };
+  return {
+    message_id: 1,
+    chat: { id: 1, type: "supergroup" } as Message["chat"],
+    text,
+    entities,
+    ...extra,
+  };
 }
 function urlEntity(text: string, url: string): MessageEntity {
   return { type: "url", offset: text.indexOf(url), length: url.length };
@@ -72,7 +97,10 @@ describe("detectSpam", () => {
 
   it("bloqueia link externo", () => {
     const t = "veja https://evil.com";
-    expect(detectSpam(msg(t, [urlEntity(t, "https://evil.com")]), settings, 0)).toEqual({ spam: true, rule: "link" });
+    expect(detectSpam(msg(t, [urlEntity(t, "https://evil.com")]), settings, 0)).toEqual({
+      spam: true,
+      rule: "link",
+    });
   });
 
   it("bloqueia text_link", () => {
@@ -84,16 +112,23 @@ describe("detectSpam", () => {
   it("detecta convites e canais do Telegram", () => {
     expect(detectSpam(msg("t.me/+AbC"), settings, 0)).toEqual({ spam: true, rule: "invite" });
     const j = "https://t.me/joinchat/x";
-    expect(detectSpam(msg(j, [urlEntity(j, j)]), settings, 0)).toEqual({ spam: true, rule: "invite" });
+    expect(detectSpam(msg(j, [urlEntity(j, j)]), settings, 0)).toEqual({
+      spam: true,
+      rule: "invite",
+    });
     expect(detectSpam(msg("t.me/algumcanal"), settings, 0)).toEqual({ spam: true, rule: "invite" });
   });
 
   it("encaminhamento de canal vs usuário", () => {
-    expect(detectSpam(msg("oi", undefined, { forward_origin: { type: "channel" } }), settings, 0)).toEqual({
+    expect(
+      detectSpam(msg("oi", undefined, { forward_origin: { type: "channel" } }), settings, 0),
+    ).toEqual({
       spam: true,
       rule: "channel_forward",
     });
-    expect(detectSpam(msg("oi", undefined, { forward_origin: { type: "user" } }), settings, 0)).toEqual({ spam: false });
+    expect(
+      detectSpam(msg("oi", undefined, { forward_origin: { type: "user" } }), settings, 0),
+    ).toEqual({ spam: false });
   });
 
   it("flood quando a mensagem atual atinge o limite", () => {

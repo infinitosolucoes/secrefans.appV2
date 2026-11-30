@@ -25,7 +25,13 @@ async function targetMeta(ctx: Ctx, tgId: number): Promise<Record<string, unknow
   return { targetUserId: linked?.userId ?? null };
 }
 
-async function mute(ctx: Ctx, tgId: number, hours: number, actor: string | null, warnings?: number) {
+async function mute(
+  ctx: Ctx,
+  tgId: number,
+  hours: number,
+  actor: string | null,
+  warnings?: number,
+) {
   const until = new Date(nowOf(ctx).getTime() + hours * 3600 * 1000);
   await ctx.api.restrictChatMember(ctx.config.groupId, tgId, Math.floor(until.getTime() / 1000));
   await ctx.repo.upsertMember(tgId, {
@@ -38,7 +44,12 @@ async function mute(ctx: Ctx, tgId: number, hours: number, actor: string | null,
 }
 
 /** +1 advertência; ao atingir o limite, silencia por auto_mute_hours e zera o contador. */
-export async function applyWarning(ctx: Ctx, tgId: number, actor: string | null, reason: string): Promise<void> {
+export async function applyWarning(
+  ctx: Ctx,
+  tgId: number,
+  actor: string | null,
+  reason: string,
+): Promise<void> {
   const [settings, member, meta] = await Promise.all([
     ctx.repo.getSettings(),
     ctx.repo.getMember(tgId),
@@ -47,7 +58,11 @@ export async function applyWarning(ctx: Ctx, tgId: number, actor: string | null,
   const next = escalate(member?.warnings ?? 0, settings.warnLimit);
   if (next.mute) {
     const until = await mute(ctx, tgId, settings.autoMuteHours, actor, next.warnings);
-    await ctx.repo.logAction(actor, "telegram.warn", tgId, reason, { ...meta, warnings: next.warnings, autoMute: true });
+    await ctx.repo.logAction(actor, "telegram.warn", tgId, reason, {
+      ...meta,
+      warnings: next.warnings,
+      autoMute: true,
+    });
     await ctx.repo.logAction(actor, "telegram.mute", tgId, reason, {
       ...meta,
       hours: settings.autoMuteHours,
@@ -57,7 +72,10 @@ export async function applyWarning(ctx: Ctx, tgId: number, actor: string | null,
     return;
   }
   await ctx.repo.upsertMember(tgId, { warnings: next.warnings, lastActionBy: actor });
-  await ctx.repo.logAction(actor, "telegram.warn", tgId, reason, { ...meta, warnings: next.warnings });
+  await ctx.repo.logAction(actor, "telegram.warn", tgId, reason, {
+    ...meta,
+    warnings: next.warnings,
+  });
 }
 
 export async function applyMute(
@@ -69,10 +87,19 @@ export async function applyMute(
 ): Promise<void> {
   const until = await mute(ctx, tgId, hours, actor);
   const meta = await targetMeta(ctx, tgId);
-  await ctx.repo.logAction(actor, "telegram.mute", tgId, reason, { ...meta, hours, until: until.toISOString() });
+  await ctx.repo.logAction(actor, "telegram.mute", tgId, reason, {
+    ...meta,
+    hours,
+    until: until.toISOString(),
+  });
 }
 
-export async function applyBan(ctx: Ctx, tgId: number, actor: string | null, reason: string): Promise<void> {
+export async function applyBan(
+  ctx: Ctx,
+  tgId: number,
+  actor: string | null,
+  reason: string,
+): Promise<void> {
   // Bot API primeiro: se ela falhar, o banco não fica dizendo "banned" com a pessoa no grupo.
   // Sem corrida com o update de saída gerado pelo ban (outra chamada do webhook): ele usa markLeft,
   // que nunca sobrescreve "banned", e se chegar antes deste upsert, o upsert vence de qualquer jeito.

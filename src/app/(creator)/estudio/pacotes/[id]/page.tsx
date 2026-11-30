@@ -38,7 +38,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   }
 
   return (
-    <AppShell user={user} active="/estudio">
+    <AppShell user={user} active="/estudio/pacotes">
       <Link href="/estudio/pacotes" className="type-label text-accent-text hover:underline">
         ← Pacotes
       </Link>

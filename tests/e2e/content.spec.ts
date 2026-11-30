@@ -41,7 +41,7 @@ test("criador publica post grátis e PPV com foto", async ({ page }) => {
     if (visibility === "PPV") await page.getByLabel("Preço (R$)").fill("19,90");
     await page.getByLabel(/Declaro que tenho os direitos/).check();
     await page.getByRole("button", { name: "Publicar" }).click();
-    await page.waitForURL("**/estudio?salvo=1");
+    await page.waitForURL("**/estudio/publicacoes?salvo=1");
     await expect(page.getByText(text)).toBeVisible();
   }
 });

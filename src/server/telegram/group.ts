@@ -52,7 +52,13 @@ export async function removeUserFromGroup(
   if (opts?.ban) {
     await api.banChatMember(groupId, tgId);
     await repo.upsertMember(tgId, { status: "banned", lastActionBy: actor });
-    await repo.logAction(actor, "telegram.ban", tgId, reason, opts.cause ? { cause: opts.cause } : undefined);
+    await repo.logAction(
+      actor,
+      "telegram.ban",
+      tgId,
+      reason,
+      opts.cause ? { cause: opts.cause } : undefined,
+    );
     return;
   }
 
@@ -68,7 +74,10 @@ export async function removeUserFromGroup(
  * vigente é reaplicado na volta. Sem vínculo ou com o bot desligado não faz nada; erros da Bot API
  * propagam para quem chamou decidir.
  */
-export async function restoreUserAfterReactivation(userId: string, actor: string | null): Promise<void> {
+export async function restoreUserAfterReactivation(
+  userId: string,
+  actor: string | null,
+): Promise<void> {
   const deps = defaultDeps();
   if (!deps) return;
   const { api, repo, groupId } = deps;
@@ -81,7 +90,9 @@ export async function restoreUserAfterReactivation(userId: string, actor: string
 
   await api.unbanChatMember(groupId, tgId);
   await repo.upsertMember(tgId, { status: "left", lastActionBy: actor });
-  await repo.logAction(actor, "telegram.unban", tgId, REACTIVATION_REASON, { cause: "account_reactivated" });
+  await repo.logAction(actor, "telegram.unban", tgId, REACTIVATION_REASON, {
+    cause: "account_reactivated",
+  });
 }
 
 /**

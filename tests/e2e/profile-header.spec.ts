@@ -34,9 +34,7 @@ test("visitante vê contadores, abre a bio e troca para Mídias", async ({ page 
   await page.getByRole("link", { name: /^Mídias \(\d+\)$/ }).click();
   await page.waitForURL(/aba=midias/);
   await expect(
-    page
-      .getByRole("list", { name: "Mídias" })
-      .or(page.getByText("Nenhuma foto ou vídeo ainda")),
+    page.getByRole("list", { name: "Mídias" }).or(page.getByText("Nenhuma foto ou vídeo ainda")),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /^Postagens \(\d+\)$/ })).toBeVisible();
 });

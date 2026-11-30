@@ -62,7 +62,7 @@ export async function savePostAction(input: unknown): Promise<ActionResult> {
     }
   }
 
-  revalidatePath("/estudio");
+  revalidatePath("/estudio", "layout");
   revalidatePath(`/${user.handle}`);
   return {
     ok: true,
@@ -72,7 +72,7 @@ export async function savePostAction(input: unknown): Promise<ActionResult> {
 }
 
 export async function setPostStatusAction(fd: FormData): Promise<void> {
-  const user = await requireRole(["creator"], "/estudio");
+  const user = await requireRole(["creator"], "/estudio/publicacoes");
   const id = String(fd.get("postId") ?? "");
   const status = String(fd.get("status") ?? "");
   if (!UUID_RE.test(id) || (status !== "published" && status !== "draft")) return;
@@ -84,13 +84,13 @@ export async function setPostStatusAction(fd: FormData): Promise<void> {
     .update(attest ? { status, content_attested_at: new Date().toISOString() } : { status })
     .eq("id", id)
     .eq("creator_id", user.id);
-  revalidatePath("/estudio");
+  revalidatePath("/estudio", "layout");
   revalidatePath(`/${user.handle}`);
 }
 
 /** Exclui um rascunho e os arquivos dele. Publicados precisam voltar a rascunho antes. */
 export async function deleteDraftAction(fd: FormData): Promise<void> {
-  const user = await requireRole(["creator"], "/estudio");
+  const user = await requireRole(["creator"], "/estudio/publicacoes");
   const id = String(fd.get("postId") ?? "");
   if (!UUID_RE.test(id)) return;
   const supabase = await createServerSupabase();
@@ -108,7 +108,7 @@ export async function deleteDraftAction(fd: FormData): Promise<void> {
     m.poster_path ? [m.storage_path, m.poster_path] : [m.storage_path],
   );
   if (!error && paths.length > 0) await supabase.storage.from(POST_MEDIA_BUCKET).remove(paths);
-  revalidatePath("/estudio");
+  revalidatePath("/estudio", "layout");
 }
 
 export async function toggleLikeAction(postId: string, like: boolean): Promise<ActionResult> {

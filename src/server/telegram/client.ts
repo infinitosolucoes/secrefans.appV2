@@ -16,7 +16,11 @@ export class TelegramApiError extends Error {
 }
 
 export interface BotApi {
-  sendMessage(chatId: number, text: string, opts?: { replyTo?: number }): Promise<{ message_id: number }>;
+  sendMessage(
+    chatId: number,
+    text: string,
+    opts?: { replyTo?: number },
+  ): Promise<{ message_id: number }>;
   deleteMessage(chatId: number, messageId: number): Promise<void>;
   approveChatJoinRequest(chatId: number, userId: number): Promise<void>;
   declineChatJoinRequest(chatId: number, userId: number): Promise<void>;
@@ -58,7 +62,11 @@ export function createBotApi(
   fetchImpl: typeof fetch = fetch,
   sleep: (ms: number) => Promise<void> = defaultSleep,
 ): BotApi {
-  async function call<T>(method: string, params: Record<string, unknown>, retried = false): Promise<T> {
+  async function call<T>(
+    method: string,
+    params: Record<string, unknown>,
+    retried = false,
+  ): Promise<T> {
     let json: {
       ok: boolean;
       result?: T;
@@ -131,7 +139,9 @@ export function createBotApi(
       await api.unbanChatMember(chatId, userId);
     },
     getChatAdministratorIds: async (chatId) => {
-      const r = await call<{ user: { id: number } }[]>("getChatAdministrators", { chat_id: chatId });
+      const r = await call<{ user: { id: number } }[]>("getChatAdministrators", {
+        chat_id: chatId,
+      });
       return r.map((m) => m.user.id);
     },
   };

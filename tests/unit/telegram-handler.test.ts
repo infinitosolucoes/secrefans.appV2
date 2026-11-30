@@ -29,12 +29,17 @@ function fakeApi() {
     deleteMessage: vi.fn<BotApi["deleteMessage"]>(async () => {}),
     approveChatJoinRequest: vi.fn<BotApi["approveChatJoinRequest"]>(async () => {}),
     declineChatJoinRequest: vi.fn<BotApi["declineChatJoinRequest"]>(async () => {}),
-    createChatInviteLink: vi.fn<BotApi["createChatInviteLink"]>(async () => "https://t.me/+convite"),
+    createChatInviteLink: vi.fn<BotApi["createChatInviteLink"]>(
+      async () => "https://t.me/+convite",
+    ),
     restrictChatMember: vi.fn<BotApi["restrictChatMember"]>(async () => {}),
     banChatMember: vi.fn<BotApi["banChatMember"]>(async () => {}),
     unbanChatMember: vi.fn<BotApi["unbanChatMember"]>(async () => {}),
     kickChatMember: vi.fn<BotApi["kickChatMember"]>(async () => {}),
-    getChatAdministratorIds: vi.fn<BotApi["getChatAdministratorIds"]>(async () => [ADMIN.id, PLAIN_ADMIN.id]),
+    getChatAdministratorIds: vi.fn<BotApi["getChatAdministratorIds"]>(async () => [
+      ADMIN.id,
+      PLAIN_ADMIN.id,
+    ]),
   } satisfies BotApi;
 }
 
@@ -42,10 +47,14 @@ function fakeRepo() {
   return {
     markUpdateSeen: vi.fn(async () => true),
     getSettings: vi.fn(async () => SETTINGS),
-    consumeLinkCode: vi.fn<TelegramRepo["consumeLinkCode"]>(async () => ({ ok: true, userId: "u-fan" })),
+    consumeLinkCode: vi.fn<TelegramRepo["consumeLinkCode"]>(async () => ({
+      ok: true,
+      userId: "u-fan",
+    })),
     userFor: vi.fn<TelegramRepo["userFor"]>(async (tgId: number) => {
       if (tgId === ADMIN.id) return { userId: "u-mod", status: "active", canModerate: true };
-      if (tgId === PLAIN_ADMIN.id) return { userId: "u-admin", status: "active", canModerate: false };
+      if (tgId === PLAIN_ADMIN.id)
+        return { userId: "u-admin", status: "active", canModerate: false };
       if (tgId === FAN.id) return { userId: "u-fan", status: "active", canModerate: false };
       return null;
     }),
@@ -98,7 +107,13 @@ function privateMsg(from: User, text: string): Update {
 }
 
 function replyTo(author: User, extra: Partial<Message> = {}): Message {
-  return { message_id: 400, from: author, chat: { id: GROUP, type: "supergroup" }, text: "oi", ...extra };
+  return {
+    message_id: 400,
+    from: author,
+    chat: { id: GROUP, type: "supergroup" },
+    text: "oi",
+    ...extra,
+  };
 }
 
 describe("/start no privado", () => {
@@ -126,7 +141,10 @@ describe("/start no privado", () => {
     repo.consumeLinkCode.mockResolvedValueOnce({ ok: false, error: "taken" });
     await handleUpdate(ctx, privateMsg(FAN, "/start abc"));
     expect(api.createChatInviteLink).not.toHaveBeenCalled();
-    expect(api.sendMessage).toHaveBeenCalledWith(FAN.id, "Este Telegram já está vinculado a outra conta Secretfans");
+    expect(api.sendMessage).toHaveBeenCalledWith(
+      FAN.id,
+      "Este Telegram já está vinculado a outra conta Secretfans",
+    );
   });
 
   it("conta inativa", async () => {
@@ -176,7 +194,9 @@ describe("pedido de entrada", () => {
 
   it("falha ao avisar no privado é ignorada", async () => {
     const { TelegramApiError } = await import("@/server/telegram/client");
-    api.sendMessage.mockRejectedValueOnce(new TelegramApiError("sendMessage", 403, "bot was blocked"));
+    api.sendMessage.mockRejectedValueOnce(
+      new TelegramApiError("sendMessage", 403, "bot was blocked"),
+    );
     await expect(handleUpdate(ctx, join(OTHER))).resolves.toBeUndefined();
     expect(api.declineChatJoinRequest).toHaveBeenCalled();
   });
@@ -219,7 +239,10 @@ describe("entrada e saída", () => {
   });
 
   it("restrito que sai do grupo (is_member=false) conta como saída", async () => {
-    await handleUpdate(ctx, member(FAN, "restricted", "restricted", { oldIsMember: true, newIsMember: false }));
+    await handleUpdate(
+      ctx,
+      member(FAN, "restricted", "restricted", { oldIsMember: true, newIsMember: false }),
+    );
     expect(repo.markLeft).toHaveBeenCalledWith(FAN.id);
   });
 
@@ -236,16 +259,28 @@ describe("entrada e saída", () => {
 
   it("silenciado que desvincula e volta: reaplica a restrição até muted_until e mantém muted", async () => {
     const until = new Date(NOW.getTime() + 5 * 3600 * 1000);
-    repo.getMember.mockResolvedValue({ status: "left", warnings: 0, mutedUntil: until.toISOString() });
+    repo.getMember.mockResolvedValue({
+      status: "left",
+      warnings: 0,
+      mutedUntil: until.toISOString(),
+    });
     await handleUpdate(ctx, member(FAN, "left", "member"));
-    expect(api.restrictChatMember).toHaveBeenCalledWith(GROUP, FAN.id, Math.floor(until.getTime() / 1000));
+    expect(api.restrictChatMember).toHaveBeenCalledWith(
+      GROUP,
+      FAN.id,
+      Math.floor(until.getTime() / 1000),
+    );
     expect(repo.upsertMember).toHaveBeenCalledWith(FAN.id, { status: "muted" });
     expect(repo.upsertMember).not.toHaveBeenCalledWith(FAN.id, { status: "member" });
   });
 
   it("silêncio já vencido não é reaplicado", async () => {
     const past = new Date(NOW.getTime() - 3600 * 1000);
-    repo.getMember.mockResolvedValue({ status: "left", warnings: 0, mutedUntil: past.toISOString() });
+    repo.getMember.mockResolvedValue({
+      status: "left",
+      warnings: 0,
+      mutedUntil: past.toISOString(),
+    });
     await handleUpdate(ctx, member(FAN, "left", "member"));
     expect(api.restrictChatMember).not.toHaveBeenCalled();
     expect(repo.upsertMember).toHaveBeenCalledWith(FAN.id, { status: "member" });
@@ -253,7 +288,11 @@ describe("entrada e saída", () => {
 
   it("silêncio a menos de 30 s do fim não é reaplicado (o Telegram trataria como permanente)", async () => {
     const soon = new Date(NOW.getTime() + 10 * 1000);
-    repo.getMember.mockResolvedValue({ status: "left", warnings: 0, mutedUntil: soon.toISOString() });
+    repo.getMember.mockResolvedValue({
+      status: "left",
+      warnings: 0,
+      mutedUntil: soon.toISOString(),
+    });
     await handleUpdate(ctx, member(FAN, "left", "member"));
     expect(api.restrictChatMember).not.toHaveBeenCalled();
   });
@@ -279,10 +318,22 @@ describe("entrada e saída", () => {
 
 describe("comandos de moderação", () => {
   it("/banir em resposta, autor admin e moderador", async () => {
-    await handleUpdate(ctx, groupMsg(ADMIN, "/banir spam pesado", { reply_to_message: replyTo(FAN) }));
+    await handleUpdate(
+      ctx,
+      groupMsg(ADMIN, "/banir spam pesado", { reply_to_message: replyTo(FAN) }),
+    );
     expect(api.banChatMember).toHaveBeenCalledWith(GROUP, FAN.id);
-    expect(repo.upsertMember).toHaveBeenCalledWith(FAN.id, expect.objectContaining({ status: "banned" }));
-    expect(repo.logAction).toHaveBeenCalledWith("u-mod", "telegram.ban", FAN.id, "spam pesado", expect.anything());
+    expect(repo.upsertMember).toHaveBeenCalledWith(
+      FAN.id,
+      expect.objectContaining({ status: "banned" }),
+    );
+    expect(repo.logAction).toHaveBeenCalledWith(
+      "u-mod",
+      "telegram.ban",
+      FAN.id,
+      "spam pesado",
+      expect.anything(),
+    );
     expect(api.deleteMessage).toHaveBeenCalledWith(GROUP, 500);
     expect(api.sendMessage.mock.calls[0]?.[0]).toBe(GROUP);
     expect(repo.scheduleDelete).toHaveBeenCalledWith(GROUP, 900, 30);
@@ -345,18 +396,39 @@ describe("comandos de moderação", () => {
   });
 
   it("/silenciar 7d restringe até o prazo", async () => {
-    await handleUpdate(ctx, groupMsg(ADMIN, "/silenciar 7d flood", { reply_to_message: replyTo(FAN) }));
+    await handleUpdate(
+      ctx,
+      groupMsg(ADMIN, "/silenciar 7d flood", { reply_to_message: replyTo(FAN) }),
+    );
     expect(api.restrictChatMember).toHaveBeenCalledWith(GROUP, FAN.id, NOW_UNIX + 168 * 3600);
-    expect(repo.upsertMember).toHaveBeenCalledWith(FAN.id, expect.objectContaining({ status: "muted" }));
-    expect(repo.logAction).toHaveBeenCalledWith("u-mod", "telegram.mute", FAN.id, "flood", expect.anything());
+    expect(repo.upsertMember).toHaveBeenCalledWith(
+      FAN.id,
+      expect.objectContaining({ status: "muted" }),
+    );
+    expect(repo.logAction).toHaveBeenCalledWith(
+      "u-mod",
+      "telegram.mute",
+      FAN.id,
+      "flood",
+      expect.anything(),
+    );
   });
 
   it("/desbanir libera e grava left", async () => {
     repo.getMember.mockResolvedValue({ status: "banned", warnings: 0, mutedUntil: null });
     await handleUpdate(ctx, groupMsg(ADMIN, "/desbanir", { reply_to_message: replyTo(FAN) }));
     expect(api.unbanChatMember).toHaveBeenCalledWith(GROUP, FAN.id);
-    expect(repo.upsertMember).toHaveBeenCalledWith(FAN.id, expect.objectContaining({ status: "left" }));
-    expect(repo.logAction).toHaveBeenCalledWith("u-mod", "telegram.unban", FAN.id, "", expect.anything());
+    expect(repo.upsertMember).toHaveBeenCalledWith(
+      FAN.id,
+      expect.objectContaining({ status: "left" }),
+    );
+    expect(repo.logAction).toHaveBeenCalledWith(
+      "u-mod",
+      "telegram.unban",
+      FAN.id,
+      "",
+      expect.anything(),
+    );
   });
 
   it("/desbanir em quem não está banido: só apaga o comando", async () => {
@@ -378,8 +450,17 @@ describe("comandos de moderação", () => {
   it("/advertir soma advertência com o moderador como ator", async () => {
     repo.getMember.mockResolvedValue({ status: "member", warnings: 0, mutedUntil: null });
     await handleUpdate(ctx, groupMsg(ADMIN, "/advertir chato", { reply_to_message: replyTo(FAN) }));
-    expect(repo.upsertMember).toHaveBeenCalledWith(FAN.id, expect.objectContaining({ warnings: 1 }));
-    expect(repo.logAction).toHaveBeenCalledWith("u-mod", "telegram.warn", FAN.id, "chato", expect.anything());
+    expect(repo.upsertMember).toHaveBeenCalledWith(
+      FAN.id,
+      expect.objectContaining({ warnings: 1 }),
+    );
+    expect(repo.logAction).toHaveBeenCalledWith(
+      "u-mod",
+      "telegram.warn",
+      FAN.id,
+      "chato",
+      expect.anything(),
+    );
     expect(api.restrictChatMember).not.toHaveBeenCalled();
   });
 });
@@ -392,9 +473,24 @@ describe("antispam", () => {
     repo.getMember.mockResolvedValue({ status: "member", warnings: 0, mutedUntil: null });
     await handleUpdate(ctx, link(FAN));
     expect(api.deleteMessage).toHaveBeenCalledWith(GROUP, 500);
-    expect(repo.upsertMember).toHaveBeenCalledWith(FAN.id, expect.objectContaining({ warnings: 1 }));
-    expect(repo.logAction).toHaveBeenCalledWith(null, "telegram.warn", FAN.id, "spam:link", expect.anything());
-    expect(repo.logAction).toHaveBeenCalledWith(null, "telegram.spam_deleted", FAN.id, "spam:link", expect.anything());
+    expect(repo.upsertMember).toHaveBeenCalledWith(
+      FAN.id,
+      expect.objectContaining({ warnings: 1 }),
+    );
+    expect(repo.logAction).toHaveBeenCalledWith(
+      null,
+      "telegram.warn",
+      FAN.id,
+      "spam:link",
+      expect.anything(),
+    );
+    expect(repo.logAction).toHaveBeenCalledWith(
+      null,
+      "telegram.spam_deleted",
+      FAN.id,
+      "spam:link",
+      expect.anything(),
+    );
     expect(api.restrictChatMember).not.toHaveBeenCalled();
   });
 
@@ -445,14 +541,25 @@ describe("antispam", () => {
     };
     await handleUpdate(ctx, u);
     expect(api.deleteMessage).toHaveBeenCalledWith(GROUP, 501);
-    expect(repo.logAction).toHaveBeenCalledWith(null, "telegram.spam_deleted", FAN.id, "spam:link", expect.anything());
+    expect(repo.logAction).toHaveBeenCalledWith(
+      null,
+      "telegram.spam_deleted",
+      FAN.id,
+      "spam:link",
+      expect.anything(),
+    );
   });
 
   it("edição não conta para flood (não é mensagem nova)", async () => {
     repo.countRecentHash.mockResolvedValue(99);
     const u: Update = {
       update_id: nextId++,
-      edited_message: { message_id: 501, from: FAN, chat: { id: GROUP, type: "supergroup" }, text: "compre já" },
+      edited_message: {
+        message_id: 501,
+        from: FAN,
+        chat: { id: GROUP, type: "supergroup" },
+        text: "compre já",
+      },
     };
     await handleUpdate(ctx, u);
     expect(repo.countRecentHash).not.toHaveBeenCalled();
@@ -478,7 +585,12 @@ describe("antispam", () => {
   it("edição no privado é ignorada", async () => {
     const u: Update = {
       update_id: nextId++,
-      edited_message: { message_id: 1, from: FAN, chat: { id: FAN.id, type: "private" }, text: "/start abc" },
+      edited_message: {
+        message_id: 1,
+        from: FAN,
+        chat: { id: FAN.id, type: "private" },
+        text: "/start abc",
+      },
     };
     await handleUpdate(ctx, u);
     expect(repo.consumeLinkCode).not.toHaveBeenCalled();
@@ -539,7 +651,10 @@ describe("outros chats", () => {
       message: { message_id: 1, from: FAN, chat: { id: -999, type: "supergroup" }, text: "/banir" },
     };
     await handleUpdate(ctx, u);
-    const calls = [...Object.values(api), ...Object.values(repo)].reduce((n, f) => n + f.mock.calls.length, 0);
+    const calls = [...Object.values(api), ...Object.values(repo)].reduce(
+      (n, f) => n + f.mock.calls.length,
+      0,
+    );
     expect(calls).toBe(0);
   });
 });

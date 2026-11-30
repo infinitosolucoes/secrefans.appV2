@@ -51,7 +51,12 @@ describe("createBotApi", () => {
 
   it("429 com retry_after 1 tenta de novo uma vez", async () => {
     const f = fakeFetch([
-      { ok: false, error_code: 429, description: "Too Many Requests", parameters: { retry_after: 1 } },
+      {
+        ok: false,
+        error_code: 429,
+        description: "Too Many Requests",
+        parameters: { retry_after: 1 },
+      },
       { ok: true, result: { message_id: 9 } },
     ]);
     const sleep = vi.fn(async () => {});
@@ -64,7 +69,12 @@ describe("createBotApi", () => {
 
   it("429 com retry_after 5 lança sem tentar de novo", async () => {
     const f = fakeFetch([
-      { ok: false, error_code: 429, description: "Too Many Requests", parameters: { retry_after: 5 } },
+      {
+        ok: false,
+        error_code: 429,
+        description: "Too Many Requests",
+        parameters: { retry_after: 5 },
+      },
     ]);
     const sleep = vi.fn(async () => {});
     const api = createBotApi(TOKEN, f.impl, sleep);
@@ -88,9 +98,14 @@ describe("createBotApi", () => {
 
   it("timeout vira TelegramApiError status 0 com mensagem genérica", async () => {
     const impl = (async () => {
-      throw new DOMException(`The operation timed out: https://api.telegram.org/bot${TOKEN}/x`, "TimeoutError");
+      throw new DOMException(
+        `The operation timed out: https://api.telegram.org/bot${TOKEN}/x`,
+        "TimeoutError",
+      );
     }) as typeof fetch;
-    const err = await createBotApi(TOKEN, impl).deleteMessage(1, 2).catch((e) => e);
+    const err = await createBotApi(TOKEN, impl)
+      .deleteMessage(1, 2)
+      .catch((e) => e);
     expect(err).toBeInstanceOf(TelegramApiError);
     expect(err.status).toBe(0);
     expect(err.message).not.toContain(TOKEN);
@@ -102,7 +117,10 @@ describe("createBotApi", () => {
       { ok: true, result: true },
     ]);
     await createBotApi(TOKEN, f.impl).kickChatMember(-1, 42);
-    expect(f.calls.map((c) => c.url.split("/").pop())).toEqual(["banChatMember", "unbanChatMember"]);
+    expect(f.calls.map((c) => c.url.split("/").pop())).toEqual([
+      "banChatMember",
+      "unbanChatMember",
+    ]);
     expect(f.calls[1]!.body).toMatchObject({ chat_id: -1, user_id: 42, only_if_banned: true });
   });
 
@@ -187,11 +205,15 @@ describe("safeErrorMessage", () => {
   });
 
   it("erro do repo: usa a mensagem (operação + código)", () => {
-    expect(safeErrorMessage(new Error("telegram repo getMember: 42P01"))).toBe("telegram repo getMember: 42P01");
+    expect(safeErrorMessage(new Error("telegram repo getMember: 42P01"))).toBe(
+      "telegram repo getMember: 42P01",
+    );
   });
 
   it("outros erros e não-erros: texto fixo", () => {
-    expect(safeErrorMessage(new Error(`fetch https://api.telegram.org/bot${TOKEN}/x`))).toBe("erro interno");
+    expect(safeErrorMessage(new Error(`fetch https://api.telegram.org/bot${TOKEN}/x`))).toBe(
+      "erro interno",
+    );
     expect(safeErrorMessage("x")).toBe("erro interno");
     expect(safeErrorMessage(null)).toBe("erro interno");
   });

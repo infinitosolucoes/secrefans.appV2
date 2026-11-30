@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const isCurrent = month === currentMonth();
 
   return (
-    <AppShell user={user} active="/estudio">
+    <AppShell user={user} active="/estudio/financeiro">
       <PageHeader
         eyebrow="Studio"
         title="Extrato"

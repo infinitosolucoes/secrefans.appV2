@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { StudioTabs } from "@/features/commerce/StudioTabs";
 import { Alert, Badge, buttonClasses, EmptyState, PageHeader } from "@/components/ui";
 import { Table, Td, THead, Tr } from "@/components/ui/Table";
 import { formatDateTime } from "@/lib/format";
@@ -59,7 +58,7 @@ export default async function Page({
   });
 
   return (
-    <AppShell user={user} active="/estudio">
+    <AppShell user={user} active="/estudio/pacotes">
       <PageHeader
         eyebrow="Studio"
         title="Pacotes"
@@ -71,7 +70,6 @@ export default async function Page({
           </Link>
         }
       />
-      <StudioTabs active="/estudio/pacotes" />
       {salvo && (
         <div className="mb-6">
           <Alert tone="success">

@@ -10,7 +10,6 @@ import { formatBRL } from "@/features/content/constants";
 import { acceptCommissionAction } from "@/features/commerce/actions";
 import { formatPercent } from "@/features/commerce/constants";
 import { getCurrentCommissionRule } from "@/features/commerce/queries";
-import { StudioTabs } from "@/features/commerce/StudioTabs";
 
 export const metadata: Metadata = { title: "Comissão · Studio" };
 
@@ -35,13 +34,12 @@ export default async function Page() {
   const commission = rule ? Math.round((example * rule.rateBps) / 10000) : 0;
 
   return (
-    <AppShell user={user} active="/estudio">
+    <AppShell user={user} active="/estudio/comissao">
       <PageHeader
         eyebrow="Studio"
         title="Sua regra de comissão"
         description="Na Secretfans você não paga mensalidade. Cobramos só uma comissão sobre cada venda."
       />
-      <StudioTabs active="/estudio/comissao" />
 
       {rule ? (
         <div className="flex flex-col gap-6">

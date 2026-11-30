@@ -42,7 +42,9 @@ export function telegramConfig(): TelegramConfig | null {
   });
   if (!parsed.success) {
     const names = [...new Set(parsed.error.issues.map((i) => String(i.path[0])))].sort();
-    console.error(`[telegram] variáveis de ambiente inválidas (bot desligado): ${names.join(", ")}`);
+    console.error(
+      `[telegram] variáveis de ambiente inválidas (bot desligado): ${names.join(", ")}`,
+    );
     return null;
   }
   const env = parsed.data;

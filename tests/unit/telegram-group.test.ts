@@ -92,7 +92,10 @@ describe("removeUserFromGroup", () => {
   });
 
   it("ban: banChatMember, status banned e log telegram.ban com a causa", async () => {
-    await removeUserFromGroup(USER, "conta bloqueada", ADMIN, { ban: true, cause: "account_blocked" });
+    await removeUserFromGroup(USER, "conta bloqueada", ADMIN, {
+      ban: true,
+      cause: "account_blocked",
+    });
     expect(repo.telegramIdForUser).toHaveBeenCalledWith(USER);
     expect(api.banChatMember).toHaveBeenCalledWith(GROUP, 555);
     expect(api.kickChatMember).not.toHaveBeenCalled();
@@ -111,7 +114,9 @@ describe("removeUserFromGroup", () => {
   });
 
   it("sem ban e já banido: não chama kick (que desbaniria)", async () => {
-    repo = fakeRepo({ getMember: vi.fn(async () => ({ status: "banned" as const, warnings: 0, mutedUntil: null })) });
+    repo = fakeRepo({
+      getMember: vi.fn(async () => ({ status: "banned" as const, warnings: 0, mutedUntil: null })),
+    });
     await removeUserFromGroup(USER, "desvinculou", USER);
     expect(api.kickChatMember).not.toHaveBeenCalled();
     expect(repo.upsertMember).not.toHaveBeenCalled();
@@ -141,12 +146,16 @@ describe("bloqueio sobre ban de moderação", () => {
         if (patch.status) status = patch.status;
       }),
       logAction: vi.fn(async (_a, action, _t, _r, meta?: Record<string, unknown>) => {
-        if (action === "telegram.ban") bans.push(typeof meta?.cause === "string" ? meta.cause : null);
+        if (action === "telegram.ban")
+          bans.push(typeof meta?.cause === "string" ? meta.cause : null);
       }),
       lastBanCause: vi.fn(async () => bans[bans.length - 1] ?? null),
     });
 
-    await removeUserFromGroup(USER, "conta bloqueada", ADMIN, { ban: true, cause: "account_blocked" });
+    await removeUserFromGroup(USER, "conta bloqueada", ADMIN, {
+      ban: true,
+      cause: "account_blocked",
+    });
     expect(api.banChatMember).not.toHaveBeenCalled();
     expect(repo.logAction).not.toHaveBeenCalled();
     expect(repo.upsertMember).not.toHaveBeenCalled();
@@ -178,7 +187,10 @@ describe("restoreUserAfterReactivation", () => {
   });
 
   it("último ban por outro motivo (moderação): continua banido", async () => {
-    repo = fakeRepo({ getMember: vi.fn(async () => banned), lastBanCause: vi.fn(async () => null) });
+    repo = fakeRepo({
+      getMember: vi.fn(async () => banned),
+      lastBanCause: vi.fn(async () => null),
+    });
     await restoreUserAfterReactivation(USER, ADMIN);
     expect(api.unbanChatMember).not.toHaveBeenCalled();
     expect(repo.upsertMember).not.toHaveBeenCalled();
@@ -199,7 +211,10 @@ describe("restoreUserAfterReactivation", () => {
   });
 
   it("sem vínculo ou bot desligado: não faz nada", async () => {
-    repo = fakeRepo({ getMember: vi.fn(async () => banned), telegramIdForUser: vi.fn(async () => null) });
+    repo = fakeRepo({
+      getMember: vi.fn(async () => banned),
+      telegramIdForUser: vi.fn(async () => null),
+    });
     await restoreUserAfterReactivation(USER, ADMIN);
     telegramConfig.mockReturnValue(null);
     await restoreUserAfterReactivation(USER, ADMIN);

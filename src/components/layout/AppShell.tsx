@@ -1,19 +1,25 @@
 import Link from "next/link";
 import {
+  ArrowRight,
   Bell,
+  CalendarCheck,
+  ChartNoAxesColumn,
   Compass,
   Crown,
   Flame,
   House,
-  Library,
-  Wallet,
+  Image as ImageIcon,
+  KeyRound,
+  LogOut,
   MessageCircle,
+  Package,
+  Percent,
+  Plus,
   Search,
   ShieldCheck,
   Sparkles,
-  Star,
   UserRound,
-  Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { buttonClasses } from "@/components/ui/Button";
@@ -32,21 +38,32 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
 const visitorNav: NavItem[] = [
   { href: "/descobrir", label: "Início", icon: House },
   { href: "/explorar", label: "Explorar", icon: Compass },
-  { href: "/criadores", label: "Criadores", icon: Users },
-  { href: "/assinaturas", label: "Assinaturas", icon: Star },
+  { href: "/criadores", label: "Criadores", icon: UserRound },
+  { href: "/assinaturas", label: "Assinaturas", icon: CalendarCheck },
   { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
   { href: "/notificacoes", label: "Notificações", icon: Bell },
 ];
 
-/** Logado: menu das telas do fã no canvas (Início, Explorar, Feed, Biblioteca, Mensagens, Carteira, Notificações). */
+/** Logado (fã): Início, Explorar, Feed, Biblioteca, Mensagens, Carteira, Notificações. */
 const memberNav: NavItem[] = [
   { href: "/descobrir", label: "Início", icon: House },
   { href: "/explorar", label: "Explorar", icon: Compass },
   { href: "/inicio", label: "Feed", icon: Flame },
-  { href: "/biblioteca", label: "Biblioteca", icon: Library },
+  { href: "/biblioteca", label: "Biblioteca", icon: Package },
   { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
   { href: "/carteira", label: "Carteira", icon: Wallet },
   { href: "/notificacoes", label: "Notificações", icon: Bell },
+];
+
+/** Studio do criador: Visão geral, Publicações, Meus Pacotes, Comissão, Financeiro, Mensagens, Meu perfil público. */
+const studioNav = (handle: string): NavItem[] => [
+  { href: "/estudio", label: "Visão geral", icon: ChartNoAxesColumn },
+  { href: "/estudio/publicacoes", label: "Publicações", icon: ImageIcon },
+  { href: "/estudio/pacotes", label: "Meus Pacotes", icon: Package },
+  { href: "/estudio/comissao", label: "Comissão", icon: Percent },
+  { href: "/estudio/financeiro", label: "Financeiro", icon: Wallet },
+  { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
+  { href: `/${handle}`, label: "Meu perfil público", icon: UserRound },
 ];
 
 const navFor = (user: SessionUser | null) => (user ? memberNav : visitorNav);
@@ -55,15 +72,18 @@ const findNav = (items: NavItem[], href: string) => items.find((i) => i.href ===
 const topLinks = [
   { href: "/inicio", label: "Início" },
   { href: "/explorar", label: "Explorar" },
-  { href: "/criar-conta?perfil=criador", label: "Seja Criador", visitorOnly: true },
+  { href: "/criar-conta?perfil=criador", label: "Seja criador", visitorOnly: true },
 ];
+
+/** Rotas do Studio (sidebar e topbar próprios). */
+export const isStudioPath = (path?: string) => Boolean(path?.startsWith("/estudio"));
 
 /** Alternância criador/fã (só Super Admin que também é criador). Segmentado com as duas opções. */
 function ViewModeSwitch({ mode }: { mode: "criador" | "fa" }) {
   return (
     <form
       action={switchViewModeAction}
-      className="flex items-center rounded-pill border border-border bg-surface-alt p-0.5"
+      className="hidden items-center rounded-pill border border-border bg-surface-alt p-0.5 sm:flex"
       aria-label="Ver o site como"
     >
       {(
@@ -90,37 +110,121 @@ function ViewModeSwitch({ mode }: { mode: "criador" | "fa" }) {
   );
 }
 
-/** Topbar do DS: logo, busca em pílula, links (ativo em accent-text sublinhado), Entrar e Criar Conta. */
-export function Topbar({ user, active }: { user: SessionUser | null; active?: string }) {
+const initialsOf = (name: string) =>
+  name
+    .split(/[\s._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("") || "?";
+
+/** Rótulo do papel ao lado do avatar: Fã, Criador ou Admin. */
+const roleLabel = (user: SessionUser, area: "app" | "studio" | "admin") =>
+  area === "admin" ? "Admin" : user.roles.includes("creator") ? "Criador" : "Fã";
+
+/** Avatar em monograma (degradê rosa) + papel, que abre o menu da conta. Sem JS (details). */
+function AccountMenu({ user, area }: { user: SessionUser; area: "app" | "studio" | "admin" }) {
+  const name = user.displayName || user.handle;
+  const isCreator = user.roles.includes("creator") || user.creatorIntent;
+  const itemCls =
+    "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left type-label text-ink hover:bg-surface";
+  return (
+    <details className="group relative">
+      <summary
+        aria-label="Menu da conta"
+        className="flex cursor-pointer list-none items-center gap-3 rounded-pill py-1 pr-1 pl-1 marker:hidden [&::-webkit-details-marker]:hidden"
+      >
+        <span
+          aria-hidden
+          className="grid size-10 place-items-center rounded-full bg-gradient-to-br from-rosa-claro to-rosa-profundo type-label font-bold text-on-accent"
+        >
+          {initialsOf(name)}
+        </span>
+        <span className="hidden type-label font-bold text-ink sm:inline">
+          {roleLabel(user, area)}
+        </span>
+      </summary>
+      <div className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-border bg-surface-alt p-2 shadow-glow-sm">
+        <p className="truncate px-3 py-2 type-caption text-ink-muted">@{user.handle}</p>
+        <Link href="/conta/perfil" className={itemCls}>
+          <UserRound className="size-4" aria-hidden /> Meu perfil
+        </Link>
+        <Link href="/conta/seguranca" className={itemCls}>
+          <ShieldCheck className="size-4" aria-hidden /> Segurança
+        </Link>
+        {isCreator && area !== "studio" && (
+          <Link href="/estudio" className={itemCls}>
+            <Sparkles className="size-4" aria-hidden /> Creator Studio
+          </Link>
+        )}
+        {user.isStaff && area !== "admin" && (
+          <Link href="/super-admin" className={itemCls}>
+            <ShieldCheck className="size-4" aria-hidden /> Administração
+          </Link>
+        )}
+        <form action={signOutAction}>
+          <button type="submit" className={itemCls}>
+            <LogOut className="size-4" aria-hidden /> Sair
+          </button>
+        </form>
+      </div>
+    </details>
+  );
+}
+
+/** Pílula pequena ao lado do logo: "Studio" ou "Super admin". */
+const AreaPill = ({ children }: { children: React.ReactNode }) => (
+  <span className="inline-flex h-8 items-center rounded-pill border border-accent px-3.5 type-caption font-bold text-accent-text">
+    {children}
+  </span>
+);
+
+/** Topbar do DS: logo, busca em pílula, links, Entrar/Criar conta (visitante) ou sino + conta (logado). */
+export function Topbar({
+  user,
+  active,
+  area = "app",
+  unreadNotifications = 0,
+}: {
+  user: SessionUser | null;
+  active?: string;
+  area?: "app" | "studio" | "admin";
+  unreadNotifications?: number;
+}) {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 lg:gap-6">
+      <div className="flex h-[73px] items-center gap-4 px-4 md:px-7 lg:gap-6">
         <Logo />
-        <SearchPill className="hidden md:block" />
-        <nav aria-label="Atalhos" className="hidden items-center gap-5 lg:flex">
-          {topLinks
-            .filter((l) => !(l.visitorOnly && user))
-            .map((l) => (l.href === "/inicio" && !user ? { ...l, href: "/descobrir" } : l))
-            .map((l) => {
-              const isActive = active === l.href;
+        {area === "studio" && <AreaPill>Studio</AreaPill>}
+        {area === "admin" && <AreaPill>Super admin</AreaPill>}
+        <SearchPill className={cn("hidden md:block", user ? "max-w-[473px]" : "max-w-[460px]")} />
+        {!user && (
+          <nav aria-label="Atalhos" className="ml-auto hidden items-center gap-7 lg:flex">
+            {topLinks.map((l) => {
+              const href = l.href === "/inicio" ? "/descobrir" : l.href;
+              const isActive = active === href;
               return (
                 <Link
                   key={l.href}
-                  href={l.href}
+                  href={href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "type-label underline-offset-8",
+                    "inline-flex items-center gap-2 type-label font-semibold underline-offset-[10px]",
                     isActive
                       ? "text-accent-text underline decoration-2"
-                      : "text-ink-muted hover:text-ink",
+                      : "text-ink hover:text-accent-text",
                   )}
                 >
+                  {l.href === "/descobrir" && <House className="size-4" aria-hidden />}
+                  {l.href === "/explorar" && <Compass className="size-4" aria-hidden />}
+                  {l.href.startsWith("/criar-conta") && <Crown className="size-4" aria-hidden />}
                   {l.label}
                 </Link>
               );
             })}
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
+          </nav>
+        )}
+        <div className={cn("flex items-center gap-3", user ? "ml-auto" : "ml-auto lg:ml-0")}>
           <Link
             href="/explorar"
             className={cn(buttonClasses("ghost", "sm"), "px-2 md:hidden")}
@@ -131,34 +235,47 @@ export function Topbar({ user, active }: { user: SessionUser | null; active?: st
           {user ? (
             <>
               {user.canSwitchView && <ViewModeSwitch mode={user.viewMode} />}
-              {user.isStaff && (
-                <Link href="/super-admin" className={buttonClasses("ghost", "sm")}>
-                  <ShieldCheck className="size-4" aria-hidden />
-                  <span className="hidden sm:inline">Admin</span>
-                </Link>
+              {area === "admin" && (
+                <span className="hidden items-center gap-1.5 rounded-pill border border-success px-3 py-1 type-caption font-semibold text-success sm:inline-flex">
+                  <KeyRound className="size-3.5" aria-hidden />
+                  MFA ativo
+                </span>
               )}
               <Link
-                href="/conta/perfil"
-                className="hidden type-label text-ink-muted hover:text-ink sm:inline"
+                href="/notificacoes"
+                aria-label={
+                  unreadNotifications > 0
+                    ? `Notificações, ${unreadNotifications} não lidas`
+                    : "Notificações"
+                }
+                className="relative grid size-11 place-items-center rounded-full border border-border text-ink hover:border-accent"
               >
-                @{user.handle}
+                <Bell className="size-5" aria-hidden />
+                {unreadNotifications > 0 && (
+                  <span
+                    aria-hidden
+                    className="absolute top-2 right-2.5 size-2.5 rounded-full bg-accent shadow-glow-sm"
+                  />
+                )}
               </Link>
-              <form action={signOutAction}>
-                <button type="submit" className={buttonClasses("secondary", "sm")}>
-                  Sair
-                </button>
-              </form>
+              <AccountMenu user={user} area={area} />
             </>
           ) : (
             <>
               {/* No mobile, "Entrar" fica na navegação inferior. */}
               <span className="hidden sm:contents">
-                <Link href="/entrar" className={buttonClasses("secondary", "sm")}>
+                <Link
+                  href="/entrar"
+                  className="inline-flex h-12 items-center rounded-pill border border-border bg-surface-alt px-7 type-label font-bold text-ink hover:border-accent"
+                >
                   Entrar
                 </Link>
               </span>
-              <Link href="/criar-conta" className={buttonClasses("primary", "sm")}>
-                Criar Conta
+              <Link
+                href="/criar-conta"
+                className="inline-flex h-12 items-center rounded-pill bg-rosa-neon px-7 type-label font-bold text-on-accent shadow-glow-sm hover:brightness-110"
+              >
+                Criar conta
               </Link>
             </>
           )}
@@ -168,27 +285,52 @@ export function Topbar({ user, active }: { user: SessionUser | null; active?: st
   );
 }
 
-/** Sidebar 240px do DS. Ativo em surface-alt + radius-md. Visitante vê "Criar Conta" e o card "Seja um Criador". */
+/** Card "Seja um criador" da sidebar: centralizado, coroa, texto curto e "Saiba mais →". */
+function BecomeCreatorCard({ user }: { user: SessionUser | null }) {
+  return (
+    <div className="mt-5 rounded-lg border border-border bg-surface-alt px-4 py-5 text-center">
+      <Crown className="mx-auto mb-3 size-8 text-accent" aria-hidden strokeWidth={1.6} />
+      <p className="type-feature-title text-ink">Seja um criador</p>
+      <p className="mx-auto mt-1 max-w-[180px] type-label font-normal text-ink-muted">
+        Monetize seu conteúdo com liberdade.
+      </p>
+      <Link
+        href={user ? "/estudio/verificacao" : "/criar-conta?perfil=criador"}
+        className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-pill border border-accent type-label font-bold text-ink hover:bg-surface"
+      >
+        <ArrowRight className="size-4" aria-hidden />
+        Saiba mais
+      </Link>
+    </div>
+  );
+}
+
+/** Sidebar do DS (250px, filete à direita). Ativo em surface-alt + radius-md, ícone em accent. */
 export function Sidebar({
   user,
   active,
+  area = "app",
   unread = 0,
   unreadNotifications = 0,
 }: {
   user: SessionUser | null;
   active?: string;
+  area?: "app" | "studio";
   unread?: number;
   unreadNotifications?: number;
 }) {
-  const items: NavItem[] = [...navFor(user)];
-  if (user) items.push({ href: "/conta/perfil", label: "Meu perfil", icon: UserRound });
-  if (user && (user.roles.includes("creator") || user.creatorIntent)) {
+  const studio = area === "studio" && user;
+  const items: NavItem[] = studio ? studioNav(user.handle) : [...navFor(user)];
+  if (!studio && user && (user.roles.includes("creator") || user.creatorIntent)) {
     items.push({ href: "/estudio", label: "Creator Studio", icon: Sparkles });
   }
   const isCreator = user?.roles.includes("creator") ?? false;
   return (
-    <aside className="hidden w-60 shrink-0 md:block" aria-label="Navegação principal">
-      <div className="sticky top-20 flex flex-col gap-1">
+    <aside
+      className="hidden w-[250px] shrink-0 border-r border-border/50 px-4 py-6 md:block"
+      aria-label="Navegação principal"
+    >
+      <div className="sticky top-24 flex flex-col gap-1">
         <nav aria-label="Seções" className="flex flex-col gap-1">
           {items.map(({ href, label, icon: Icon }) => {
             const isActive = active === href;
@@ -198,13 +340,16 @@ export function Sidebar({
                 href={href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-3 rounded-md px-4 py-2 type-label",
+                  "flex items-center gap-4 rounded-md px-4 py-3 type-label",
                   isActive
-                    ? "bg-surface-alt text-accent-text"
+                    ? "bg-surface-alt font-bold text-ink"
                     : "text-ink-muted hover:bg-surface-alt hover:text-ink",
                 )}
               >
-                <Icon className="size-5" aria-hidden />
+                <Icon
+                  className={cn("size-5", isActive ? "text-accent" : "text-ink-muted")}
+                  aria-hidden
+                />
                 {label}
                 {href === "/mensagens" && <UnreadBadge count={unread} />}
                 {href === "/notificacoes" && (
@@ -214,25 +359,25 @@ export function Sidebar({
             );
           })}
         </nav>
-        {!user && (
-          <Link href="/criar-conta" className={cn(buttonClasses("primary", "md", true), "mt-4")}>
-            Criar Conta
-          </Link>
-        )}
-        {!isCreator && (
-          <div className="mt-6 rounded-lg border border-border bg-surface-alt p-4">
-            <Crown className="mb-2 size-6 text-accent-text" aria-hidden />
-            <p className="type-feature-title text-ink">Seja um Criador</p>
-            <p className="mt-1 type-caption text-ink-muted">
-              Monetize seu conteúdo com privacidade e segurança.
-            </p>
+        {studio ? (
+          <div className="mt-5 flex flex-col gap-3">
             <Link
-              href={user ? "/estudio/verificacao" : "/criar-conta?perfil=criador"}
-              className={cn(buttonClasses("outline", "sm", true), "mt-4")}
+              href="/estudio/publicar"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-rosa-profundo type-label font-bold text-on-accent shadow-glow-sm hover:brightness-110"
             >
-              Saiba mais
+              <Plus className="size-4" aria-hidden />
+              Nova publicação
+            </Link>
+            <Link
+              href="/estudio/pacotes/novo"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-pill border border-border bg-surface-alt type-label font-bold text-ink hover:border-accent"
+            >
+              <Package className="size-4" aria-hidden />
+              Novo pacote
             </Link>
           </div>
+        ) : (
+          !isCreator && <BecomeCreatorCard user={user} />
         )}
       </div>
     </aside>
@@ -264,6 +409,7 @@ function BottomNav({
       ? { href: "/conta/perfil", label: "Perfil", icon: UserRound }
       : { href: "/entrar", label: "Entrar", icon: UserRound },
   ];
+  const isOn = (href: string) => (href === "/estudio" ? isStudioPath(active) : active === href);
   return (
     <nav
       aria-label="Navegação"
@@ -274,10 +420,10 @@ function BottomNav({
           <li key={href}>
             <Link
               href={href}
-              aria-current={active === href ? "page" : undefined}
+              aria-current={isOn(href) ? "page" : undefined}
               className={cn(
                 "relative flex flex-col items-center gap-1 py-2 type-caption",
-                active === href ? "text-accent-text" : "text-ink-muted",
+                isOn(href) ? "text-accent-text" : "text-ink-muted",
               )}
             >
               <Icon className="size-5" aria-hidden />
@@ -320,6 +466,10 @@ function UnreadBadge({
   );
 }
 
+/**
+ * Casca das telas com topbar + sidebar de largura total (canvas "Telas MVP"). Em /estudio/*
+ * a topbar ganha a pílula "Studio" e a sidebar troca para o menu do criador.
+ */
 export async function AppShell({
   user,
   active,
@@ -337,18 +487,20 @@ export async function AppShell({
       getUnreadNotifications().catch(() => 0),
     ]);
   }
+  const area = user?.roles.includes("creator") && isStudioPath(active) ? "studio" : "app";
   return (
     <>
-      <Topbar user={user} active={active} />
-      <div className="mx-auto flex max-w-7xl gap-10 px-4 py-6 pb-24 md:pb-10">
+      <Topbar user={user} active={active} area={area} unreadNotifications={unreadNotifications} />
+      <div className="flex min-h-[calc(100dvh-73px)]">
         <Sidebar
           user={user}
           active={active}
+          area={area}
           unread={unread}
           unreadNotifications={unreadNotifications}
         />
-        <main id="conteudo" className="min-w-0 flex-1">
-          {children}
+        <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:pb-12">
+          <div className="mx-auto max-w-[1240px]">{children}</div>
         </main>
       </div>
       <BottomNav

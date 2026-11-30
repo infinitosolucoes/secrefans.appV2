@@ -40,7 +40,8 @@ export type TelegramAction =
   | "telegram.kick"
   | "telegram.spam_deleted";
 
-export type ConsumeResult = { ok: true; userId: string } | { ok: false; error: "invalid" | "taken" | "inactive" };
+export type ConsumeResult =
+  { ok: true; userId: string } | { ok: false; error: "invalid" | "taken" | "inactive" };
 
 export interface ReportInput {
   reporterUserId: string;
@@ -132,7 +133,11 @@ export function createTelegramRepo(db: Db = createServiceSupabase()): TelegramRe
     },
 
     async getSettings() {
-      const { data, error } = await db.from("telegram_settings").select("*").eq("id", true).single();
+      const { data, error } = await db
+        .from("telegram_settings")
+        .select("*")
+        .eq("id", true)
+        .single();
       if (error) fail("getSettings", error);
       return {
         rulesText: data.rules_text,
@@ -176,7 +181,11 @@ export function createTelegramRepo(db: Db = createServiceSupabase()): TelegramRe
         .maybeSingle();
       if (error) fail("getMember", error);
       if (!data) return null;
-      return { status: data.status as MemberStatus, warnings: data.warnings, mutedUntil: data.muted_until };
+      return {
+        status: data.status as MemberStatus,
+        warnings: data.warnings,
+        mutedUntil: data.muted_until,
+      };
     },
 
     async upsertMember(tgId, patch) {
@@ -193,7 +202,9 @@ export function createTelegramRepo(db: Db = createServiceSupabase()): TelegramRe
       if (patch.warnings !== undefined) row.warnings = patch.warnings;
       if (patch.mutedUntil !== undefined) row.muted_until = patch.mutedUntil;
       if (patch.lastActionBy !== undefined) row.last_action_by = patch.lastActionBy;
-      const { error } = await db.from("telegram_members").upsert(row, { onConflict: "telegram_user_id" });
+      const { error } = await db
+        .from("telegram_members")
+        .upsert(row, { onConflict: "telegram_user_id" });
       if (error) fail("upsertMember", error);
     },
 
@@ -367,7 +378,10 @@ export function createTelegramRepo(db: Db = createServiceSupabase()): TelegramRe
         .delete()
         .lt("seen_at", new Date(now.getTime() - 7 * DAY_MS).toISOString());
       if (seen.error) fail("purgeStale.updatesSeen", seen.error);
-      const codes = await db.from("telegram_link_codes").delete().lt("expires_at", now.toISOString());
+      const codes = await db
+        .from("telegram_link_codes")
+        .delete()
+        .lt("expires_at", now.toISOString());
       if (codes.error) fail("purgeStale.linkCodes", codes.error);
     },
   };

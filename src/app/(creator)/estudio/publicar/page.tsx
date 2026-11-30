@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "Nova publicação" };
 export default async function Page() {
   const user = await requireRole(["creator"], "/estudio/publicar");
   return (
-    <AppShell user={user} active="/estudio">
-      <Link href="/estudio" className="type-label text-accent-text hover:underline">
+    <AppShell user={user} active="/estudio/publicacoes">
+      <Link href="/estudio/publicacoes" className="type-label text-accent-text hover:underline">
         ← Studio
       </Link>
       <PageHeader eyebrow="Studio" title="Nova publicação" />

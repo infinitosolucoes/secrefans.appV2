@@ -58,7 +58,7 @@ export function Composer({ userId }: { userId: string }) {
       });
       setState(result);
       if (result.ok) {
-        router.push("/estudio?salvo=1");
+        router.push("/estudio/publicacoes?salvo=1");
         router.refresh();
       } else {
         await removeUploaded(uploaded);

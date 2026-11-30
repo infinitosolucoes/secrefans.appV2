@@ -9,8 +9,7 @@ export interface SpamSettings {
 }
 
 export type SpamVerdict =
-  | { spam: false }
-  | { spam: true; rule: "link" | "invite" | "channel_forward" | "flood" };
+  { spam: false } | { spam: true; rule: "link" | "invite" | "channel_forward" | "flood" };
 
 const TG_HOSTS = new Set(["t.me", "telegram.me", "telegram.dog"]);
 // Fallback para links do Telegram escritos sem esquema (ex.: "t.me/canal").
@@ -58,7 +57,11 @@ export function textHash(msg: Message): string | null {
   return createHash("sha256").update(norm).digest("hex");
 }
 
-export function detectSpam(msg: Message, s: SpamSettings, recentSameHashCount: number): SpamVerdict {
+export function detectSpam(
+  msg: Message,
+  s: SpamSettings,
+  recentSameHashCount: number,
+): SpamVerdict {
   if (msg.forward_origin?.type === "channel") return { spam: true, rule: "channel_forward" };
 
   let hasLink = false;
