@@ -53,6 +53,8 @@ export function SignInForm({ next }: { next?: string }) {
         name="email"
         label="E-mail"
         type="email"
+        placeholder="voce@email.com"
+        help="Enviaremos um link de confirmação."
         autoComplete="email"
         required
         defaultValue={state.values?.email}
@@ -94,8 +96,8 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
         <div className="grid grid-cols-2 gap-2">
           {(
             [
-              ["fan", "Sou fã", "Descobrir e apoiar criadores"],
-              ["creator", "Sou criador", "Publicar e monetizar"],
+              ["fan", "Sou fã", "Assinar e comprar"],
+              ["creator", "Sou criador", "Publicar e vender"],
             ] as const
           ).map(([value, label, hint]) => (
             <RadioCard
@@ -112,6 +114,7 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
       <Field
         name="displayName"
         label="Nome público"
+        placeholder="Como quer aparecer"
         autoComplete="nickname"
         required
         defaultValue={state.values?.displayName}
@@ -121,6 +124,7 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
         name="handle"
         label="Nome de usuário"
         hint="ex.: maria.silva"
+        placeholder="seu.usuario"
         autoComplete="username"
         required
         defaultValue={state.values?.handle}
@@ -141,6 +145,7 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
         type="password"
         autoComplete="new-password"
         hint="mín. 10, com maiúscula, minúscula e número"
+        placeholder="Mínimo de 10 caracteres"
         required
         error={state.errors?.password}
       />

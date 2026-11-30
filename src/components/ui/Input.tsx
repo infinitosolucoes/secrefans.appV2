@@ -73,12 +73,16 @@ export function Field({
   label,
   error,
   hint,
+  help,
   ...rest
 }: InputHTMLAttributes<HTMLInputElement> & {
   name: string;
   label: string;
   error?: string;
+  /** Dica curta ao lado do rótulo. */
   hint?: string;
+  /** Texto de apoio abaixo do campo (some quando há erro). */
+  help?: string;
 }) {
   const errId = `${name}-erro`;
   return (
@@ -94,6 +98,7 @@ export function Field({
         {...rest}
       />
       <FieldError id={errId} message={error} />
+      {help && !error && <p className="mt-1 type-caption text-ink-muted">{help}</p>}
     </div>
   );
 }

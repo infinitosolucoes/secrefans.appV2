@@ -38,7 +38,7 @@ export async function passMfa(page: Page) {
   await page.getByLabel("Código de 6 dígitos").fill(code);
   await page.getByRole("button", { name: "Verificar" }).click();
   await page.waitForURL(/\/super-admin$/);
-  await expect(page.getByRole("heading", { name: "Visão geral" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Visão global" })).toBeVisible();
 }
 
 interface MailpitSummary {
