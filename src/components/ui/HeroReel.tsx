@@ -1,11 +1,15 @@
 import Image from "next/image";
 
 const PHOTOS = ["/brand/hero/reel-1.webp", "/brand/hero/reel-2.webp", "/brand/hero/reel-3.webp"];
+const FADE = {
+  maskImage: "radial-gradient(ellipse 62% 66% at 50% 46%, #000 40%, transparent 100%)",
+  WebkitMaskImage: "radial-gradient(ellipse 62% 66% at 50% 46%, #000 40%, transparent 100%)",
+} as const;
 const SLOT = 6; // segundos por foto (ciclo de 18s, ver globals.css)
 
 /**
- * Vitrine do hero: janela em arco (a cortina de veludo das fotos) com contorno neon deslocado,
- * três fotos que se alternam devagar e barras de progresso. O símbolo coração-cadeado fica como
+ * Vitrine do hero: três fotos sem moldura, que se dissolvem no fundo escuro por uma máscara radial,
+ * alternando devagar, com barras de progresso. O símbolo coração-cadeado fica como
  * selo no canto. As fotos devem ser sempre de criadoras maiores de 18 anos e com autorização.
  */
 export function HeroReel() {
@@ -14,12 +18,7 @@ export function HeroReel() {
       className="relative mx-auto w-full max-w-[400px]"
       aria-label="Fotos de criadoras da Secretfans"
     >
-      {/* halo atrás da moldura */}
-      <div
-        aria-hidden
-        className="reel-glow absolute -inset-8 rounded-[48%] bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--rosa-neon)_55%,transparent),transparent)] blur-2xl"
-      />
-      <div className="relative aspect-[4/5] overflow-hidden rounded-t-[200px] rounded-b-2xl bg-surface-alt shadow-glow-lg">
+      <div className="relative aspect-[4/5] overflow-hidden" style={FADE}>
         {PHOTOS.map((src, i) => (
           <Image
             key={src}
@@ -32,11 +31,7 @@ export function HeroReel() {
             style={{ animationDelay: `${i * SLOT}s` }}
           />
         ))}
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-gradient-to-t from-noite/80 via-transparent to-transparent"
-        />
-        <ul aria-hidden className="absolute inset-x-6 bottom-5 flex gap-2">
+        <ul aria-hidden className="absolute inset-x-6 bottom-[9%] flex gap-2">
           {PHOTOS.map((src, i) => (
             <li key={src} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25">
               <span
