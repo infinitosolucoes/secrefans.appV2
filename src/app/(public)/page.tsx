@@ -104,7 +104,7 @@ export default async function Landing() {
 
   return (
     <>
-      <header className="mx-auto flex max-w-[1240px] items-center gap-x-3 px-4 py-4 sm:gap-x-8 md:px-6">
+      <header className="absolute inset-x-0 top-0 z-20 mx-auto flex max-w-[1240px] items-center gap-x-3 px-4 py-4 sm:gap-x-8 md:px-6">
         <Logo />
         <nav aria-label="Seções" className="ml-auto hidden flex-wrap gap-x-7 lg:flex">
           {sectionLinks.map((l) => (
@@ -134,21 +134,22 @@ export default async function Landing() {
       </header>
 
       <main id="conteudo">
-        {/* Hero */}
-        <section className="relative overflow-hidden bg-[radial-gradient(45%_70%_at_75%_45%,color-mix(in_srgb,var(--rosa-neon)_32%,transparent),transparent_70%)]">
-          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-12 px-4 pt-10 pb-16 md:px-6 md:pt-14 md:pb-20">
-            <div className="flex min-w-0 flex-[1_1_520px] flex-col gap-6">
-              <span className="inline-flex h-8 items-center gap-2 self-start rounded-pill border border-accent px-3.5 type-caption font-bold tracking-[0.12em] text-accent-text shadow-glow-sm">
+        {/* Hero: banner de tela cheia, foto à direita e texto por cima */}
+        <section className="relative flex min-h-[100svh] items-center overflow-hidden bg-surface">
+          <HeroReel />
+          <div className="relative z-10 mx-auto w-full max-w-[1240px] px-4 pt-28 pb-20 md:px-6">
+            <div className="flex max-w-[600px] flex-col gap-6">
+              <span className="inline-flex h-8 items-center gap-2 self-start rounded-pill border border-accent bg-surface/60 px-3.5 type-caption font-bold tracking-[0.12em] text-accent-text shadow-glow-sm backdrop-blur">
                 <span aria-hidden className="size-2 rounded-full bg-accent shadow-glow-sm" />
                 +18 · CRIADORES VERIFICADOS
               </span>
               <p className="type-tagline text-ink">Conteúdo • Conexão • Liberdade</p>
-              <h1 className="type-hero-italic-fluid text-ink">
+              <h1 className="type-hero-italic-fluid text-ink [text-shadow:0_2px_24px_rgba(0,0,0,0.55)]">
                 Mais que conteúdo.
                 <br />
                 <span className="gradient-text">É conexão.</span>
               </h1>
-              <p className="max-w-[500px] text-lg leading-7 text-ink">
+              <p className="max-w-[500px] text-lg leading-7 text-ink [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]">
                 A plataforma onde quem cria monetiza conteúdo exclusivo e quem assina vive conexões
                 reais, com privacidade e liberdade.
               </p>
@@ -159,10 +160,9 @@ export default async function Landing() {
                   Explorar criadores
                 </Link>
               </div>
-            </div>
-
-            <div className="relative flex flex-[1_1_380px] items-center justify-center pb-8 md:py-4">
-              <HeroReel />
+              <p className="mt-2 -rotate-[4deg] type-script-fluid text-accent-text [text-shadow:0_0_14px_color-mix(in_srgb,var(--rosa-neon)_50%,transparent)]">
+                Aqui tem mais.
+              </p>
             </div>
           </div>
         </section>
