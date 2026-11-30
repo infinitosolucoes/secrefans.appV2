@@ -104,40 +104,42 @@ export default async function Landing() {
 
   return (
     <>
-      <header className="absolute inset-x-0 top-0 z-20 mx-auto flex max-w-[1240px] items-center gap-x-3 px-4 py-4 sm:gap-x-8 md:px-6">
-        <Logo />
-        <nav aria-label="Seções" className="ml-auto hidden flex-wrap gap-x-7 lg:flex">
-          {sectionLinks.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              className="type-label leading-[44px] text-ink hover:text-accent-text"
+      <header className="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-noite/90 via-noite/50 to-transparent">
+        <div className="mx-auto flex max-w-[1240px] items-center gap-x-3 px-4 py-4 sm:gap-x-8 md:px-6">
+          <Logo />
+          <nav aria-label="Seções" className="ml-auto hidden flex-wrap gap-x-7 lg:flex">
+            {sectionLinks.map((l) => (
+              <a
+                key={l.href}
+                href={l.href}
+                className="type-label leading-[44px] text-ink hover:text-accent-text"
+              >
+                {l.label}
+              </a>
+            ))}
+          </nav>
+          <div className="ml-auto flex shrink-0 gap-1 sm:gap-3 lg:ml-0">
+            <Link
+              href="/entrar"
+              className="inline-flex h-11 items-center rounded-pill border border-transparent px-3 type-label font-semibold text-ink hover:border-accent sm:border-border sm:bg-surface-alt sm:px-5"
             >
-              {l.label}
-            </a>
-          ))}
-        </nav>
-        <div className="ml-auto flex shrink-0 gap-1 sm:gap-3 lg:ml-0">
-          <Link
-            href="/entrar"
-            className="inline-flex h-11 items-center rounded-pill border border-transparent px-3 type-label font-semibold text-ink hover:border-accent sm:border-border sm:bg-surface-alt sm:px-5"
-          >
-            Entrar
-          </Link>
-          <Link
-            href="/criar-conta"
-            className="inline-flex h-11 items-center rounded-pill bg-rosa-profundo px-4 type-label sm:px-5 font-bold whitespace-nowrap text-on-accent shadow-glow-sm hover:brightness-110"
-          >
-            Criar conta
-          </Link>
+              Entrar
+            </Link>
+            <Link
+              href="/criar-conta"
+              className="inline-flex h-11 items-center rounded-pill bg-rosa-profundo px-4 type-label sm:px-5 font-bold whitespace-nowrap text-on-accent shadow-glow-sm hover:brightness-110"
+            >
+              Criar conta
+            </Link>
+          </div>
         </div>
       </header>
 
       <main id="conteudo">
         {/* Hero: banner de tela cheia, foto à direita e texto por cima */}
-        <section className="relative flex min-h-[100svh] items-center overflow-hidden bg-surface">
+        <section className="relative flex min-h-[560px] items-center overflow-hidden bg-surface md:h-[min(76svh,660px)]">
           <HeroReel />
-          <div className="relative z-10 mx-auto w-full max-w-[1240px] px-4 pt-28 pb-20 md:px-6">
+          <div className="relative z-10 mx-auto w-full max-w-[1240px] px-4 pt-28 pb-12 md:px-6 md:pt-24 md:pb-8">
             <div className="flex max-w-[600px] flex-col gap-6">
               <span className="inline-flex h-8 items-center gap-2 self-start rounded-pill border border-accent bg-surface/60 px-3.5 type-caption font-bold tracking-[0.12em] text-accent-text shadow-glow-sm backdrop-blur">
                 <span aria-hidden className="size-2 rounded-full bg-accent shadow-glow-sm" />

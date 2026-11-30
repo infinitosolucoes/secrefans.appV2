@@ -23,7 +23,7 @@ export function HeroReel() {
     <div
       aria-label="Fotos de criadoras da Secretfans"
       role="img"
-      className="pointer-events-none absolute inset-y-0 right-0 w-full md:w-[72%]"
+      className="pointer-events-none absolute inset-y-0 right-0 w-full md:w-[54%]"
     >
       <div className="absolute inset-0 md:[mask-image:none]" style={FADE}>
         {PHOTOS.map((src, i) => (
@@ -33,15 +33,15 @@ export function HeroReel() {
             alt=""
             fill
             priority={i === 0}
-            sizes="(min-width: 768px) 72vw, 100vw"
+            sizes="(min-width: 768px) 54vw, 100vw"
             className="reel-photo object-cover object-[50%_0%]"
             style={{ animationDelay: `${i * SLOT}s` }}
           />
         ))}
       </div>
       {/* no celular o texto fica sobre a foto: escurece para manter a leitura */}
-      <div aria-hidden className="absolute inset-0 bg-noite/65 md:bg-transparent" />
-      <ul aria-hidden className="absolute right-8 bottom-8 flex w-40 gap-2 md:right-12">
+      <div aria-hidden className="absolute inset-0 bg-noite/72 md:bg-transparent" />
+      <ul aria-hidden className="absolute right-6 bottom-5 flex w-32 gap-2 md:right-10">
         {PHOTOS.map((src, i) => (
           <li key={src} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25">
             <span
