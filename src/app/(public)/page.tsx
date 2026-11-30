@@ -97,7 +97,7 @@ export default async function Landing() {
   const supabase = await createServerSupabase();
   const { data: creators } = await supabase
     .from("public_profiles")
-    .select("handle, display_name, is_creator")
+    .select("handle, display_name, is_creator, is_verified")
     .eq("is_creator", true)
     .order("created_at", { ascending: false })
     .limit(8);
@@ -302,7 +302,7 @@ export default async function Landing() {
                   <CreatorCard
                     handle={c.handle ?? ""}
                     name={c.display_name ?? ""}
-                    verified={Boolean(c.is_creator)}
+                    verified={Boolean(c.is_verified)}
                   />
                 </div>
               ))}

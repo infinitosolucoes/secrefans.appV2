@@ -904,7 +904,7 @@ isOneToOne: false
                   ]
                 },"feed_posts": {
                   Row: {
-                    "avatar_path": string | null,"body": string,"comment_count": number | null,"creator_id": string,"display_name": string,"handle": string,"id": string,"like_count": number | null,"liked_by_me": boolean | null,"media_count": number | null,"price_cents": number | null,"published_at": string | null,"unlocked": boolean | null,"video_count": number | null,"visibility": Database["public"]['Enums']["post_visibility"]
+                    "avatar_path": string | null,"body": string,"comment_count": number | null,"creator_id": string,"display_name": string,"handle": string,"id": string,"like_count": number | null,"liked_by_me": boolean | null,"media_count": number | null,"price_cents": number | null,"published_at": string | null,"unlocked": boolean | null,"video_count": number | null,"creator_verified": boolean | null,"visibility": Database["public"]['Enums']["post_visibility"]
                   }
                   ComputedFields: never
                   Relationships: [
@@ -920,7 +920,7 @@ isOneToOne: false
                   ]
                 },"public_profiles": {
                   Row: {
-                    "avatar_path": string | null,"banner_path": string | null,"bio": string,"categories": (string)[],"created_at": string,"creator_type": string | null,"display_name": string,"handle": string,"id": string,"is_creator": boolean | null,"links": (string)[],"socials": NonNullable<Json>,"subscription_price_cents": number | null
+                    "avatar_path": string | null,"banner_path": string | null,"bio": string,"categories": (string)[],"created_at": string,"creator_type": string | null,"display_name": string,"handle": string,"id": string,"is_creator": boolean | null,"is_verified": boolean | null,"links": (string)[],"socials": NonNullable<Json>,"subscription_price_cents": number | null
                   }
                   ComputedFields: never
                   Insert: {

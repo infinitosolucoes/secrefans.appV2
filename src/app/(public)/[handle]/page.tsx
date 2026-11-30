@@ -52,7 +52,7 @@ async function loadProfile(handle: string) {
   const { data } = await supabase
     .from("public_profiles")
     .select(
-      "id, handle, display_name, bio, is_creator, avatar_path, banner_path, categories, links, socials, creator_type, subscription_price_cents",
+      "id, handle, display_name, bio, is_creator, is_verified, avatar_path, banner_path, categories, links, socials, creator_type, subscription_price_cents",
     )
     .eq("handle", handle)
     .maybeSingle();
@@ -201,7 +201,7 @@ export default async function PublicProfile({
       <div className="mt-3 min-w-0 px-2 md:px-4">
         <h1 className="flex items-center gap-2 type-heading text-ink">
           <span className="truncate">{name}</span>
-          {profile.is_creator && (
+          {profile.is_verified && (
             <BadgeCheck className="size-6 shrink-0 text-accent" aria-label="Criador verificado" />
           )}
         </h1>

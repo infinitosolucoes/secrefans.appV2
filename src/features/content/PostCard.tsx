@@ -91,13 +91,11 @@ export function LockedMedia({ post }: { post: FeedPost }) {
 export function PostCard({
   post,
   loggedIn,
-  verified = true,
   linkToPost = true,
   viewerId,
 }: {
   post: FeedPost;
   loggedIn: boolean;
-  verified?: boolean;
   linkToPost?: boolean;
   /** Quem está vendo: o próprio criador não vê o botão de mimo nos seus posts. */
   viewerId?: string | null;
@@ -117,7 +115,7 @@ export function PostCard({
             className="flex items-center gap-1.5 type-body-strong text-ink hover:underline"
           >
             <span className="truncate">{name}</span>
-            {verified && (
+            {post.creatorVerified && (
               <BadgeCheck className="size-4 shrink-0 text-accent" aria-label="verificado" />
             )}
           </Link>

@@ -31,6 +31,8 @@ export interface FeedPost {
   commentCount: number;
   likedByMe: boolean;
   unlocked: boolean;
+  /** Criador com verificação de identidade aprovada (selo). */
+  creatorVerified: boolean;
   /** Preenchido só quando o leitor tem acesso; post bloqueado nunca carrega URL. */
   media: PostMedia[];
 }
@@ -51,10 +53,11 @@ type FeedRow = {
   liked_by_me: boolean | null;
   unlocked: boolean | null;
   video_count: number | null;
+  creator_verified: boolean | null;
 };
 
 const FEED_COLUMNS =
-  "id, creator_id, handle, display_name, avatar_path, body, visibility, price_cents, published_at, media_count, like_count, comment_count, liked_by_me, unlocked, video_count";
+  "id, creator_id, handle, display_name, avatar_path, body, visibility, price_cents, published_at, media_count, like_count, comment_count, liked_by_me, unlocked, video_count, creator_verified";
 
 const toPost = (r: FeedRow): FeedPost => ({
   id: r.id ?? "",
@@ -72,6 +75,7 @@ const toPost = (r: FeedRow): FeedPost => ({
   commentCount: r.comment_count ?? 0,
   likedByMe: Boolean(r.liked_by_me),
   unlocked: Boolean(r.unlocked),
+  creatorVerified: Boolean(r.creator_verified),
   media: [],
 });
 

@@ -11,6 +11,7 @@ export interface CreatorSummary {
   handle: string | null;
   display_name: string | null;
   is_creator: boolean | null;
+  is_verified?: boolean | null;
   avatar_path?: string | null;
   banner_path?: string | null;
   categories?: string[] | null;
@@ -68,7 +69,7 @@ export function CreatorGrid({
                   className="flex items-center gap-1.5 type-body-strong text-ink hover:underline"
                 >
                   <span className="truncate">{name}</span>
-                  {c.is_creator && (
+                  {c.is_verified && (
                     <BadgeCheck className="size-4 shrink-0 text-accent" aria-label="verificado" />
                   )}
                 </Link>
