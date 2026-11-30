@@ -19,12 +19,7 @@ export function HeroReel() {
         aria-hidden
         className="reel-glow absolute -inset-8 rounded-[48%] bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--rosa-neon)_55%,transparent),transparent)] blur-2xl"
       />
-      {/* contorno neon deslocado */}
-      <div
-        aria-hidden
-        className="absolute inset-0 translate-x-4 translate-y-4 rounded-t-[200px] rounded-b-2xl border border-accent/80 shadow-glow-sm"
-      />
-      <div className="relative aspect-[4/5] overflow-hidden rounded-t-[200px] rounded-b-2xl border border-border bg-surface-alt">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-t-[200px] rounded-b-2xl bg-surface-alt shadow-glow-lg">
         {PHOTOS.map((src, i) => (
           <Image
             key={src}
