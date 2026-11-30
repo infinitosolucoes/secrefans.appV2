@@ -25,13 +25,7 @@ import { formatDateTime } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { formatBRL } from "@/features/content/constants";
-import {
-  formatPercent,
-  ORDER_KIND_LABEL,
-  ORDER_STATUS,
-  type OrderKind,
-  type OrderStatus,
-} from "@/features/commerce/constants";
+import { formatPercent, ORDER_STATUS, type OrderStatus } from "@/features/commerce/constants";
 
 export const metadata: Metadata = { title: "Visão geral · Studio" };
 
@@ -97,7 +91,7 @@ export default async function Page() {
     supabase
       .from("packages")
       .select(
-        "id, status, package_versions!package_versions_package_id_fkey(version, status, title, cover_path)",
+        "id, status, package_versions!package_versions_package_id_fkey(id, version, status, title, cover_path)",
       )
       .eq("creator_id", user.id)
       .limit(100),
@@ -135,10 +129,10 @@ export default async function Page() {
   const max = Math.max(1, ...series.map((s) => s.cents));
 
   // Pacotes em destaque: mais vendidos primeiro.
-  const salesByPackage = new Map<string, number>();
+  const salesByVersion = new Map<string, number>();
   for (const o of paid)
     if (o.kind === "package")
-      salesByPackage.set(o.target_id, (salesByPackage.get(o.target_id) ?? 0) + 1);
+      salesByVersion.set(o.target_id, (salesByVersion.get(o.target_id) ?? 0) + 1);
   const featured = (pkgs ?? [])
     .map((p) => {
       const versions = p.package_versions ?? [];
@@ -150,7 +144,7 @@ export default async function Page() {
         id: p.id,
         title: v?.title ?? "(sem título)",
         status: p.status as keyof typeof PKG_STATUS,
-        sales: salesByPackage.get(p.id) ?? 0,
+        sales: versions.reduce((t, x) => t + (salesByVersion.get(x.id) ?? 0), 0),
       };
     })
     .sort((a, b) => b.sales - a.sales)
@@ -333,9 +327,7 @@ export default async function Page() {
                   <Tr key={o.id}>
                     <Td nowrap>{formatDateTime(o.paid_at ?? o.created_at)}</Td>
                     <Td>
-                      <span className="text-ink">
-                        {ORDER_KIND_LABEL[o.kind as OrderKind]} · {o.description}
-                      </span>
+                      <span className="text-ink">{o.description}</span>
                     </Td>
                     <Td nowrap>{formatBRL(o.gross_cents)}</Td>
                     <Td nowrap>− {formatBRL(o.commission_cents)}</Td>

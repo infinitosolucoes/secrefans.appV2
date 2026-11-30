@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Megaphone } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { Avatar } from "@/components/domain/Avatar";
-import { Alert, buttonClasses, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, buttonClasses, PageHeader } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { formatRelative } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
 import { setDmPolicyAction } from "@/features/messages/actions";
 import { getDmPolicy, getInbox } from "@/features/messages/queries";
+import { MessagesShell } from "@/features/messages/MessagesShell";
 import { RealtimeRefresher } from "@/features/messages/RealtimeRefresher";
 
 export const metadata: Metadata = { title: "Mensagens" };
@@ -33,7 +32,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
       <RealtimeRefresher />
       <PageHeader
         title="Mensagens"
-        description="Conversas privadas entre fãs e criadores."
         actions={
           isCreator ? (
             <Link href="/mensagens/massa" className={buttonClasses("secondary", "sm")}>
@@ -43,7 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
           ) : undefined
         }
       />
-      <div className="flex max-w-3xl flex-col gap-5">
+      <div className="mb-5 flex flex-col gap-5">
         {erro && <Alert tone="error">{ERRORS[erro] ?? ERRORS.P0002}</Alert>}
 
         {isCreator && (
@@ -76,67 +74,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
             ))}
           </form>
         )}
-
-        {inbox.length === 0 ? (
-          <EmptyState
-            title="Nenhuma conversa ainda"
-            description={
-              isCreator
-                ? "Quando um fã mandar mensagem, ela aparece aqui. Você também pode enviar uma mensagem em massa para seus assinantes."
-                : "Abra o perfil de um criador e toque em Mensagem para começar."
-            }
-          />
-        ) : (
-          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface-alt">
-            {inbox.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/mensagens/${c.id}`}
-                  className="flex items-center gap-3 px-4 py-3 hover:bg-surface"
-                >
-                  <Avatar path={c.otherAvatar} name={c.otherName} />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2">
-                      <span
-                        className={cn(
-                          "truncate type-body-strong text-ink",
-                          c.unread > 0 && "text-accent-text",
-                        )}
-                      >
-                        {c.otherName}
-                      </span>
-                      {c.iAmCreator && <span className="type-caption text-ink-muted">· fã</span>}
-                    </p>
-                    <p
-                      className={cn(
-                        "truncate type-caption",
-                        c.unread ? "font-semibold text-ink" : "text-ink-muted",
-                      )}
-                    >
-                      {c.preview}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    {c.lastAt && (
-                      <time dateTime={c.lastAt} className="type-caption text-ink-muted">
-                        {formatRelative(c.lastAt)}
-                      </time>
-                    )}
-                    {c.unread > 0 && (
-                      <span
-                        className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-accent px-1.5 type-caption font-bold text-white"
-                        aria-label={`${c.unread} não lidas`}
-                      >
-                        {c.unread}
-                      </span>
-                    )}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
+      <MessagesShell inbox={inbox}>
+        <div className="grid flex-1 place-items-center p-8 text-center">
+          <div>
+            <p className="type-feature-title text-ink">
+              {inbox.length === 0 ? "Nenhuma conversa ainda" : "Selecione uma conversa"}
+            </p>
+            <p className="mx-auto mt-1 max-w-sm type-body text-ink-muted">
+              {inbox.length === 0
+                ? isCreator
+                  ? "Quando um fã mandar mensagem, ela aparece aqui. Você também pode enviar uma mensagem em massa para seus assinantes."
+                  : "Abra o perfil de um criador e toque em Mensagem para começar."
+                : "Escolha uma conversa na lista para ler e responder."}
+            </p>
+          </div>
+        </div>
+      </MessagesShell>
     </AppShell>
   );
 }

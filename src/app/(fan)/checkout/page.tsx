@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, Lock } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { Alert, buttonClasses, PageHeader } from "@/components/ui";
+import { Alert, buttonClasses } from "@/components/ui";
 import { requireUser } from "@/server/auth/session";
 import { formatBRL, UUID_RE } from "@/features/content/constants";
 import { CheckoutForm } from "@/features/commerce/CheckoutForm";
@@ -39,90 +39,94 @@ export default async function Page({
   const plans =
     item.kind === "subscription" ? planChoices(await getSubscriptionOptions(id)) : undefined;
 
+  const notice = (
+    <>
+      <p className="flex gap-3 rounded-lg border border-warning bg-surface-alt px-5 py-4 type-label font-normal text-ink">
+        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-hidden />
+        <span>
+          Acesso, reembolso e estorno seguem a{" "}
+          <Link href="/termos" className="text-accent-text underline">
+            política de compras
+          </Link>
+          . Em caso de estorno ou chargeback, o acesso ao conteúdo é revisto.
+        </span>
+      </p>
+      {provider === "simulado" ? (
+        <p className="flex gap-2 rounded-md border border-warning bg-surface-alt p-4 type-caption text-ink-muted">
+          <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden />
+          Ambiente de testes: os pagamentos desta etapa são simulados. Nenhum valor real é cobrado.
+        </p>
+      ) : (
+        serverEnv().ASAAS_ENV === "sandbox" && (
+          <p className="flex gap-2 rounded-md border border-warning bg-surface-alt p-4 type-caption text-ink-muted">
+            <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden />
+            Ambiente de homologação: cobranças no sandbox do Asaas. Nenhum valor real é cobrado.
+          </p>
+        )
+      )}
+    </>
+  );
+
   return (
     <AppShell user={user}>
-      <Link href={`/${item.creatorHandle}`} className="type-label text-accent-text hover:underline">
-        ← Voltar ao perfil de {item.creatorName}
-      </Link>
-      <PageHeader
-        title="Finalizar compra"
-        description="Pagamento processado com segurança pelo provedor parceiro."
-      />
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div className="min-w-0 flex-1">
-          {item.blocked ? (
+      <div className="mx-auto max-w-[1076px]">
+        <Link
+          href={`/${item.creatorHandle}`}
+          className="type-label font-semibold text-accent-text hover:underline"
+        >
+          ← Voltar
+        </Link>
+        <header className="mt-6 mb-6">
+          <h1 className="text-[34px] leading-10 font-extrabold text-ink">Finalizar compra</h1>
+          <p className="mt-1 type-body text-ink-muted">
+            Pagamento processado com segurança pelo provedor parceiro.
+          </p>
+        </header>
+        {item.blocked ? (
+          <div className="flex flex-col gap-4">
             <Alert tone="info" title="Compra indisponível">
               {item.blocked}{" "}
               <Link href="/biblioteca" className="text-accent-text underline">
                 Ver minha biblioteca
               </Link>
             </Alert>
-          ) : (
-            <section className="rounded-lg border border-border bg-surface-alt p-5 md:p-6">
-              <CheckoutForm
-                slug={slug}
-                id={id}
-                priceCents={item.priceCents}
-                needsCpf={needsCpf}
-                plans={plans}
-                defaultPlan={plano}
-              />
-            </section>
-          )}
-          {provider === "simulado" ? (
-            <p className="mt-4 flex gap-2 rounded-md border border-warning bg-surface-alt p-4 type-caption text-ink-muted">
-              <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden />
-              Ambiente de testes: os pagamentos desta etapa são simulados. Nenhum valor real é
-              cobrado.
-            </p>
-          ) : (
-            serverEnv().ASAAS_ENV === "sandbox" && (
-              <p className="mt-4 flex gap-2 rounded-md border border-warning bg-surface-alt p-4 type-caption text-ink-muted">
-                <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden />
-                Ambiente de homologação: cobranças no sandbox do Asaas. Nenhum valor real é cobrado.
-              </p>
-            )
-          )}
-        </div>
-        <aside className="w-full rounded-lg border border-accent bg-surface-alt p-5 shadow-glow-sm md:p-6 lg:w-96">
-          <p className="type-tagline text-ink-muted">Resumo do pedido</p>
-          <h2 className="mt-3 type-body-strong text-ink">{item.title}</h2>
-          <p className="type-caption text-ink-muted">
-            {item.detail} · por {item.creatorName}
-          </p>
-          <hr className="my-4 border-border" />
-          <dl className="flex flex-col gap-2 type-label">
-            <div className="flex justify-between gap-4">
-              <dt className="text-ink-muted">Valor</dt>
-              <dd className="text-ink">
-                {item.priceCents ? formatBRL(item.priceCents) : "escolha ao lado"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-ink-muted">Taxas</dt>
-              <dd className="text-ink">Incluídas</dd>
-            </div>
-          </dl>
-          <hr className="my-4 border-border" />
-          <p className="flex gap-2 type-caption text-ink-muted">
-            <Lock className="size-4 shrink-0" aria-hidden />
-            Preço congelado neste pedido.
-            {item.kind === "subscription" &&
-              " A assinatura renova no fim de cada período pelo preço normal; cancele quando quiser."}
-          </p>
-          {item.blocked && (
             <Link
               href={`/${item.creatorHandle}`}
-              className={`${buttonClasses("outline", "sm", true)} mt-4`}
+              className={`${buttonClasses("outline", "sm")} self-start`}
             >
-              Voltar ao perfil
+              Voltar ao perfil de {item.creatorName}
             </Link>
-          )}
-        </aside>
+          </div>
+        ) : (
+          <CheckoutForm
+            slug={slug}
+            id={id}
+            priceCents={item.priceCents}
+            needsCpf={needsCpf}
+            plans={plans}
+            defaultPlan={plano}
+            notice={notice}
+            summary={{
+              title: item.title,
+              detail: item.detail,
+              creatorName: item.creatorName,
+              priceLabel: PRICE_LABEL[item.kind] ?? "Valor",
+              subscription: item.kind === "subscription",
+            }}
+          />
+        )}
       </div>
     </AppShell>
   );
 }
+
+const PRICE_LABEL: Record<string, string> = {
+  package: "Preço do pacote",
+  ppv: "Desbloqueio PPV",
+  subscription: "Assinatura",
+  tip: "Mimo",
+  message: "Mensagem paga",
+};
 
 /** Opções do seletor: cada plano e, se houver, a versão com promoção (só no 1º período). */
 function planChoices(options: SubscriptionOption[]): PlanChoice[] {

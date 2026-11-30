@@ -146,7 +146,7 @@ export default async function Page({
               description="As vendas pagas aparecem aqui."
             />
           ) : (
-            <Table caption="Extrato do mês" minWidth={720}>
+            <Table caption="Extrato do mês" minWidth={860}>
               <THead
                 columns={[
                   "Data",
@@ -163,7 +163,9 @@ export default async function Page({
                   <Tr key={r.id}>
                     <Td nowrap>{formatDateTime(r.date)}</Td>
                     <Td>
-                      {r.kindLabel} · {r.description}
+                      <span className="block max-w-60 truncate" title={r.description}>
+                        {r.description}
+                      </span>
                     </Td>
                     <Td nowrap>{formatBRL(r.grossCents)}</Td>
                     <Td nowrap>− {formatBRL(r.commissionCents)}</Td>

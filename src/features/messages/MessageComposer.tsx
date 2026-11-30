@@ -136,34 +136,95 @@ export function MessageComposer({
     });
   };
 
+  const chat = mode === "chat";
+  const tools = (
+    <>
+      <EmojiPicker onPick={addEmoji} />
+      {canAttach && (
+        <>
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            accept={ACCEPT_MEDIA}
+            className="sr-only"
+            aria-label="Anexar fotos ou vídeos"
+            onChange={(e) => {
+              addFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+          <Button type="button" variant="ghost" size="sm" onClick={() => inputRef.current?.click()}>
+            <ImagePlus className="size-4" aria-hidden />
+            Foto ou vídeo
+          </Button>
+          <Button
+            type="button"
+            variant={paid ? "secondary" : "ghost"}
+            size="sm"
+            aria-pressed={paid}
+            onClick={() => setPaid(!paid)}
+          >
+            <Lock className="size-4" aria-hidden />
+            {paid ? "Mensagem paga" : "Cobrar para ver"}
+          </Button>
+        </>
+      )}
+    </>
+  );
+  const textarea = (
+    <Textarea
+      ref={textRef}
+      id="mensagem"
+      aria-label="Mensagem"
+      value={body}
+      onChange={(e) => setBody(e.target.value)}
+      maxLength={2000}
+      placeholder={
+        mode === "broadcast" ? "Escreva para todos os seus assinantes…" : "Escreva uma mensagem…"
+      }
+      className={chat ? "min-h-12 rounded-3xl px-5 py-3" : "min-h-16"}
+      rows={chat ? 1 : undefined}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.shiftKey && mode === "chat") {
+          e.preventDefault();
+          submit();
+        }
+      }}
+    />
+  );
+
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         submit();
       }}
-      className="flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-3"
+      className={
+        chat
+          ? "flex flex-col gap-3"
+          : "flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-3"
+      }
     >
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
-      <Textarea
-        ref={textRef}
-        id="mensagem"
-        aria-label="Mensagem"
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        maxLength={2000}
-        placeholder={
-          mode === "broadcast" ? "Escreva para todos os seus assinantes…" : "Escreva uma mensagem…"
-        }
-        className="min-h-16"
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && mode === "chat") {
-            e.preventDefault();
-            submit();
-          }
-        }}
-      />
+      {chat ? (
+        <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-1">{tools}</div>
+          <div className="min-w-0 flex-1">{textarea}</div>
+          <Button
+            type="submit"
+            loading={pending}
+            disabled={!ready}
+            aria-label="Enviar"
+            className="size-12 shrink-0 px-0"
+          >
+            <Send className="size-5" aria-hidden />
+          </Button>
+        </div>
+      ) : (
+        textarea
+      )}
       {files.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="Arquivos anexados">
           {files.map((f, i) => (
@@ -210,48 +271,15 @@ export function MessageComposer({
           />
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <EmojiPicker onPick={addEmoji} />
-        {canAttach && (
-          <>
-            <input
-              ref={inputRef}
-              type="file"
-              multiple
-              accept={ACCEPT_MEDIA}
-              className="sr-only"
-              aria-label="Anexar fotos ou vídeos"
-              onChange={(e) => {
-                addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => inputRef.current?.click()}
-            >
-              <ImagePlus className="size-4" aria-hidden />
-              Foto ou vídeo
-            </Button>
-            <Button
-              type="button"
-              variant={paid ? "secondary" : "ghost"}
-              size="sm"
-              aria-pressed={paid}
-              onClick={() => setPaid(!paid)}
-            >
-              <Lock className="size-4" aria-hidden />
-              {paid ? "Mensagem paga" : "Cobrar para ver"}
-            </Button>
-          </>
-        )}
-        <Button type="submit" size="sm" loading={pending} disabled={!ready} className="ml-auto">
-          <Send className="size-4" aria-hidden />
-          {mode === "broadcast" ? "Enviar para assinantes" : "Enviar"}
-        </Button>
-      </div>
+      {!chat && (
+        <div className="flex flex-wrap items-center gap-2">
+          {tools}
+          <Button type="submit" size="sm" loading={pending} disabled={!ready} className="ml-auto">
+            <Send className="size-4" aria-hidden />
+            {mode === "broadcast" ? "Enviar para assinantes" : "Enviar"}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

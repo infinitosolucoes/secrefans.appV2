@@ -11,7 +11,8 @@ import { ReportButton } from "@/features/content/interactions";
 import { toggleBlockAction } from "@/features/messages/actions";
 import { MessageBubble } from "@/features/messages/MessageBubble";
 import { MessageComposer } from "@/features/messages/MessageComposer";
-import { getConversation } from "@/features/messages/queries";
+import { MessagesShell } from "@/features/messages/MessagesShell";
+import { getConversation, getInbox } from "@/features/messages/queries";
 import { RealtimeRefresher } from "@/features/messages/RealtimeRefresher";
 
 export const metadata: Metadata = { title: "Conversa", robots: { index: false } };
@@ -20,18 +21,21 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const user = await requireUser(`/mensagens/${id}`);
-  const conv = await getConversation(id, user.id);
+  const [conv, inbox] = await Promise.all([getConversation(id, user.id), getInbox(user.id)]);
   if (!conv) notFound();
+  const pill =
+    "inline-flex h-10 items-center gap-2 rounded-pill border border-border px-4 type-label text-ink hover:border-accent";
 
   return (
     <AppShell user={user} active="/mensagens">
       <RealtimeRefresher conversationId={conv.id} />
-      <div className="flex max-w-3xl flex-col gap-4">
-        <Link href="/mensagens" className="type-label text-accent-text hover:underline">
-          ← Mensagens
-        </Link>
-        <header className="flex items-center gap-3 rounded-lg border border-border bg-surface-alt p-3">
-          <Avatar path={conv.other.avatar} name={conv.other.name} />
+      <h1 className="mb-6 text-[34px] leading-10 font-extrabold text-ink">Mensagens</h1>
+      <MessagesShell inbox={inbox} activeId={conv.id}>
+        <header className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
+          <Link href="/mensagens" className="type-label text-accent-text hover:underline lg:hidden">
+            ←
+          </Link>
+          <Avatar path={conv.other.avatar} name={conv.other.name} className="size-[46px]" />
           <div className="min-w-0 flex-1">
             {conv.other.handle ? (
               <Link
@@ -51,10 +55,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <input type="hidden" name="otherId" value={conv.other.id} />
             <input type="hidden" name="conversationId" value={conv.id} />
             <input type="hidden" name="block" value={conv.blockedByMe ? "0" : "1"} />
-            <button
-              type="submit"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-pill px-3 type-caption text-ink-muted hover:text-danger"
-            >
+            <button type="submit" className={pill}>
               <Ban className="size-4" aria-hidden />
               {conv.blockedByMe ? "Desbloquear" : "Bloquear"}
             </button>
@@ -62,24 +63,34 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <ReportButton targetType="profile" targetId={conv.other.id} loggedIn />
         </header>
 
-        {conv.messages.length === 0 ? (
-          <p className="py-8 text-center type-body text-ink-muted">
-            Diga olá! As mensagens são privadas entre vocês dois.
-          </p>
-        ) : (
-          <ol className="flex flex-col gap-3" aria-label="Mensagens da conversa">
-            {conv.messages.map((m) => (
-              <MessageBubble key={m.id} message={m} conversationId={conv.id} />
-            ))}
-          </ol>
-        )}
+        <div className="flex-1 overflow-y-auto px-5 py-5">
+          {conv.messages.length === 0 ? (
+            <p className="py-8 text-center type-body text-ink-muted">
+              Diga olá! As mensagens são privadas entre vocês dois.
+            </p>
+          ) : (
+            <ol className="flex flex-col gap-3" aria-label="Mensagens da conversa">
+              {conv.messages.map((m) => (
+                <MessageBubble key={m.id} message={m} conversationId={conv.id} />
+              ))}
+            </ol>
+          )}
+        </div>
 
-        {conv.blockedByMe ? (
-          <Alert tone="info">Você bloqueou esta pessoa. Desbloqueie para voltar a conversar.</Alert>
-        ) : (
-          <MessageComposer userId={user.id} conversationId={conv.id} canAttach={conv.iAmCreator} />
-        )}
-      </div>
+        <div className="border-t border-border p-4">
+          {conv.blockedByMe ? (
+            <Alert tone="info">
+              Você bloqueou esta pessoa. Desbloqueie para voltar a conversar.
+            </Alert>
+          ) : (
+            <MessageComposer
+              userId={user.id}
+              conversationId={conv.id}
+              canAttach={conv.iAmCreator}
+            />
+          )}
+        </div>
+      </MessagesShell>
     </AppShell>
   );
 }

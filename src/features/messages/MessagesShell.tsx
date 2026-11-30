@@ -1,0 +1,89 @@
+import Link from "next/link";
+import { Avatar } from "@/components/domain/Avatar";
+import { cn } from "@/lib/cn";
+import { formatRelative } from "@/lib/format";
+import type { InboxItem } from "./queries";
+
+/**
+ * Casca de duas colunas do canvas "Mensagens": lista de conversas à esquerda e a conversa aberta
+ * à direita. No mobile mostra só uma coluna (a lista, ou a conversa quando há uma aberta).
+ */
+export function MessagesShell({
+  inbox,
+  activeId,
+  children,
+}: {
+  inbox: InboxItem[];
+  activeId?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid min-h-[640px] overflow-hidden rounded-lg border border-border bg-surface-alt/30 lg:grid-cols-[340px_1fr]">
+      <nav
+        aria-label="Conversas"
+        className={cn(
+          "flex flex-col gap-1 border-border p-3 lg:border-r",
+          activeId ? "hidden lg:flex" : "flex",
+        )}
+      >
+        {inbox.length === 0 && (
+          <p className="px-3 py-6 text-center type-label font-normal text-ink-muted">
+            Nenhuma conversa ainda.
+          </p>
+        )}
+        {inbox.map((c) => {
+          const on = c.id === activeId;
+          return (
+            <Link
+              key={c.id}
+              href={`/mensagens/${c.id}`}
+              aria-current={on ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-3 rounded-lg border px-3 py-3",
+                on ? "border-accent bg-surface-alt" : "border-transparent hover:bg-surface-alt",
+              )}
+            >
+              <Avatar path={c.otherAvatar} name={c.otherName} className="size-[46px]" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate type-label font-bold text-ink">
+                    {c.otherName}
+                    {c.iAmCreator && <span className="font-normal text-ink-muted"> · fã</span>}
+                  </span>
+                  {c.lastAt && (
+                    <time dateTime={c.lastAt} className="shrink-0 type-caption text-ink-muted">
+                      {formatRelative(c.lastAt)}
+                    </time>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p
+                    className={cn(
+                      "truncate type-label font-normal",
+                      c.unread ? "text-ink" : "text-ink-muted",
+                    )}
+                  >
+                    {c.preview}
+                  </p>
+                  {c.unread > 0 && (
+                    <span
+                      className="size-2.5 shrink-0 rounded-full bg-accent shadow-glow-sm"
+                      role="img"
+                      aria-label={`${c.unread} não lidas`}
+                    />
+                  )}
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </nav>
+      <section
+        aria-label="Conversa"
+        className={cn("min-w-0 flex-col", activeId ? "flex" : "hidden lg:flex")}
+      >
+        {children}
+      </section>
+    </div>
+  );
+}
