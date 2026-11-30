@@ -1,16 +1,14 @@
 import Link from "next/link";
-import { Crown, Lock } from "lucide-react";
-import { buttonClasses } from "@/components/ui";
+import { Crown, Lock, Package } from "lucide-react";
 import {
   formatBRL,
   formatMediaCount,
   PACKAGE_COVER_BUCKET,
   publicImageUrl,
 } from "@/features/content/constants";
-import { checkoutHref } from "@/features/commerce/constants";
 import type { PublicPackage } from "./queries";
 
-/** Card de pacote na vitrine (canvas Perfil): capa ou prévia protegida, título, itens e preço. */
+/** Card de pacote na vitrine do perfil (canvas "Perfil"): prévia protegida, título + preço e "Ver pacote". */
 export function PackageCard({
   pkg,
   owned = false,
@@ -21,49 +19,57 @@ export function PackageCard({
   isOwner?: boolean;
 }) {
   const cover = publicImageUrl(PACKAGE_COVER_BUCKET, pkg.coverPath);
+  const href = isOwner
+    ? `/estudio/pacotes/${pkg.id}`
+    : owned
+      ? `/biblioteca/pacote/${pkg.versionId}`
+      : `/pacotes/${pkg.id}`;
   return (
-    <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-3.5">
-      <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-md border border-border bg-[radial-gradient(80%_80%_at_50%_35%,var(--brand-deep),var(--surface)_85%)]">
+    <article className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface-alt p-4">
+      <Link
+        href={`/pacotes/${pkg.id}`}
+        className="relative grid aspect-[380/215] place-items-center overflow-hidden rounded-md border border-border bg-surface"
+        aria-label={`Ver ${pkg.title}`}
+      >
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- capa pública escolhida pelo criador
-          <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" />
+          <img
+            src={cover}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+          />
         ) : (
-          <span className="flex flex-col items-center gap-2 type-caption text-ink-muted">
+          <span className="flex flex-col items-center gap-2 type-label font-bold text-ink">
             <Lock className="size-6 text-accent" aria-hidden strokeWidth={1.6} />
             Prévia protegida
           </span>
         )}
         {pkg.audience === "subscribers" && (
-          <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-pill bg-surface/90 px-2.5 py-0.5 type-caption font-semibold text-accent-text">
+          <span className="absolute top-2 left-2 inline-flex h-7 items-center gap-1 rounded-pill border border-accent bg-surface/90 px-2.5 type-caption font-bold text-accent-text">
             <Crown className="size-3.5" aria-hidden />
             Assinantes
           </span>
         )}
-      </div>
+      </Link>
       <div>
-        <h3 className="type-body-strong text-ink">{pkg.title}</h3>
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="type-body-strong text-ink">{pkg.title}</h3>
+          <span className="shrink-0 text-lg font-extrabold text-accent-text">
+            {formatBRL(pkg.priceCents)}
+          </span>
+        </div>
         <p className="type-caption text-ink-muted">
           {formatMediaCount(pkg.photoCount, pkg.videoCount)}
         </p>
-        {pkg.description && (
-          <p className="mt-1 line-clamp-2 type-caption text-ink-muted">{pkg.description}</p>
-        )}
       </div>
-      <div className="mt-auto flex items-center justify-between gap-3">
-        <span className="text-lg font-extrabold text-accent-text">{formatBRL(pkg.priceCents)}</span>
-        {owned || isOwner ? (
-          <Link
-            href={isOwner ? `/estudio/pacotes/${pkg.id}` : `/biblioteca/pacote/${pkg.versionId}`}
-            className={buttonClasses("secondary", "sm")}
-          >
-            {isOwner ? "Editar" : "Abrir"}
-          </Link>
-        ) : (
-          <Link href={checkoutHref("pacote", pkg.id)} className={buttonClasses("primary", "sm")}>
-            Comprar pacote
-          </Link>
-        )}
-      </div>
+      <Link
+        href={href}
+        className="mt-auto inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-rosa-profundo type-label font-bold text-on-accent hover:brightness-110"
+      >
+        <Package className="size-4" aria-hidden />
+        {isOwner ? "Editar pacote" : owned ? "Abrir" : "Ver pacote"}
+      </Link>
     </article>
   );
 }

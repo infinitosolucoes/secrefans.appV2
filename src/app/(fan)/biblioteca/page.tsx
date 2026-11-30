@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Eye, LockOpen } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { Badge, buttonClasses, EmptyState, LinkTabs, PageHeader } from "@/components/ui";
+import { Avatar } from "@/components/domain/Avatar";
+import { MediaPlaceholder } from "@/components/ui";
+import { Badge, buttonClasses, EmptyState, LinkTabs } from "@/components/ui";
 import { Table, Td, THead, Tr } from "@/components/ui/Table";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
-import { formatBRL } from "@/features/content/constants";
-import { cancelSubscriptionAction } from "@/features/commerce/actions";
 import {
-  ORDER_KIND_LABEL,
-  ORDER_STATUS,
-  type OrderKind,
-  type OrderStatus,
-} from "@/features/commerce/constants";
+  formatBRL,
+  formatMediaCount,
+  PACKAGE_COVER_BUCKET,
+  publicImageUrl,
+} from "@/features/content/constants";
+import { cancelSubscriptionAction } from "@/features/commerce/actions";
+import { type OrderKind } from "@/features/commerce/constants";
 
 export const metadata: Metadata = { title: "Biblioteca" };
 
@@ -21,7 +24,6 @@ const TABS = [
   { aba: "", label: "Pacotes" },
   { aba: "ppv", label: "PPV" },
   { aba: "assinaturas", label: "Assinaturas" },
-  { aba: "pedidos", label: "Pedidos" },
 ] as const;
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
@@ -80,18 +82,102 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const ppvItems = [...owned("ppv"), ...owned("message")].sort(
     (a, b) => +new Date(b.paid_at ?? b.created_at) - +new Date(a.paid_at ?? a.created_at),
   );
+  const versionIds = owned("package").map((o) => o.target_id);
+  const { data: versions } = versionIds.length
+    ? await supabase
+        .from("package_versions")
+        .select("id, version, cover_path, package_items(kind)")
+        .in("id", versionIds)
+    : {
+        data: [] as Array<{
+          id: string;
+          version: number;
+          cover_path: string | null;
+          package_items: Array<{ kind: string }>;
+        }>,
+      };
+  const versionBy = new Map((versions ?? []).map((v) => [v.id, v]));
   const messageIds = owned("message").map((o) => o.target_id);
   const { data: msgConvs } = messageIds.length
     ? await supabase.from("messages").select("id, conversation_id").in("id", messageIds)
     : { data: [] as Array<{ id: string; conversation_id: string }> };
   const convByMessage = new Map((msgConvs ?? []).map((m) => [m.id, m.conversation_id]));
 
+  const subsSection =
+    (subs ?? []).length === 0 ? (
+      <EmptyState
+        title="Nenhuma assinatura"
+        description="Assine criadores para ver as publicações exclusivas."
+      />
+    ) : (
+      <Table caption="Assinaturas ativas" minWidth={640}>
+        <THead columns={["Criador", "Valor", "Renova em", "Status", ""]} />
+        <tbody>
+          {(subs ?? []).map((s) => {
+            const valid = new Date(s.current_period_end) > new Date();
+            const c = creatorBy.get(s.creator_id);
+            const cname = creatorName(s.creator_id);
+            return (
+              <Tr key={s.creator_id}>
+                <Td>
+                  <Link
+                    href={`/${c?.handle ?? ""}`}
+                    className="flex items-center gap-3 font-semibold text-ink hover:underline"
+                  >
+                    <Avatar path={null} name={cname} size="sm" className="size-8 text-xs" />
+                    {cname}
+                  </Link>
+                </Td>
+                <Td nowrap>{formatBRL(s.price_cents)}/mês</Td>
+                <Td nowrap>{formatDate(s.current_period_end)}</Td>
+                <Td>
+                  {!valid || s.status === "expired" ? (
+                    <Badge>Encerrada</Badge>
+                  ) : s.status === "canceled" ? (
+                    <Badge tone="warning">
+                      Cancelada · acesso até {formatDate(s.current_period_end)}
+                    </Badge>
+                  ) : (
+                    <Badge tone="success">Ativa</Badge>
+                  )}
+                </Td>
+                <Td>
+                  <div className="text-right">
+                    {valid && s.status === "active" ? (
+                      <form action={cancelSubscriptionAction}>
+                        <input type="hidden" name="creatorId" value={s.creator_id} />
+                        <button
+                          type="submit"
+                          className="type-label text-accent-text hover:underline"
+                        >
+                          Cancelar
+                        </button>
+                      </form>
+                    ) : (
+                      <Link
+                        href={`/checkout?tipo=assinatura&id=${s.creator_id}`}
+                        className="type-label text-accent-text hover:underline"
+                      >
+                        {valid ? "Reativar" : "Assinar de novo"}
+                      </Link>
+                    )}
+                  </div>
+                </Td>
+              </Tr>
+            );
+          })}
+        </tbody>
+      </Table>
+    );
+
   return (
     <AppShell user={user} active="/biblioteca">
-      <PageHeader
-        title="Biblioteca"
-        description="Tudo o que você comprou, sempre na versão adquirida."
-      />
+      <header className="mb-6">
+        <h1 className="text-[34px] leading-10 font-extrabold text-ink">Biblioteca</h1>
+        <p className="mt-1 type-body text-ink-muted">
+          Tudo o que você comprou, sempre na versão adquirida.
+        </p>
+      </header>
       <div className="mb-6">
         <LinkTabs
           items={TABS.map((t) => ({
@@ -114,31 +200,72 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             }
           />
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {owned("package").map((o) => (
-              <li
-                key={o.id}
-                className="flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-4"
-              >
-                <Badge tone="success">Liberado</Badge>
-                <div>
-                  <h2 className="type-body-strong text-ink">
-                    {o.description.replace(/^Pacote · /, "")}
-                  </h2>
-                  <p className="type-caption text-ink-muted">
-                    {creatorName(o.creator_id)} · comprado em {formatDate(o.paid_at)}
-                  </p>
-                </div>
-                <Link
-                  href={`/biblioteca/pacote/${o.target_id}`}
-                  className={`${buttonClasses("primary", "sm")} mt-auto self-start`}
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {owned("package").map((o) => {
+              const v = versionBy.get(o.target_id);
+              const items = v?.package_items ?? [];
+              const photos = items.filter((i) => i.kind === "image").length;
+              const videos = items.filter((i) => i.kind === "video").length;
+              const cover = publicImageUrl(PACKAGE_COVER_BUCKET, v?.cover_path);
+              return (
+                <li
+                  key={o.id}
+                  className="flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-4"
                 >
-                  Abrir
-                </Link>
-              </li>
-            ))}
+                  <div className="relative aspect-[250/156] overflow-hidden rounded-md border border-border">
+                    {cover ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- capa pública escolhida pelo criador
+                      <img
+                        src={cover}
+                        alt=""
+                        className="absolute inset-0 h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <MediaPlaceholder className="absolute inset-0" />
+                    )}
+                    <span className="absolute top-3 left-3 inline-flex h-7 items-center gap-1.5 rounded-pill border border-success bg-surface/80 px-3 type-caption font-bold text-success">
+                      <LockOpen className="size-3.5" aria-hidden />
+                      Liberado
+                    </span>
+                  </div>
+                  <div>
+                    <h2 className="type-body-strong text-ink">
+                      {o.description.replace(/^Pacote · /, "")}
+                    </h2>
+                    <p className="type-caption text-ink-muted">
+                      {creatorName(o.creator_id)}
+                      {v
+                        ? ` · ${formatMediaCount(photos, videos)}`
+                        : ` · comprado em ${formatDate(o.paid_at)}`}
+                    </p>
+                  </div>
+                  <div className="mt-auto flex items-center justify-between gap-2">
+                    <span className="inline-flex h-9 items-center rounded-pill border border-border px-3 type-caption font-semibold text-ink-muted">
+                      Versão adquirida{v ? `: v${v.version}` : ""}
+                    </span>
+                    <Link
+                      href={`/biblioteca/pacote/${o.target_id}`}
+                      className="inline-flex h-11 items-center gap-2 rounded-pill border border-border px-4 type-label font-bold text-ink hover:border-accent"
+                    >
+                      <Eye className="size-4" aria-hidden />
+                      Abrir
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ))}
+
+      {tab === "" && (
+        <section className="mt-10" aria-labelledby="assinaturas-ativas">
+          <h2 id="assinaturas-ativas" className="mb-4 type-feature-title text-ink">
+            Assinaturas ativas
+          </h2>
+          {subsSection}
+        </section>
+      )}
 
       {tab === "ppv" &&
         (ppvItems.length === 0 ? (
@@ -186,97 +313,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           </ul>
         ))}
 
-      {tab === "assinaturas" &&
-        ((subs ?? []).length === 0 ? (
-          <EmptyState
-            title="Nenhuma assinatura"
-            description="Assine criadores para ver as publicações exclusivas."
-          />
-        ) : (
-          <Table caption="Suas assinaturas" minWidth={640}>
-            <THead columns={["Criador", "Valor", "Situação", "Ações"]} />
-            <tbody>
-              {(subs ?? []).map((s) => {
-                const valid = new Date(s.current_period_end) > new Date();
-                const c = creatorBy.get(s.creator_id);
-                return (
-                  <Tr key={s.creator_id}>
-                    <Td>
-                      <Link
-                        href={`/${c?.handle ?? ""}`}
-                        className="font-semibold text-ink hover:underline"
-                      >
-                        {creatorName(s.creator_id)}
-                      </Link>
-                    </Td>
-                    <Td nowrap>{formatBRL(s.price_cents)}/mês</Td>
-                    <Td>
-                      {!valid || s.status === "expired" ? (
-                        <Badge>Encerrada</Badge>
-                      ) : s.status === "canceled" ? (
-                        <Badge tone="warning">
-                          Cancelada · acesso até {formatDate(s.current_period_end)}
-                        </Badge>
-                      ) : (
-                        <Badge tone="success">
-                          Ativa · renova em {formatDate(s.current_period_end)}
-                        </Badge>
-                      )}
-                    </Td>
-                    <Td>
-                      {valid && s.status === "active" ? (
-                        <form action={cancelSubscriptionAction}>
-                          <input type="hidden" name="creatorId" value={s.creator_id} />
-                          <button type="submit" className={buttonClasses("ghost", "sm")}>
-                            Cancelar
-                          </button>
-                        </form>
-                      ) : (
-                        <Link
-                          href={`/checkout?tipo=assinatura&id=${s.creator_id}`}
-                          className={buttonClasses("secondary", "sm")}
-                        >
-                          {valid ? "Renovar" : "Assinar de novo"}
-                        </Link>
-                      )}
-                    </Td>
-                  </Tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        ))}
-
-      {tab === "pedidos" &&
-        ((orders ?? []).length === 0 ? (
-          <EmptyState title="Nenhum pedido ainda" />
-        ) : (
-          <Table caption="Seus pedidos" minWidth={760}>
-            <THead columns={["Data", "Descrição", "Tipo", "Valor", "Status"]} />
-            <tbody>
-              {(orders ?? []).map((o) => (
-                <Tr key={o.id}>
-                  <Td nowrap>{formatDateTime(o.created_at)}</Td>
-                  <Td>
-                    <Link href={`/pedido/${o.id}`} className="text-ink hover:underline">
-                      {o.description}
-                    </Link>
-                    <span className="block type-caption text-ink-muted">
-                      {creatorName(o.creator_id)}
-                    </span>
-                  </Td>
-                  <Td nowrap>{ORDER_KIND_LABEL[o.kind as OrderKind]}</Td>
-                  <Td nowrap>{formatBRL(o.gross_cents)}</Td>
-                  <Td>
-                    <Badge tone={ORDER_STATUS[o.status as OrderStatus].tone}>
-                      {ORDER_STATUS[o.status as OrderStatus].label}
-                    </Badge>
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        ))}
+      {tab === "assinaturas" && subsSection}
     </AppShell>
   );
 }

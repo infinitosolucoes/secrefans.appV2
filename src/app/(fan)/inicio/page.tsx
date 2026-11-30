@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Package } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Avatar } from "@/components/domain/Avatar";
 import { Alert, buttonClasses, EmptyState, LinkTabs } from "@/components/ui";
@@ -48,8 +49,8 @@ export default async function Page({
     <AppShell user={user} active="/inicio">
       <div className="flex flex-col gap-8 xl:flex-row">
         <div className="min-w-0 flex-1">
-          <h1 className="mb-4 type-heading text-ink">Feed</h1>
-          <div className="mb-6">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-[34px] leading-10 font-extrabold text-ink">Feed</h1>
             <LinkTabs
               items={TABS.map((t) => ({ href: href(t.tab), label: t.label }))}
               active={href(tab)}
@@ -99,8 +100,8 @@ export default async function Page({
         <aside className="flex w-full flex-col gap-4 xl:w-80" aria-label="Sugestões">
           {suggested.length > 0 && (
             <section className="rounded-lg border border-border bg-surface-alt p-5">
-              <h2 className="mb-4 type-feature-title text-ink">Sugestões para você</h2>
-              <ul className="flex flex-col gap-4">
+              <h2 className="mb-5 type-feature-title text-ink">Sugestões para você</h2>
+              <ul className="flex flex-col gap-5">
                 {suggested.map((s) => (
                   <li key={s.id} className="flex items-center gap-3">
                     <Avatar
@@ -116,7 +117,7 @@ export default async function Page({
                         @{s.handle}
                       </span>
                     </Link>
-                    <FollowButton creatorId={s.id!} following={false} loggedIn />
+                    <FollowButton link creatorId={s.id!} following={false} loggedIn />
                   </li>
                 ))}
               </ul>
@@ -124,10 +125,14 @@ export default async function Page({
           )}
           <section className="rounded-lg border border-border bg-surface-alt p-5">
             <h2 className="type-feature-title text-ink">Sua biblioteca</h2>
-            <p className="mt-1 type-caption text-ink-muted">
-              Tudo que você comprar fica salvo, na versão adquirida.
+            <p className="mt-2 type-label font-normal text-ink-muted">
+              Tudo que você comprou fica salvo, na versão adquirida.
             </p>
-            <Link href="/biblioteca" className={`${buttonClasses("outline", "sm", true)} mt-4`}>
+            <Link
+              href="/biblioteca"
+              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-pill border border-border type-label font-bold text-ink hover:border-accent"
+            >
+              <Package className="size-4" aria-hidden />
               Abrir biblioteca
             </Link>
           </section>

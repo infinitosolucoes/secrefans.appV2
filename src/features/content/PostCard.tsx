@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, Crown, Gift, Lock, MessageCircle } from "lucide-react";
+import { BadgeCheck, Crown, Gift, Lock, LockOpen, MessageCircle } from "lucide-react";
 import { Avatar } from "@/components/domain/Avatar";
 import { Badge, buttonClasses } from "@/components/ui";
 import { checkoutHref } from "@/features/commerce/constants";
@@ -61,29 +61,33 @@ export function MediaGallery({ media, className }: { media: PostMedia[]; classNa
 /** Placeholder de conteúdo bloqueado: não usa miniatura nem URL da mídia (só a contagem). */
 export function LockedMedia({ post }: { post: FeedPost }) {
   const ppv = post.visibility === "ppv";
+  const photos = post.mediaCount - post.videoCount;
   return (
-    <div className="relative grid aspect-[16/10] w-full place-items-center overflow-hidden rounded-md border border-border bg-[radial-gradient(80%_80%_at_50%_35%,var(--brand-deep),var(--surface)_85%)] p-6 text-center">
-      <div className="flex flex-col items-center gap-2">
+    <div className="relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-border bg-[radial-gradient(70%_80%_at_50%_30%,color-mix(in_srgb,var(--rosa-neon)_22%,var(--surface)),var(--surface)_88%)] p-6 text-center">
+      {ppv ? (
+        <Lock className="size-6 text-accent" aria-hidden />
+      ) : (
+        <Crown className="size-6 text-accent" aria-hidden />
+      )}
+      <p className="type-body-strong text-ink">
+        {ppv ? `Desbloqueie por ${formatBRL(post.priceCents)}` : "Conteúdo para assinantes"}
+      </p>
+      <p className="type-caption text-ink-muted">
+        {ppv
+          ? formatMediaCount(photos, post.videoCount)
+          : "Assine o criador para ver esta publicação"}
+      </p>
+      <Link
+        href={ppv ? checkoutHref("ppv", post.id) : checkoutHref("assinatura", post.creatorId)}
+        className="mt-3 inline-flex h-11 items-center gap-2 rounded-pill bg-rosa-profundo px-6 type-label font-bold text-on-accent shadow-glow-sm hover:brightness-110 sm:absolute sm:bottom-5 sm:mt-0"
+      >
         {ppv ? (
-          <Lock className="size-8 text-accent" aria-hidden strokeWidth={1.6} />
+          <LockOpen className="size-4" aria-hidden />
         ) : (
-          <Crown className="size-8 text-accent" aria-hidden strokeWidth={1.6} />
+          <Crown className="size-4" aria-hidden />
         )}
-        <p className="type-body-strong text-ink">
-          {ppv ? `Desbloqueie por ${formatBRL(post.priceCents)}` : "Conteúdo para assinantes"}
-        </p>
-        <p className="type-caption text-ink-muted">
-          {formatMediaCount(post.mediaCount - post.videoCount, post.videoCount)} · a mídia só é
-          carregada depois do acesso liberado
-        </p>
-        <Link
-          href={ppv ? checkoutHref("ppv", post.id) : checkoutHref("assinatura", post.creatorId)}
-          className={`${buttonClasses("primary", "md")} mt-2`}
-        >
-          {ppv ? <Lock className="size-4" aria-hidden /> : <Crown className="size-4" aria-hidden />}
-          {ppv ? `Desbloquear por ${formatBRL(post.priceCents)}` : "Assinar para ver"}
-        </Link>
-      </div>
+        {ppv ? "Desbloquear" : "Assinar para ver"}
+      </Link>
     </div>
   );
 }
@@ -129,11 +133,16 @@ export function PostCard({
             )}
           </p>
         </div>
-        <Badge tone={badgeTone}>
-          {post.visibility === "ppv"
-            ? `PPV · ${formatBRL(post.priceCents)}`
-            : VISIBILITY_LABEL[post.visibility]}
-        </Badge>
+        {post.visibility === "ppv" ? (
+          <span className="inline-flex h-7 items-center rounded-pill bg-rosa-profundo px-3 type-caption font-bold text-on-accent">
+            PPV
+          </span>
+        ) : (
+          <Badge tone={badgeTone} className="h-7">
+            {post.visibility === "subscribers" && <Crown className="size-3.5" aria-hidden />}
+            {VISIBILITY_LABEL[post.visibility]}
+          </Badge>
+        )}
       </header>
 
       {post.body && <p className="whitespace-pre-line type-body text-ink">{post.body}</p>}

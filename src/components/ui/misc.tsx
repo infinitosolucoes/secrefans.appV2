@@ -112,8 +112,10 @@ export function LinkTabs({
             href={item.href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "rounded-pill px-4 py-2 type-label",
-              isActive ? "bg-surface-alt text-accent-text" : "text-ink-muted hover:text-ink",
+              "inline-flex h-11 items-center rounded-pill border px-5 type-label",
+              isActive
+                ? "border-accent bg-surface-alt text-accent-text"
+                : "border-transparent text-ink-muted hover:text-ink",
             )}
           >
             {item.label}

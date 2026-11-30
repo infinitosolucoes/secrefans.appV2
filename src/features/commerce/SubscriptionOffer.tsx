@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Crown } from "lucide-react";
+import { Check, Crown } from "lucide-react";
 import { Avatar } from "@/components/domain/Avatar";
 import { buttonClasses } from "@/components/ui";
 import { formatDate } from "@/lib/format";
@@ -35,29 +35,37 @@ export function SubscriptionOffer({
   return (
     <section
       aria-label="Assinatura"
-      className="mt-6 flex flex-col gap-4 rounded-lg border border-accent bg-surface-alt p-5 shadow-glow-sm md:p-6"
+      className="flex flex-col gap-4 rounded-lg border border-accent bg-surface-alt p-6 shadow-glow-sm"
     >
-      <div className="flex items-center gap-3">
-        <Crown className="size-7 shrink-0 text-accent-text" aria-hidden />
-        <div className="flex-1">
-          <p className="type-tagline text-ink-muted">Assinatura</p>
-          <p className="text-2xl font-extrabold text-accent-text">
-            {formatBRL(monthly.regularCents)}
-            <span className="type-label font-semibold text-ink-muted">/mês</span>
-          </p>
+      <p className="type-label text-ink-muted">Assinatura</p>
+      <p className="flex items-baseline gap-2 text-[40px] leading-[44px] font-extrabold text-accent-text">
+        {formatBRL(monthly.regularCents)}
+        <span className="type-label font-normal text-ink-muted">/mês</span>
+      </p>
+      {subscription && (
+        <div className="flex flex-col gap-1">
+          <span className="inline-flex h-9 items-center self-start rounded-pill border border-success px-4 type-label font-semibold text-success">
+            {subscription.status === "active" ? "Você assina" : "Assinatura cancelada"}
+          </span>
+          <span className="type-caption text-ink-muted">
+            {subscription.status === "active" ? "Renova em" : "Acesso até"}{" "}
+            {formatDate(subscription.currentPeriodEnd)}
+          </span>
         </div>
-        {subscription && (
-          <div className="flex flex-col items-end gap-1">
-            <span className="inline-flex h-9 items-center rounded-pill border border-success px-4 type-label font-semibold text-success">
-              {subscription.status === "active" ? "Você assina" : "Assinatura cancelada"}
-            </span>
-            <span className="type-caption text-ink-muted">
-              {subscription.status === "active" ? "Renova em" : "Acesso até"}{" "}
-              {formatDate(subscription.currentPeriodEnd)}
-            </span>
-          </div>
-        )}
-      </div>
+      )}
+
+      <ul className="flex flex-col gap-3 type-label text-ink">
+        {[
+          "Publicações exclusivas para assinantes",
+          "Mensagens diretas com a criadora",
+          "Cancele quando quiser; o acesso vale até o fim do período pago",
+        ].map((t) => (
+          <li key={t} className="flex gap-3">
+            <Check className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+            {t}
+          </li>
+        ))}
+      </ul>
 
       {!subscription && promoOpt && promo && (
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
@@ -86,29 +94,42 @@ export function SubscriptionOffer({
         </div>
       )}
 
-      {!subscription && (
-        <ul className="flex flex-col gap-2" aria-label="Planos de assinatura">
-          {options.map((o) => (
-            <li key={o.months}>
-              <Link
-                href={href(o.months, false)}
-                className="flex items-center justify-between gap-3 rounded-pill bg-accent px-5 py-3 type-label font-semibold text-white transition hover:opacity-90"
-              >
-                <span>
-                  {PERIOD_LABEL[o.months]}
-                  {o.planDiscountBps > 0 && ` (${percentOff(o.planDiscountBps)})`}
-                </span>
-                <span>{formatBRL(o.regularCents)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {!subscription && !promo && (
+        <Link
+          href={href(monthly.months, false)}
+          className="inline-flex h-14 items-center justify-center gap-2 rounded-pill gradient-cta text-lg font-extrabold text-on-accent shadow-glow-lg hover:brightness-110"
+        >
+          <Crown className="size-5" aria-hidden />
+          Assinar agora
+        </Link>
+      )}
+
+      {!subscription && options.length > 1 && (
+        <details open className="group rounded-lg border border-border">
+          <summary className="cursor-pointer list-none px-4 py-3 type-label font-semibold text-ink marker:hidden [&::-webkit-details-marker]:hidden">
+            Ver outros planos
+          </summary>
+          <ul className="flex flex-col gap-2 p-3 pt-0" aria-label="Planos de assinatura">
+            {options.map((o) => (
+              <li key={o.months}>
+                <Link
+                  href={href(o.months, false)}
+                  className="flex items-center justify-between gap-3 rounded-pill bg-accent px-5 py-3 type-label font-semibold text-white transition hover:opacity-90"
+                >
+                  <span>
+                    {PERIOD_LABEL[o.months]}
+                    {o.planDiscountBps > 0 && ` (${percentOff(o.planDiscountBps)})`}
+                  </span>
+                  <span>{formatBRL(o.regularCents)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       <p className="type-caption text-ink-muted">
-        Publicações exclusivas para assinantes. Renova no fim de cada período pelo preço normal;
-        cancele quando quiser e o acesso vale até o fim do período pago. PPV e pacotes são vendidos
-        à parte.
+        Renovação mensal automática. PPV e pacotes são vendidos à parte.
       </p>
     </section>
   );

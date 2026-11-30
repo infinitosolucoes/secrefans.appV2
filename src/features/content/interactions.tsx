@@ -68,6 +68,7 @@ export function FollowButton({
   className,
   outline = false,
   hideIcon = false,
+  link = false,
 }: {
   creatorId: string;
   following: boolean;
@@ -78,10 +79,40 @@ export function FollowButton({
   outline?: boolean;
   /** Só o rótulo, sem ícone (cartões do Explorar). */
   hideIcon?: boolean;
+  /** Só texto em rosa ("Seguir"), como nas Sugestões do feed. */
+  link?: boolean;
 }) {
   const [optimistic, setOptimistic] = useOptimistic(following);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  if (link) {
+    const linkCls = "type-label font-bold text-accent-text hover:underline disabled:opacity-50";
+    if (!loggedIn)
+      return (
+        <Link href="/entrar" className={cn(linkCls, className)}>
+          Seguir
+        </Link>
+      );
+    return (
+      <button
+        type="button"
+        aria-pressed={optimistic}
+        disabled={pending}
+        className={cn(linkCls, className)}
+        onClick={() =>
+          startTransition(async () => {
+            const next = !optimistic;
+            setOptimistic(next);
+            const res = await toggleFollowAction(creatorId, next);
+            setError(res.ok ? null : (res.message ?? "Erro."));
+          })
+        }
+      >
+        {optimistic ? "Seguindo" : "Seguir"}
+      </button>
+    );
+  }
 
   if (!loggedIn)
     return (
