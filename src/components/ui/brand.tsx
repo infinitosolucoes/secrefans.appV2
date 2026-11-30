@@ -2,6 +2,7 @@
  * Componentes de marca descritos no design system Secretfans (design/README.md,
  * seções "Site (home) e componentes" e "Componentes das peças").
  */
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Crown, Search, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -216,31 +217,71 @@ export function SectionHeader({
 }
 
 /**
- * Card de criador em destaque: `radius-sm`, nome + selo verificado `accent` + @handle
- * sobre degradê escuro. Sem foto (mídia chega na S2), usa monograma sobre `brand-deep`.
+ * Quadro de mídia protegida: degradê vinho com o símbolo coração-cadeado ao centro (placeholder de
+ * foto). O posicionamento (relative/absolute, tamanho) vem de quem usa.
+ */
+export function MediaPlaceholder({
+  className,
+  children,
+}: {
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div
+      aria-hidden={children ? undefined : true}
+      className={cn(
+        "grid place-items-center overflow-hidden bg-[radial-gradient(70%_70%_at_50%_40%,color-mix(in_srgb,var(--rosa-neon)_24%,var(--surface)),var(--surface)_88%)]",
+        className,
+      )}
+    >
+      <span className="grid size-14 place-items-center rounded-lg bg-surface/40">
+        <Image
+          src="/brand/simbolo-coracao-cadeado.png"
+          alt=""
+          width={36}
+          height={40}
+          className="h-8 w-auto opacity-35 mix-blend-screen"
+        />
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Card de criador em destaque (200×165): quadro de capa, nome + selo verificado `accent` + @handle
+ * sobre degradê escuro. Sem foto (mídia chega na S2), usa o quadro protegido do DS.
  */
 export function CreatorCard({
   handle,
   name,
   verified,
+  coverUrl,
 }: {
   handle: string;
   name: string;
   verified: boolean;
+  coverUrl?: string | null;
 }) {
   return (
     <Link
       href={`/${handle}`}
-      className="group relative flex aspect-[3/4] w-40 shrink-0 flex-col justify-end overflow-hidden rounded-sm border border-border bg-brand-deep sm:w-48"
+      className="group relative flex h-[165px] w-[200px] shrink-0 flex-col justify-end overflow-hidden rounded-md border border-border bg-surface-alt hover:border-accent sm:w-[217px]"
     >
-      <span
-        aria-hidden
-        className="absolute inset-0 grid place-items-center text-6xl font-extrabold text-vinho-borda transition group-hover:text-rosa-profundo"
-      >
-        {(name || handle).charAt(0).toUpperCase()}
-      </span>
-      <span className="relative bg-gradient-to-t from-noite via-noite/80 to-transparent p-3 pt-10">
-        <span className="flex items-center gap-1 type-label font-bold text-ink">
+      {coverUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- banner público do criador
+        <img
+          src={coverUrl}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <MediaPlaceholder className="absolute inset-0" />
+      )}
+      <span className="relative bg-gradient-to-t from-noite via-noite/80 to-transparent px-3.5 pt-10 pb-3">
+        <span className="flex items-center gap-1.5 type-label font-bold text-ink">
           <span className="truncate">{name || handle}</span>
           {verified && (
             <BadgeCheck className="size-4 shrink-0 text-accent" aria-label="verificado" />
@@ -252,27 +293,33 @@ export function CreatorCard({
   );
 }
 
-/** Banner "Conteúdo Premium": faixa `surface-alt`, borda `accent`, coroa, título, texto e CTA. */
+/** Banner "Conteúdo premium": faixa `surface-alt`, borda `accent`, coroa, título, texto e CTA pílula. */
 export function PremiumBanner({
   title,
   text,
   href,
   cta,
+  icon: Icon = Crown,
 }: {
   title: string;
   text: string;
   href: string;
   cta: string;
+  icon?: LucideIcon;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-accent bg-surface-alt p-6 shadow-glow-sm md:flex-row md:items-center">
-      <Crown aria-hidden className="size-10 shrink-0 text-accent-text" />
+    <section className="flex flex-col gap-4 rounded-lg border border-accent bg-[linear-gradient(90deg,var(--surface-alt),color-mix(in_srgb,var(--rosa-neon)_20%,var(--surface-alt)))] px-6 py-5 shadow-glow-sm md:flex-row md:items-center md:gap-6 md:px-10">
+      <Icon aria-hidden className="size-12 shrink-0 text-accent" strokeWidth={1.5} />
       <div className="flex-1">
         <h2 className="type-feature-title text-ink">{title}</h2>
         <p className="mt-1 type-body text-ink-muted">{text}</p>
       </div>
-      <Link href={href} className="shrink-0 type-label font-bold text-accent-text hover:underline">
-        {cta} →
+      <Link
+        href={href}
+        className="inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded-pill bg-rosa-neon px-8 type-body-strong text-on-accent shadow-glow-lg hover:brightness-110"
+      >
+        {cta}
+        <ArrowRight className="size-5" aria-hidden />
       </Link>
     </section>
   );

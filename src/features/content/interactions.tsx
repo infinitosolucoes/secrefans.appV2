@@ -66,12 +66,18 @@ export function FollowButton({
   loggedIn,
   size = "sm",
   className,
+  outline = false,
+  hideIcon = false,
 }: {
   creatorId: string;
   following: boolean;
   loggedIn: boolean;
   size?: "sm" | "md";
   className?: string;
+  /** Visual do canvas (Explorar, Perfil): pílula só com contorno enquanto não segue. */
+  outline?: boolean;
+  /** Só o rótulo, sem ícone (cartões do Explorar). */
+  hideIcon?: boolean;
 }) {
   const [optimistic, setOptimistic] = useOptimistic(following);
   const [pending, startTransition] = useTransition();
@@ -79,8 +85,15 @@ export function FollowButton({
 
   if (!loggedIn)
     return (
-      <Link href="/entrar" className={cn(buttonClasses("primary", size), className)}>
-        <UserPlus className="size-4" aria-hidden />
+      <Link
+        href="/entrar"
+        className={cn(
+          buttonClasses(outline ? "ghost" : "primary", size),
+          outline && "border border-ink/70",
+          className,
+        )}
+      >
+        {!hideIcon && <UserPlus className="size-4" aria-hidden />}
         Seguir
       </Link>
     );
@@ -90,10 +103,10 @@ export function FollowButton({
       <Button
         type="button"
         size={size}
-        variant={optimistic ? "secondary" : "primary"}
+        variant={optimistic ? "secondary" : outline ? "ghost" : "primary"}
         aria-pressed={optimistic}
         disabled={pending}
-        className={className}
+        className={cn(outline && !optimistic && "border border-ink/70", className)}
         onClick={() =>
           startTransition(async () => {
             const next = !optimistic;
@@ -103,11 +116,12 @@ export function FollowButton({
           })
         }
       >
-        {optimistic ? (
-          <UserCheck className="size-4" aria-hidden />
-        ) : (
-          <UserPlus className="size-4" aria-hidden />
-        )}
+        {!hideIcon &&
+          (optimistic ? (
+            <UserCheck className="size-4" aria-hidden />
+          ) : (
+            <UserPlus className="size-4" aria-hidden />
+          ))}
         {optimistic ? "Seguindo" : "Seguir"}
       </Button>
       {error && (

@@ -148,6 +148,26 @@ export async function getFeed(opts: {
   };
 }
 
+/** Publicações recentes de todos os criadores com mídia (home). Bloqueadas continuam sem URL. */
+export async function getRecentPosts(
+  kind: "" | "fotos" | "videos" | "ao-vivo" = "",
+  limit = 6,
+): Promise<FeedPost[]> {
+  if (kind === "ao-vivo") return [];
+  const supabase = await createServerSupabase();
+  let query = supabase
+    .from("feed_posts")
+    .select(FEED_COLUMNS)
+    .gt("media_count", 0)
+    .order("published_at", { ascending: false })
+    .limit(limit);
+  if (kind === "videos") query = query.gt("video_count", 0);
+  const { data } = await query;
+  let posts = ((data ?? []) as FeedRow[]).map(toPost);
+  if (kind === "fotos") posts = posts.filter((p) => p.mediaCount > p.videoCount);
+  return attachMedia(posts);
+}
+
 export async function getCreatorPosts(creatorId: string, limit = 30): Promise<FeedPost[]> {
   const supabase = await createServerSupabase();
   const { data } = await supabase

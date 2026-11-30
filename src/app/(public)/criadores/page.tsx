@@ -15,7 +15,7 @@ export default async function Page() {
     supabase
       .from("public_profiles")
       .select(
-        "id, handle, display_name, is_creator, is_verified, avatar_path, banner_path, categories, creator_type",
+        "id, handle, display_name, is_creator, is_verified, avatar_path, banner_path, categories, creator_type, subscription_price_cents",
       )
       .eq("is_creator", true)
       .order("created_at", { ascending: false })

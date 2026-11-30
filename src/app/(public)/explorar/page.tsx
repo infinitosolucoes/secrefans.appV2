@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
-import { Alert, CategoryTile, PageHeader, SearchPill } from "@/components/ui";
+import { Package, SlidersHorizontal } from "lucide-react";
+import { Alert, PremiumBanner, SearchPill } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { CreatorGrid } from "@/features/discovery/CreatorGrid";
 import {
@@ -33,7 +34,7 @@ export default async function Page({
   let query = supabase
     .from("public_profiles")
     .select(
-      "id, handle, display_name, is_creator, is_verified, avatar_path, banner_path, categories, creator_type",
+      "id, handle, display_name, is_creator, is_verified, avatar_path, banner_path, categories, creator_type, subscription_price_cents",
     )
     .eq("is_creator", true)
     .order("created_at", { ascending: false })
@@ -49,7 +50,14 @@ export default async function Page({
   const typeLabel = creatorTypeLabel(activeType);
   const filterLabel = [typeLabel, categoryLabel].filter(Boolean).join(" · ");
 
-  const typeChip = (slug: string, label: string) => (
+  const pill = (on: boolean) =>
+    cn(
+      "inline-flex h-11 shrink-0 items-center rounded-pill border px-5 type-label transition",
+      on
+        ? "border-accent bg-surface-alt text-accent-text shadow-glow-sm"
+        : "border-border text-ink hover:border-accent",
+    );
+  const typeLink = (slug: string, label: string) => (
     <Link
       key={slug || "todos"}
       href={explorarHref({
@@ -59,10 +67,8 @@ export default async function Page({
       })}
       aria-current={activeType === slug ? "page" : undefined}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center rounded-pill border px-4 type-label transition",
-        activeType === slug
-          ? "border-accent text-accent-text shadow-glow-sm"
-          : "border-border text-ink-muted hover:border-ink-muted hover:text-ink",
+        "flex items-center rounded-md px-3 py-2 type-label hover:bg-surface",
+        activeType === slug ? "text-accent-text" : "text-ink",
       )}
     >
       {label}
@@ -71,32 +77,50 @@ export default async function Page({
 
   return (
     <AppShell user={user} active="/explorar">
-      <PageHeader
-        eyebrow="Descoberta"
-        title="Explorar"
-        description="Descubra criadores verificados por tipo de perfil e categoria."
-      />
+      <header className="mb-6">
+        <h1 className="text-[34px] leading-10 font-extrabold text-ink">Explorar</h1>
+        <p className="mt-1 type-body text-ink-muted">
+          Descubra criadores verificados por categoria.
+        </p>
+      </header>
       <SearchPill className="mb-6 max-w-none md:hidden" defaultValue={q} />
-      <nav aria-label="Tipo de perfil" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {typeChip("", "Todos os perfis")}
-        {CREATOR_TYPES.map((t) => typeChip(t.slug, t.label))}
-      </nav>
-      <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-2">
-        {CATEGORIES.map((c) => (
-          <CategoryTile
-            key={c.slug}
-            href={explorarHref({
-              categoria: c.slug,
-              tipo: activeType || undefined,
-              q: term || undefined,
-            })}
-            icon={c.icon}
-            label={c.label}
-            active={c.slug === activeCategory}
-          />
-        ))}
+      <div className="mb-8 flex items-start justify-between gap-4">
+        <nav aria-label="Categorias" className="flex flex-wrap gap-3">
+          {CATEGORIES.filter((c) => c.slug !== "ao-vivo").map((c) => (
+            <Link
+              key={c.slug}
+              href={explorarHref({
+                categoria: c.slug,
+                tipo: activeType || undefined,
+                q: term || undefined,
+              })}
+              aria-current={c.slug === activeCategory ? "page" : undefined}
+              className={pill(c.slug === activeCategory)}
+            >
+              {c.label}
+            </Link>
+          ))}
+        </nav>
+        <details className="group relative shrink-0">
+          <summary
+            className={cn(
+              pill(Boolean(activeType)),
+              "cursor-pointer list-none gap-2 marker:hidden [&::-webkit-details-marker]:hidden",
+            )}
+          >
+            <SlidersHorizontal className="size-4" aria-hidden />
+            Filtros
+          </summary>
+          <div className="absolute right-0 z-20 mt-2 w-56 rounded-lg border border-border bg-surface-alt p-2 shadow-glow-sm">
+            <p className="px-3 py-1.5 type-caption font-semibold tracking-widest text-ink-muted uppercase">
+              Tipo de perfil
+            </p>
+            {typeLink("", "Todos os perfis")}
+            {CREATOR_TYPES.map((t) => typeLink(t.slug, t.label))}
+          </div>
+        </details>
       </div>
-      <h2 className="mb-4 type-heading text-ink">
+      <h2 className="mb-5 type-feature-title text-ink">
         {term ? `Resultados para "${term}"` : filterLabel || "Criadores em alta"}
       </h2>
       {error ? (
@@ -116,6 +140,15 @@ export default async function Page({
           emptyDescription="Criadores aparecem aqui depois da verificação de identidade."
         />
       )}
+      <div className="mt-8">
+        <PremiumBanner
+          icon={Package}
+          title="Pacotes de fotos e vídeos"
+          text="Compre pacotes avulsos com preço definido por cada criador, sem precisar assinar."
+          href="/pacotes"
+          cta="Ver pacotes"
+        />
+      </div>
     </AppShell>
   );
 }

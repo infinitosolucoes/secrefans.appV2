@@ -130,3 +130,111 @@ export async function getCreatorPackages(creatorId: string): Promise<PublicPacka
     versionId: p.version_id ?? "",
   }));
 }
+
+export interface MarketPackage extends PublicPackage {
+  creatorId: string;
+  creatorHandle: string;
+  creatorName: string;
+  creatorVerified: boolean;
+  category: string | null;
+  publishedAt: string | null;
+}
+
+export type PackageFilter = "todos" | "fotos-videos" | "so-fotos" | "ate-50" | "lancamentos";
+export type PackageSort = "recentes" | "menor-preco";
+
+const toMarket = (
+  p: {
+    id: string;
+    title: string;
+    description: string;
+    price_cents: number;
+    audience: "all" | "subscribers";
+    cover_path: string | null;
+    photo_count: number | null;
+    video_count: number | null;
+    version: number;
+    version_id: string;
+    creator_id: string;
+    handle: string;
+    display_name: string;
+    category: string | null;
+    published_at: string | null;
+  },
+  verified: Set<string>,
+): MarketPackage => ({
+  id: p.id,
+  title: p.title,
+  description: p.description,
+  priceCents: p.price_cents,
+  audience: p.audience,
+  coverPath: p.cover_path,
+  photoCount: p.photo_count ?? 0,
+  videoCount: p.video_count ?? 0,
+  version: p.version,
+  versionId: p.version_id,
+  creatorId: p.creator_id,
+  creatorHandle: p.handle,
+  creatorName: p.display_name || p.handle,
+  creatorVerified: verified.has(p.creator_id),
+  category: p.category,
+  publishedAt: p.published_at,
+});
+
+const MARKET_COLUMNS =
+  "id, title, description, price_cents, audience, cover_path, photo_count, video_count, version, version_id, creator_id, handle, display_name, category, published_at";
+
+async function verifiedCreators(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from("public_profiles")
+    .select("id, is_verified")
+    .in("id", [...new Set(ids)]);
+  return new Set((data ?? []).filter((r) => r.is_verified && r.id).map((r) => r.id as string));
+}
+
+/** Vitrine pública de pacotes (todos os criadores), com os filtros e a ordenação do canvas. */
+export async function listMarketPackages(opts: {
+  filter?: PackageFilter;
+  sort?: PackageSort;
+  limit?: number;
+}): Promise<MarketPackage[]> {
+  const supabase = await createServerSupabase();
+  let query = supabase
+    .from("public_packages")
+    .select(MARKET_COLUMNS)
+    .limit(opts.limit ?? 48);
+  if (opts.filter === "ate-50") query = query.lte("price_cents", 5000);
+  if (opts.filter === "lancamentos") {
+    const since = new Date(Date.now() - 14 * 86400_000).toISOString();
+    query = query.gte("published_at", since);
+  }
+  query =
+    opts.sort === "menor-preco"
+      ? query.order("price_cents", { ascending: true })
+      : query.order("published_at", { ascending: false });
+  const { data } = await query;
+  let rows = data ?? [];
+  if (opts.filter === "so-fotos") rows = rows.filter((p) => (p.video_count ?? 0) === 0);
+  if (opts.filter === "fotos-videos")
+    rows = rows.filter((p) => (p.video_count ?? 0) > 0 && (p.photo_count ?? 0) > 0);
+  const verified = await verifiedCreators(rows.map((r) => r.creator_id));
+  return rows.map((r) => toMarket(r, verified));
+}
+
+/** Pacote publicado (versão atual) para a página de detalhe pública. */
+export async function getMarketPackage(id: string): Promise<MarketPackage | null> {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from("public_packages")
+    .select(MARKET_COLUMNS + ", version_published_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+  const row = data as unknown as Parameters<typeof toMarket>[0] & {
+    version_published_at: string | null;
+  };
+  const verified = await verifiedCreators([row.creator_id]);
+  return { ...toMarket(row, verified), publishedAt: row.version_published_at ?? row.published_at };
+}
