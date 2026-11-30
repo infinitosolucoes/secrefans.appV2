@@ -149,7 +149,7 @@ export default async function Landing() {
               <h1 className="type-hero-italic-fluid text-ink [text-shadow:0_2px_24px_rgba(0,0,0,0.55)]">
                 Mais que conteúdo.
                 <br />
-                <span className="gradient-text">É conexão.</span>
+                <span className="text-[#ff7aa8]">É conexão.</span>
               </h1>
               <p className="max-w-[500px] text-lg leading-7 text-ink [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]">
                 A plataforma onde quem cria monetiza conteúdo exclusivo e quem assina vive conexões
@@ -162,9 +162,6 @@ export default async function Landing() {
                   Explorar criadores
                 </Link>
               </div>
-              <p className="mt-2 -rotate-[4deg] type-script-fluid text-accent-text [text-shadow:0_0_14px_color-mix(in_srgb,var(--rosa-neon)_50%,transparent)]">
-                Aqui tem mais.
-              </p>
             </div>
           </div>
         </section>
