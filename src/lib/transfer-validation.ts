@@ -8,6 +8,7 @@ export interface ValidationRequest {
   type?: string;
   transfer?: {
     id?: string;
+    externalReference?: string | null;
     value?: number;
     operationType?: string;
     bankAccount?: { pixAddressKey?: string | null } | null;

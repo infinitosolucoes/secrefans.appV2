@@ -30,6 +30,12 @@ Site: https://secretfans-hml.vercel.app · Vercel `secretfans-hml` (região gru1
 - **Validação de saque:** Menu do usuário → Integrações → Mecanismos de segurança. URL
   `/api/webhooks/asaas/validacao-saque`, token `ASAAS_TRANSFER_VALIDATION_TOKEN`. Não marcar
   validação de splits nem de estornos Pix.
+- **Saques do Brilha na conta compartilhada:** no projeto `secretfans-hml`, configure
+  `BRILHA_SUPABASE_HML_REF` com a referência do Supabase de homologação do Brilha e
+  `BRILHA_ASAAS_VALIDATION_TOKEN` com o valor de `ASAAS_TRANSFER_VALIDATION_TOKEN` **do Brilha**.
+  O encaminhamento exige `APP_STAGE=hml`, `ASAAS_ENV=sandbox` e a chave Sandbox da conta
+  compartilhada. Preserve a URL e o token configurados no Asaas. A rota do Brilha deve
+  estar publicada no ambiente de homologação com acesso à mesma conta Sandbox.
 - **Pix de teste:** no sandbox só funcionam chaves de homologação (ex.:
   `cliente-a00001@pix.bcb.gov.br`). Hoje o Pix de saque falha com `invalid_action` (chamado com o
   suporte); transferências internas por walletId funcionam.

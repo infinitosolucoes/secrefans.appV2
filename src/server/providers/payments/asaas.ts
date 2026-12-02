@@ -375,8 +375,13 @@ export class AsaasPaymentProvider {
     return r.data ?? [];
   }
 
-  async getTransfer(id: string): Promise<AsaasTransfer> {
-    return this.request<AsaasTransfer>("GET", `/transfers/${encodeURIComponent(id)}`);
+  async getTransfer(id: string, timeoutMs?: number): Promise<AsaasTransfer> {
+    return this.request<AsaasTransfer>(
+      "GET",
+      `/transfers/${encodeURIComponent(id)}`,
+      undefined,
+      timeoutMs,
+    );
   }
 
   /** Webhook de transferência: confere o token e reconsulta a transferência na API. */
