@@ -13,6 +13,16 @@ const urlBrilha = `https://${projetoBrilha}.supabase.co/functions/v1/asaas-valid
 const urlAsaas = `https://api-sandbox.asaas.com/v3/transfers/${transferencia}`;
 const fetchMock = vi.fn<typeof fetch>();
 const validaSecretFans = vi.mocked(validateTransferRequest);
+const pagamento = "pay_brilha_sandbox";
+const pixRefund = { id: transferencia, payment: pagamento, value: 3.21, type: "CREDIT_REFUND", status: "AWAITING_REQUEST" };
+
+function eventoEstorno(payment = pagamento) {
+  return new Request("https://secretfans.test/api/webhooks/asaas/validacao-saque", {
+    method: "POST",
+    headers: { "asaas-access-token": tokenAsaas },
+    body: JSON.stringify({ type: "PIX_REFUND", pixRefund: { ...pixRefund, payment, dadosBancarios: "omitidos" } }),
+  });
+}
 
 function evento(token = tokenAsaas, externalReference?: string) {
   return new Request("https://secretfans.test/api/webhooks/asaas/validacao-saque", {
@@ -103,5 +113,24 @@ describe("validação Asaas com o Brilha no Sandbox compartilhado", () => {
     expect(await (await POST(evento())).json()).toMatchObject({ status: "REFUSED" });
     expect((await POST(evento())).status).toBe(503);
     expect(validaSecretFans).not.toHaveBeenCalled();
+  });
+
+  it("encaminha o estorno cadastrado e omite dados privados do callback", async () => {
+    vi.stubEnv("BRILHA_ASAAS_SANDBOX_REFUND_PAYMENTS", pagamento);
+    fetchMock.mockResolvedValueOnce(Response.json({ status: "APPROVED" }));
+    expect(await (await POST(eventoEstorno())).json()).toEqual({ status: "APPROVED" });
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(urlBrilha, expect.objectContaining({
+      body: JSON.stringify({ type: "PIX_REFUND", pixRefund }),
+    }));
+    expect(validaSecretFans).not.toHaveBeenCalled();
+  });
+
+  it("preserva a decisão anterior para outras cobranças e fora do Sandbox", async () => {
+    vi.stubEnv("BRILHA_ASAAS_SANDBOX_REFUND_PAYMENTS", pagamento);
+    await POST(eventoEstorno("pay_outro_produto"));
+    vi.stubEnv("ASAAS_ENV", "production");
+    await POST(eventoEstorno());
+    expect(validaSecretFans).toHaveBeenCalledTimes(2);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

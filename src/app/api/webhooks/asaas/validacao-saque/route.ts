@@ -9,6 +9,21 @@ const sha = (s: string) => createHash("sha256").update(s).digest();
 const refuse = (refuseReason: string) => NextResponse.json({ status: "REFUSED", refuseReason });
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+async function encaminharEstornoBrilha(body: ValidationRequest, env: ReturnType<typeof serverEnv>) {
+  if (env.APP_STAGE !== "hml" || env.ASAAS_ENV !== "sandbox" || body?.type !== "PIX_REFUND") return null;
+  const estorno = (body as ValidationRequest & { pixRefund?: Record<string, unknown> }).pixRefund;
+  const pagamento = estorno?.payment;
+  const pagamentos = process.env.BRILHA_ASAAS_SANDBOX_REFUND_PAYMENTS?.split(",").map(id => id.trim());
+  if (typeof pagamento !== "string" || !pagamentos?.includes(pagamento)) return null;
+  if (!env.BRILHA_SUPABASE_HML_REF || !env.BRILHA_ASAAS_VALIDATION_TOKEN) {
+    throw new Error("Configuração de homologação incompleta");
+  }
+  return await consultarBrilha(env.BRILHA_SUPABASE_HML_REF, env.BRILHA_ASAAS_VALIDATION_TOKEN, {
+    type: "PIX_REFUND",
+    pixRefund: { id: estorno?.id, payment: pagamento, value: estorno?.value, type: estorno?.type, status: estorno?.status },
+  });
+}
+
 async function encaminharBrilha(body: ValidationRequest, env: ReturnType<typeof serverEnv>) {
   const t = body?.transfer;
   if (
@@ -41,21 +56,29 @@ async function encaminharBrilha(body: ValidationRequest, env: ReturnType<typeof 
     return null;
   }
 
-  const url = `https://${env.BRILHA_SUPABASE_HML_REF}.supabase.co/functions/v1/asaas-validacao-saque`;
+  return await consultarBrilha(env.BRILHA_SUPABASE_HML_REF, env.BRILHA_ASAAS_VALIDATION_TOKEN, {
+    type: "TRANSFER", transfer: { id: t.id },
+  });
+}
+
+async function consultarBrilha(projeto: string, token: string, operacao: Record<string, unknown>) {
+  const url = `https://${projeto}.supabase.co/functions/v1/asaas-validacao-saque`;
   const resposta = await fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "asaas-access-token": env.BRILHA_ASAAS_VALIDATION_TOKEN,
+      "asaas-access-token": token,
     },
-    body: JSON.stringify({ type: "TRANSFER", transfer: { id: t.id } }),
+    body: JSON.stringify(operacao),
     redirect: "error",
     signal: AbortSignal.timeout(6_000),
   });
   if (!resposta.ok) throw new Error("Validador do Brilha indisponível");
   const resultado = await resposta.json();
   if (resultado?.status === "APPROVED") return NextResponse.json({ status: "APPROVED" });
-  if (resultado?.status === "REFUSED") return refuse("Transferência recusada pelo Brilha");
+  if (resultado?.status === "REFUSED") return refuse(
+    operacao.type === "TRANSFER" ? "Transferência recusada pelo Brilha" : "Estorno recusado pelo Brilha",
+  );
   throw new Error("Resposta inválida do validador do Brilha");
 }
 
@@ -77,7 +100,7 @@ export async function POST(request: Request) {
     return refuse("Requisição inválida");
   }
   try {
-    const validacaoBrilha = await encaminharBrilha(body, env);
+    const validacaoBrilha = await encaminharEstornoBrilha(body, env) ?? await encaminharBrilha(body, env);
     if (validacaoBrilha) return validacaoBrilha;
   } catch {
     return NextResponse.json({ ok: false }, { status: 503 });
