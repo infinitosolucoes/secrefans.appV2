@@ -58,6 +58,10 @@ jobs:
           echo "SIMULATED_WEBHOOK_SECRET=ci-simulated-webhook-secret-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Diagnóstico (temporário) - flags visíveis ao anon
+        run: |
+          curl -s -X POST "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/rpc/get_feature_flags" \
+            -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d '{}'; echo
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
