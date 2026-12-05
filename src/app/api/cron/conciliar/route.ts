@@ -11,6 +11,7 @@ import { normalizeAsaasStatus, splitTotalCents } from "@/server/providers/paymen
 import { dispatchPendingEmails } from "@/server/email";
 import { reconcileWithdrawals } from "@/server/payouts";
 import { reconcilePromotionalSubscriptions } from "@/server/subscriptions";
+import { reportError } from "@/server/monitoring";
 
 export const maxDuration = 60;
 
@@ -78,18 +79,25 @@ export async function GET(request: Request) {
       });
       if (result === "duplicate" || result === "ignored") summary.unchanged++;
       else summary.applied++;
-    } catch {
+    } catch (e) {
       summary.errors++;
+      reportError("cron.conciliar.pedido", e);
     }
   }
-  const withdrawals = await reconcileWithdrawals().catch(() => ({ checked: 0, settled: 0 }));
-  const promotions = await reconcilePromotionalSubscriptions().catch(() => ({
-    checked: 0,
-    synced: 0,
-  }));
+  const withdrawals = await reconcileWithdrawals().catch((e) => {
+    reportError("cron.conciliar.saques", e);
+    return { checked: 0, settled: 0 };
+  });
+  const promotions = await reconcilePromotionalSubscriptions().catch((e) => {
+    reportError("cron.conciliar.promocoes", e);
+    return { checked: 0, synced: 0 };
+  });
   // Avisa (site e e-mail) quem tem assinatura que não renova sozinha e acaba em até 3 dias.
   const { data: expiring } = await db.rpc("notify_expiring_subscriptions", { p_days: 3 });
   // Fila de e-mails de notificação que ficou para trás (ex.: envio em massa grande).
-  const emails = await dispatchPendingEmails(200).catch(() => ({ sent: 0, failed: 0 }));
+  const emails = await dispatchPendingEmails(200).catch((e) => {
+    reportError("cron.conciliar.emails", e);
+    return { sent: 0, failed: 0 };
+  });
   return NextResponse.json({ ok: true, ...summary, withdrawals, promotions, expiring, emails });
 }

@@ -6,6 +6,7 @@ import { safeErrorMessage } from "@/server/telegram/errors";
 import { telegramConfig } from "@/server/telegram/config";
 import { sweepGroupMembers } from "@/server/telegram/group";
 import { createTelegramRepo } from "@/server/telegram/repo";
+import { reportError } from "@/server/monitoring";
 
 export const maxDuration = 60;
 
@@ -14,6 +15,8 @@ const sha = (s: string) => createHash("sha256").update(s).digest();
 /** Log sem vazar o token: só mensagens da Bot API ou do repo (operação + código do Postgres). */
 function logFailure(stage: string, err: unknown): void {
   console.error(`[telegram-cron] falha em ${stage}: ${safeErrorMessage(err)}`);
+  // Mensagem já passou pelo filtro do bot (pode ter o token na URL se fosse o erro cru).
+  reportError(`cron.telegram.${stage}`, new Error(safeErrorMessage(err)));
 }
 
 /**

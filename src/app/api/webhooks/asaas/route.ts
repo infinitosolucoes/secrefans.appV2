@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { dispatchPendingEmails } from "@/server/email";
 import { applyTransferWebhook } from "@/server/payouts";
+import { reportError } from "@/server/monitoring";
 import { applyPaymentEvent, getAsaasProvider } from "@/server/providers/payments";
 import { AsaasError, IgnoredEvent } from "@/server/providers/payments/asaas";
 
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
     if (e instanceof AsaasError && (e.status === 401 || e.status === 400))
       return NextResponse.json({ ok: false }, { status: e.status });
     // Falha ao consultar a API do Asaas: pede reenvio.
+    reportError("webhook.asaas.verify", e);
     return NextResponse.json({ ok: false }, { status: 503 });
   }
   try {
@@ -38,6 +40,7 @@ export async function POST(request: Request) {
     // 1ª cobrança, então pede reenvio.
     if (String(e).includes("P0002") && !event.subscriptionId)
       return NextResponse.json({ ok: true, ignored: "sem pedido" });
+    reportError("webhook.asaas.apply", e, { eventType: event.type });
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 }
@@ -55,6 +58,7 @@ async function handleTransfer(
     if (e instanceof IgnoredEvent) return NextResponse.json({ ok: true, ignored: true });
     if (e instanceof AsaasError && (e.status === 401 || e.status === 400))
       return NextResponse.json({ ok: false }, { status: e.status });
+    reportError("webhook.asaas.transfer.verify", e);
     return NextResponse.json({ ok: false }, { status: 503 });
   }
   if (!verified.status) return NextResponse.json({ ok: true, pending: true });
@@ -62,7 +66,8 @@ async function handleTransfer(
     const result = await applyTransferWebhook(verified.transfer);
     after(() => dispatchPendingEmails().catch(() => undefined));
     return NextResponse.json({ ok: true, result });
-  } catch {
+  } catch (e) {
+    reportError("webhook.asaas.transfer.apply", e);
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 }

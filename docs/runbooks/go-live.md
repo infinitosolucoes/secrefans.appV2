@@ -34,7 +34,11 @@ Nada de cobrança real antes de **todos** os itens de "Bloqueantes".
 ## Antes de abrir para o público
 
 - [ ] Logo vetorial (SVG) e imagens licenciadas.
-- [ ] Monitoramento de erros (ex.: Sentry) e alertas de falha no webhook e na rotina diária.
+- [ ] Alertas de falha no webhook e na rotina diária. O app já escreve uma linha JSON
+      (`"level":"error","tag":"webhook.asaas.apply"` etc.) via `src/server/monitoring.ts` e
+      `src/instrumentation.ts`; falta criar o alerta na Vercel (log drain ou busca por
+      `"level":"error"`) ou ligar o Sentry **no servidor** dentro de `reportError` (decisão
+      pendente: envia dados a terceiro, ver README).
 - [ ] Backup do banco conferido (plano pago do Supabase) e teste de restauração.
 - [ ] Rodar a suíte completa contra o ambiente de produção antes de abrir (com dados de teste
       apagados em seguida).
