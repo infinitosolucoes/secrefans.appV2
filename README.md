@@ -99,8 +99,9 @@ motivo e auditoria. Se o banco não responder, a flag conta como desligada.
   Produção exige conta CNPJ, split e aceite do segmento +18 ([ADR 0003](docs/adr/0003-payment-provider-abstraction.md)).
 - **Jurídico:** textos de Termos de uso e Política de privacidade.
 - **Produção:** projeto separado na Vercel e no Supabase, domínio, planos pagos ([go-live](docs/runbooks/go-live.md)).
-- **Monitoramento:** erros do servidor (ações, webhooks, crons) saem como JSON no log da Vercel,
-  sem stack nem segredos (`src/server/monitoring.ts`). Sentry **não** está instalado: falta decidir
-  e aprovar o envio a terceiro; `reportError` é o único ponto a alterar.
+- **Monitoramento:** erros do servidor (ações, webhooks, crons) saem como JSON no log da Vercel e,
+  com `SENTRY_DSN`, vão ao Sentry **só do servidor** (`src/server/monitoring.ts`, `sentry.ts`): sem
+  usuário, cookies, cabeçalhos, corpos, query string, breadcrumbs nem tracing, e com segredos
+  mascarados. Falta criar o projeto no Sentry, definir `SENTRY_DSN` na Vercel e configurar alertas.
 - Recuperação de MFA é pelo suporte (sem códigos de recuperação nesta versão).
 - Logo em PNG raster; pedir o vetor SVG ao designer.
