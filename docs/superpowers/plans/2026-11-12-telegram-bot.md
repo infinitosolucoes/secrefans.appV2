@@ -361,9 +361,7 @@
 Apontadas nas revisões e deixadas para depois (as já corrigidas na rodada final foram removidas):
 
 **Com prazo**
-- Varredura diária lê no máximo 500 membros, sem rotação — paginar antes de o grupo chegar a ~500 membros.
-- `ensureMember` não reativa linha `left` de quem fala no grupo; um `restrictChatMember` que falha na volta deixa a linha `left` (fora da varredura).
-- Usuário de serviço 777000 (encaminhamento automático de canal vinculado) ganha linha e a varredura tenta removê-lo todo dia.
+- (resolvidas em dez/2026: varredura paginada por cursor com orçamento de 45 s; `ensureMember` reativa linha `left`; usuário de serviço 777000 ignorado.)
 
 **Sem prazo**
 - Notificação `report_urgent` só no site (sem e-mail) e com o slug do motivo no corpo.

@@ -7,6 +7,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { dispatchPendingEmails } from "@/server/email";
 import { requireRole, requireUser } from "@/server/auth/session";
+import { featureBlockedMessage } from "@/server/feature-flags";
 import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
 import {
   activeProviderName,
@@ -59,6 +60,8 @@ export async function startCheckoutAction(
   fd: FormData,
 ): Promise<CheckoutResult> {
   const buyer = await requireUser("/biblioteca");
+  const blocked = await featureBlockedMessage("payments_enabled");
+  if (blocked) return { ok: false, message: blocked };
   const limited = await checkUserRateLimit("checkout", buyer.id);
   if (limited) return { ok: false, message: limited };
   const parsed = checkoutSchema.safeParse({

@@ -527,6 +527,13 @@ describe("antispam", () => {
     expect(api.sendMessage).not.toHaveBeenCalled();
   });
 
+  it("usuário de serviço do Telegram (777000, canal vinculado) não vira membro nem é moderado", async () => {
+    const tg: User = { id: 777000, is_bot: false, first_name: "Telegram" };
+    await handleUpdate(ctx, groupMsg(tg, "postagem do canal https://t.me/outro"));
+    expect(repo.ensureMember).not.toHaveBeenCalled();
+    expect(api.deleteMessage).not.toHaveBeenCalled();
+  });
+
   it("edição de mensagem com link proibido: apaga e adverte", async () => {
     repo.getMember.mockResolvedValue({ status: "member", warnings: 0, mutedUntil: null });
     const u: Update = {

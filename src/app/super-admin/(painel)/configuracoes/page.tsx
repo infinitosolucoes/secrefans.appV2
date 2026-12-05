@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/server/auth/supabase";
 import { formatBRL } from "@/features/content/constants";
 import { SettingForm } from "@/features/super-admin/SettingForm";
 import { EDITABLE_SETTINGS, isEditableSetting } from "@/features/super-admin/settings";
+import { FlagForm } from "@/features/super-admin/FlagForm";
 import { TelegramSettingsForm } from "@/features/super-admin/TelegramSettingsForm";
 
 export const metadata: Metadata = { title: "Configurações · Admin" };
@@ -85,7 +86,8 @@ export default async function Page() {
         <Card>
           <CardTitle>Feature flags</CardTitle>
           <p className="mt-1 type-caption text-ink-muted">
-            Somente leitura: ainda não controlam o site.
+            Interruptores de emergência: valem na hora, em todo o site. Desligar bloqueia a ação
+            (pagamento, publicação ou saque) para todos até alguém religar.
           </p>
           <ul className="mt-3 flex flex-col gap-3">
             {(flags.data ?? []).map((f) => (
@@ -97,6 +99,7 @@ export default async function Page() {
                   </Badge>
                 </div>
                 <p className="type-caption text-ink-muted">{f.description}</p>
+                {canManage && <FlagForm flagKey={f.key} enabled={f.enabled} />}
               </li>
             ))}
           </ul>

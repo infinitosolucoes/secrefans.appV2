@@ -1,5 +1,14 @@
 // Subconjunto dos tipos da Bot API do Telegram usado pelo bot de moderação.
 
+/**
+ * Contas de serviço do Telegram que aparecem no grupo sem serem pessoas: 777000 é o "Telegram" que
+ * encaminha as postagens de um canal vinculado. Não entram em telegram_members nem na varredura.
+ */
+export const SERVICE_USER_IDS: ReadonlySet<number> = new Set([777000]);
+
+/** Tamanho da página da varredura (cursor por telegram_user_id; a varredura lê todas as páginas). */
+export const SWEEP_PAGE_SIZE = 200;
+
 export interface User {
   id: number;
   is_bot: boolean;

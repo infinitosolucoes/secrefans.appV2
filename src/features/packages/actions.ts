@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
+import { featureBlockedMessage } from "@/server/feature-flags";
 import { flattenErrors, type FieldErrors } from "@/features/identity/schemas";
 import {
   MAX_PACKAGE_ITEMS,
@@ -85,6 +86,11 @@ export async function savePackageAction(input: unknown): Promise<PackageResult> 
   const parsed = schema(user.id).safeParse(input);
   if (!parsed.success) return { ok: false, errors: flattenErrors(parsed.error) };
   const d = parsed.data;
+  // Interruptor de emergência: com a publicação desligada, só rascunho.
+  if (d.publish) {
+    const blocked = await featureBlockedMessage("creator_publishing");
+    if (blocked) return { ok: false, message: blocked };
+  }
 
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("save_package", {
@@ -124,6 +130,7 @@ export async function setPackageStatusAction(fd: FormData): Promise<void> {
   const id = String(fd.get("packageId") ?? "");
   const status = String(fd.get("status") ?? "");
   if (!UUID_RE.test(id) || (status !== "archived" && status !== "published")) return;
+  if (status === "published" && (await featureBlockedMessage("creator_publishing"))) return;
   const supabase = await createServerSupabase();
   await supabase.rpc("set_package_status", { p_package_id: id, p_status: status });
   revalidatePath("/estudio/pacotes");

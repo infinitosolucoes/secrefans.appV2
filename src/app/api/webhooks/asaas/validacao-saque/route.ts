@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { serverEnv } from "@/lib/env.server";
 import type { ValidationRequest } from "@/lib/transfer-validation";
+import { reportError } from "@/server/monitoring";
 import { validateTransferRequest } from "@/server/payouts";
 import { AsaasPaymentProvider } from "@/server/providers/payments/asaas";
 
@@ -79,12 +80,14 @@ export async function POST(request: Request) {
   try {
     const validacaoBrilha = await encaminharBrilha(body, env);
     if (validacaoBrilha) return validacaoBrilha;
-  } catch {
+  } catch (e) {
+    reportError("webhook.validacao-saque.brilha", e);
     return NextResponse.json({ ok: false }, { status: 503 });
   }
   try {
     return NextResponse.json(await validateTransferRequest(body));
-  } catch {
+  } catch (e) {
+    reportError("webhook.validacao-saque", e);
     return refuse("Erro ao validar na Secretfans");
   }
 }
