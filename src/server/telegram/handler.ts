@@ -5,7 +5,14 @@ import { parseCommand, type Command } from "./commands";
 import type { TelegramConfig } from "./config";
 import { applyBan, applyMute, applyUnban, applyWarning } from "./punishments";
 import type { TelegramRepo } from "./repo";
-import type { ChatJoinRequest, ChatMemberUpdated, Message, Update, User } from "./types";
+import {
+  SERVICE_USER_IDS,
+  type ChatJoinRequest,
+  type ChatMemberUpdated,
+  type Message,
+  type Update,
+  type User,
+} from "./types";
 
 export interface Ctx {
   api: BotApi;
@@ -221,7 +228,7 @@ function isModeration(cmd: Command | null): cmd is ModerationCommand {
 
 async function handleGroupMessage(ctx: Ctx, msg: Message): Promise<void> {
   const from = msg.from;
-  if (!from || from.is_bot) return;
+  if (!from || from.is_bot || SERVICE_USER_IDS.has(from.id)) return;
 
   // Quem fala no grupo sem linha em telegram_members (membro antigo, adicionado por admin) passa a
   // existir para a varredura diária. Sem boas-vindas: não é uma entrada.
@@ -238,7 +245,7 @@ async function handleGroupMessage(ctx: Ctx, msg: Message): Promise<void> {
 
 async function handleEditedGroupMessage(ctx: Ctx, msg: Message): Promise<void> {
   const from = msg.from;
-  if (!from || from.is_bot) return;
+  if (!from || from.is_bot || SERVICE_USER_IDS.has(from.id)) return;
   await ctx.repo.ensureMember(from.id);
   const admins = await adminIds(ctx);
   if (admins.includes(from.id)) return;

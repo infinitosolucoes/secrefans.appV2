@@ -5,6 +5,7 @@ import { publicEnv } from "@/lib/env";
 import type { Ctx } from "./handler";
 import { applyBan, applyMute } from "./punishments";
 import { createTelegramRepo, type TelegramRepo } from "./repo";
+import { SERVICE_USER_IDS, SWEEP_PAGE_SIZE } from "./types";
 
 export interface GroupDeps {
   api: BotApi;
@@ -13,6 +14,9 @@ export interface GroupDeps {
 }
 
 const SWEEP_REASON = "conta inativa no site";
+
+/** Folga dentro do maxDuration (60 s) do cron para gravar o restante e responder. */
+const SWEEP_BUDGET_MS = 45_000;
 
 /** Causa gravada no metadata do telegram.ban quando o ban vem do bloqueio da conta no site. */
 export const BAN_CAUSE_ACCOUNT_BLOCKED = "account_blocked";
@@ -100,29 +104,43 @@ export async function restoreUserAfterReactivation(
  * ativa. Administradores do grupo são preservados; se a lista deles não puder ser obtida, lança
  * sem remover ninguém. Falha num membro não interrompe os demais.
  */
-export async function sweepGroupMembers(deps?: GroupDeps): Promise<{ removed: number }> {
+export async function sweepGroupMembers(
+  deps?: GroupDeps,
+  opts: { budgetMs?: number; now?: () => number } = {},
+): Promise<{ removed: number }> {
   const d = deps ?? defaultDeps();
   if (!d) return { removed: 0 };
   const { api, repo, groupId } = d;
+  const now = opts.now ?? Date.now;
+  const deadline = now() + (opts.budgetMs ?? SWEEP_BUDGET_MS);
 
   // Sem a lista de admins não dá para preservá-los: a falha propaga e a varredura é abortada.
   const admins = new Set(await api.getChatAdministratorIds(groupId));
-  const candidates = await repo.listSweepCandidates();
 
   let removed = 0;
-  for (const { tgId, accountStatus } of candidates) {
-    if (accountStatus === "active" || admins.has(tgId)) continue;
-    try {
-      await api.kickChatMember(groupId, tgId);
-      await repo.upsertMember(tgId, { status: "left", lastActionBy: null });
-      await repo.logAction(null, "telegram.kick", tgId, SWEEP_REASON);
-      removed++;
-    } catch (err) {
-      const detail = err instanceof TelegramApiError ? err.message : "erro interno";
-      console.error(`[telegram-sweep] falha ao remover membro: ${detail}`);
+  let after = 0;
+  for (;;) {
+    const page = await repo.listSweepCandidates(after, SWEEP_PAGE_SIZE);
+    for (const { tgId, accountStatus } of page) {
+      if (accountStatus === "active" || admins.has(tgId) || SERVICE_USER_IDS.has(tgId)) continue;
+      // Quem sobrar sem ser removido continua member e entra de novo na varredura de amanhã.
+      if (now() >= deadline) {
+        console.error("[telegram-sweep] tempo esgotado; o restante fica para a próxima rodada");
+        return { removed };
+      }
+      try {
+        await api.kickChatMember(groupId, tgId);
+        await repo.upsertMember(tgId, { status: "left", lastActionBy: null });
+        await repo.logAction(null, "telegram.kick", tgId, SWEEP_REASON);
+        removed++;
+      } catch (err) {
+        const detail = err instanceof TelegramApiError ? err.message : "erro interno";
+        console.error(`[telegram-sweep] falha ao remover membro: ${detail}`);
+      }
     }
+    if (page.length < SWEEP_PAGE_SIZE) return { removed };
+    after = page[page.length - 1]!.tgId;
   }
-  return { removed };
 }
 
 // Ações do Super Admin (decisão de denúncias) ----------------------------------------------------

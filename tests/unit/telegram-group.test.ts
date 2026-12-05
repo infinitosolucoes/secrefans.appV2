@@ -25,6 +25,7 @@ import {
   restoreUserAfterReactivation,
   sweepGroupMembers,
 } from "@/server/telegram/group";
+import { SWEEP_PAGE_SIZE } from "@/server/telegram/types";
 
 function fakeApi(): BotApi {
   return {
@@ -289,6 +290,56 @@ describe("sweepGroupMembers", () => {
     });
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await sweepGroupMembers({ api: a, repo: r, groupId: GROUP })).toEqual({ removed: 1 });
+    expect(r.upsertMember).toHaveBeenCalledTimes(1);
+  });
+
+  it("lê todas as páginas com cursor, sem o teto de 500 membros", async () => {
+    const a = fakeApi();
+    const page1 = Array.from({ length: SWEEP_PAGE_SIZE }, (_, i) => ({
+      tgId: i + 1,
+      accountStatus: "active" as const,
+    }));
+    const page2 = [
+      { tgId: SWEEP_PAGE_SIZE + 1, accountStatus: "blocked" as const },
+      { tgId: SWEEP_PAGE_SIZE + 2, accountStatus: "active" as const },
+    ];
+    const list = vi
+      .fn<TelegramRepo["listSweepCandidates"]>()
+      .mockResolvedValueOnce(page1)
+      .mockResolvedValueOnce(page2);
+    const r = fakeRepo({ listSweepCandidates: list });
+    expect(await sweepGroupMembers({ api: a, repo: r, groupId: GROUP })).toEqual({ removed: 1 });
+    expect(list).toHaveBeenNthCalledWith(1, 0, SWEEP_PAGE_SIZE);
+    expect(list).toHaveBeenNthCalledWith(2, SWEEP_PAGE_SIZE, SWEEP_PAGE_SIZE);
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(a.kickChatMember).toHaveBeenCalledWith(GROUP, SWEEP_PAGE_SIZE + 1);
+  });
+
+  it("não expulsa o usuário de serviço 777000 (sem vínculo por natureza)", async () => {
+    const a = fakeApi();
+    const r = fakeRepo({
+      listSweepCandidates: vi.fn(async () => [{ tgId: 777000, accountStatus: null }]),
+    });
+    expect(await sweepGroupMembers({ api: a, repo: r, groupId: GROUP })).toEqual({ removed: 0 });
+    expect(a.kickChatMember).not.toHaveBeenCalled();
+  });
+
+  it("para ao esgotar o orçamento de tempo; o restante segue member para o dia seguinte", async () => {
+    const a = fakeApi();
+    const r = fakeRepo({
+      listSweepCandidates: vi.fn(async () => [
+        { tgId: 2, accountStatus: "blocked" as const },
+        { tgId: 3, accountStatus: "blocked" as const },
+      ]),
+    });
+    let t = 0;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const result = await sweepGroupMembers(
+      { api: a, repo: r, groupId: GROUP },
+      { budgetMs: 10, now: () => (t += 6) },
+    );
+    expect(result).toEqual({ removed: 1 });
+    expect(a.kickChatMember).toHaveBeenCalledTimes(1);
     expect(r.upsertMember).toHaveBeenCalledTimes(1);
   });
 

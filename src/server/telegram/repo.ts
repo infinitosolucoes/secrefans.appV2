@@ -2,6 +2,7 @@ import "server-only";
 import { createServiceSupabase } from "@/server/auth/supabase";
 import type { Json } from "@/types/database";
 import type { ReportReason } from "./commands";
+import { SWEEP_PAGE_SIZE } from "./types";
 
 type Db = ReturnType<typeof createServiceSupabase>;
 
@@ -60,9 +61,6 @@ export interface SweepCandidate {
   accountStatus: LinkedUser["status"] | null;
 }
 
-/** Limite de membros avaliados por varredura (consulta única, sem paginação). */
-export const SWEEP_LIMIT = 500;
-
 export interface TelegramRepo {
   /** false = update já visto. */
   markUpdateSeen(updateId: number): Promise<boolean>;
@@ -71,7 +69,10 @@ export interface TelegramRepo {
   userFor(tgId: number): Promise<LinkedUser | null>;
   getMember(tgId: number): Promise<MemberState | null>;
   upsertMember(tgId: number, patch: MemberPatch): Promise<void>;
-  /** Cria a linha como "member" se ela não existir; nunca altera uma linha existente. */
+  /**
+   * Quem fala no grupo está dentro dele: cria a linha como "member" se não existir e reativa uma
+   * linha "left". Nunca altera "banned", "muted" nem "member".
+   */
   ensureMember(tgId: number): Promise<void>;
   /** Marca "left" de forma condicional: nunca sobrescreve "banned"; cria a linha se não existir. */
   markLeft(tgId: number): Promise<void>;
@@ -95,8 +96,11 @@ export interface TelegramRepo {
    * (admin_audit_logs, via service role); null sem ban registrado ou sem causa.
    */
   lastBanCause(tgId: number): Promise<string | null>;
-  /** Membros com status member/muted (até SWEEP_LIMIT) e o status da conta vinculada. */
-  listSweepCandidates(): Promise<SweepCandidate[]>;
+  /**
+   * Uma página de membros member/muted com telegram_user_id maior que `after` (ordem crescente) e o
+   * status da conta vinculada. Página com menos de `limit` itens é a última.
+   */
+  listSweepCandidates(after?: number, limit?: number): Promise<SweepCandidate[]>;
   /** Apaga updates vistos há mais de 7 dias e códigos de vínculo expirados. */
   purgeStale(now: Date): Promise<void>;
 }
@@ -209,13 +213,21 @@ export function createTelegramRepo(db: Db = createServiceSupabase()): TelegramRe
     },
 
     async ensureMember(tgId) {
+      const updatedAt = new Date().toISOString();
       const { error } = await db
         .from("telegram_members")
         .upsert(
-          { telegram_user_id: tgId, status: "member", updated_at: new Date().toISOString() },
+          { telegram_user_id: tgId, status: "member", updated_at: updatedAt },
           { onConflict: "telegram_user_id", ignoreDuplicates: true },
         );
       if (error) fail("ensureMember", error);
+      // Saiu (ou foi removido) e voltou sem passar pelo chat_member: fala, logo está dentro.
+      const back = await db
+        .from("telegram_members")
+        .update({ status: "member", updated_at: updatedAt })
+        .eq("telegram_user_id", tgId)
+        .eq("status", "left");
+      if (back.error) fail("ensureMember.reactivate", back.error);
     },
 
     async markLeft(tgId) {
@@ -337,13 +349,14 @@ export function createTelegramRepo(db: Db = createServiceSupabase()): TelegramRe
       return typeof cause === "string" ? cause : null;
     },
 
-    async listSweepCandidates() {
+    async listSweepCandidates(after = 0, limit = SWEEP_PAGE_SIZE) {
       const members = await db
         .from("telegram_members")
         .select("telegram_user_id")
         .in("status", ["member", "muted"])
+        .gt("telegram_user_id", after)
         .order("telegram_user_id")
-        .limit(SWEEP_LIMIT);
+        .limit(limit);
       if (members.error) fail("listSweepCandidates.members", members.error);
       const tgIds = members.data.map((m) => m.telegram_user_id);
 
