@@ -19,8 +19,9 @@ const sha = (s: string) => createHash("sha256").update(s).digest();
 
 /**
  * Conciliação diária (Vercel Cron, Authorization: Bearer CRON_SECRET): consulta no Asaas os
- * pedidos pendentes há mais de 1h e os pagos nas últimas 48h, e aplica pelo mesmo
- * confirm_payment idempotente os eventos que o webhook não entregou.
+ * pedidos pendentes há mais de 1h, os vencidos nos últimos 7 dias (Pix ainda pode ser pago depois
+ * de vencer) e os pagos nas últimas 48h, e aplica pelo mesmo confirm_payment idempotente os
+ * eventos que o webhook não entregou.
  */
 export async function GET(request: Request) {
   const secret = serverEnv().CRON_SECRET;
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
   const db = createServiceSupabase();
   const asaas = getAsaasProvider();
   const now = Date.now();
-  const [{ data: pending }, { data: paid }] = await Promise.all([
+  const [{ data: pending }, { data: overdue }, { data: paid }] = await Promise.all([
     db
       .from("orders")
       .select("id, status, provider_ref, provider_subscription_id")
@@ -45,22 +46,27 @@ export async function GET(request: Request) {
       .from("orders")
       .select("id, status, provider_ref, provider_subscription_id")
       .eq("provider", "asaas")
+      .eq("status", "failed")
+      .not("provider_ref", "is", null)
+      .gt("created_at", new Date(now - 7 * 86400_000).toISOString())
+      .limit(100),
+    db
+      .from("orders")
+      .select("id, status, provider_ref, provider_subscription_id")
+      .eq("provider", "asaas")
       .eq("status", "paid")
       .gt("paid_at", new Date(now - 48 * 3600_000).toISOString())
       .limit(200),
   ]);
 
   const summary = { checked: 0, applied: 0, unchanged: 0, errors: 0 };
-  for (const order of [...(pending ?? []), ...(paid ?? [])]) {
+  for (const order of [...(pending ?? []), ...(overdue ?? []), ...(paid ?? [])]) {
     summary.checked++;
     try {
       const payment = await asaas.getPayment(order.provider_ref!);
       const status = normalizeAsaasStatus(payment);
-      const changed =
-        status &&
-        !(order.status === "paid" && status === "paid") &&
-        !(order.status === "pending" && status === null);
-      if (!changed || !status) {
+      // Só reaplica quando o Asaas diverge do pedido (ex.: vencido → pago, pago → estornado).
+      if (!status || status === order.status) {
         summary.unchanged++;
         continue;
       }
