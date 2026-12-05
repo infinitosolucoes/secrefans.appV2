@@ -67,17 +67,15 @@ test("visitante vê a foto grátis e o PPV bloqueado sem URL de mídia", async (
   const page = await ctx.newPage();
   await page.goto("/criador_teste");
 
-  const free = page.locator("article", { hasText: FREE_TEXT });
-  await expect(free.locator("img[alt^='Foto 1']")).toHaveAttribute(
-    "src",
-    /\/object\/sign\/post-media\//,
-  );
+  // Perfil em grade de blocos: o post grátis mostra a miniatura assinada; o PPV vira bloco
+  // bloqueado ("PPV · R$ 19,90") que nunca carrega URL da mídia.
+  const signed = page.locator("main a[href^='/p/'] img[src*='/object/sign/post-media/']");
+  await expect(signed.first()).toBeVisible();
 
-  const ppv = page.locator("article", { hasText: PPV_TEXT });
-  await expect(ppv.getByText("Desbloqueie por R$ 19,90")).toBeVisible();
-  await expect(ppv.locator("img[alt^='Foto']")).toHaveCount(0);
-  const html = await ppv.innerHTML();
-  expect(html).not.toContain("post-media");
+  const ppv = page.locator("main a[href^='/p/']", { hasText: "PPV · R$ 19,90" });
+  await expect(ppv.first()).toBeVisible();
+  await expect(ppv.first().locator("img")).toHaveCount(0);
+  expect(await ppv.first().innerHTML()).not.toContain("post-media");
   await ctx.close();
 });
 
