@@ -97,9 +97,10 @@ test("visitante que clica em comprar volta ao mesmo item depois do login", async
 test("fã compra PPV e o conteúdo é liberado após o pagamento", async ({ page }) => {
   await login(page, USERS.fan.email);
   await page.goto(`/p/${PPV_ID}`);
-  const card = page.locator("article", { hasText: "PPV de teste S4" });
-  await expect(card.locator("img[alt^='Foto']")).toHaveCount(0);
-  await card.getByRole("link", { name: "Desbloquear por R$ 19,90" }).click();
+  // Página do PPV bloqueado: sem mídia carregada e com o cartão de desbloqueio avulso.
+  await expect(page.getByText("Conteúdo PPV bloqueado")).toBeVisible();
+  await expect(page.locator("img[alt^='Foto']")).toHaveCount(0);
+  await page.getByRole("link", { name: "Desbloquear por R$ 19,90" }).click();
 
   await expect(page.getByRole("heading", { name: "Finalizar compra" })).toBeVisible();
   await page.getByLabel(/política de compras/).check();
