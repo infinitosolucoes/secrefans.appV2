@@ -76,7 +76,7 @@ O Super Admin publica versões do aplicativo em **Versões** (`/super-admin/vers
 publicada. A versão atual é a publicada mais recentemente e aparece no rodapé da landing e do
 Descobrir e na lateral das telas logadas; `/novidades` lista o histórico publicado. Publicada não
 muda de número nem é excluída (só rascunho). Toda mudança pede motivo e vai para a auditoria
-(`release.*`). Tabela `app_releases`; leitura pública só do publicado.
+(`release.*`). Tabela `app_releases`; leitura pública só do publicado. A migration inicial já publica a `1.0.0` (lançamento).
 
 ## Interruptores de emergência
 

@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"app_releases": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"id": string,"items": string[],"published_at": string | null,"status": string,"title": string,"updated_at": string,"updated_by": string | null,"version": string
+                    "created_at": string,"created_by": string | null,"id": string,"items": (string)[],"published_at": string | null,"status": string,"title": string,"updated_at": string,"updated_by": string | null,"version": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"items"?: string[],"published_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"updated_by"?: string | null,"version": string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"items"?: (string)[],"published_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"updated_by"?: string | null,"version": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"items"?: string[],"published_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: string
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"items"?: (string)[],"published_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: string
                   }
                   Relationships: [
                     
@@ -918,7 +918,7 @@ isOneToOne: false
                   ]
                 },"feed_posts": {
                   Row: {
-                    "avatar_path": string | null,"body": string,"comment_count": number | null,"creator_id": string,"display_name": string,"handle": string,"id": string,"like_count": number | null,"liked_by_me": boolean | null,"media_count": number | null,"price_cents": number | null,"published_at": string | null,"unlocked": boolean | null,"video_count": number | null,"creator_verified": boolean | null,"visibility": Database["public"]['Enums']["post_visibility"]
+                    "avatar_path": string | null,"body": string,"comment_count": number | null,"creator_id": string,"creator_verified": boolean | null,"display_name": string,"handle": string,"id": string,"like_count": number | null,"liked_by_me": boolean | null,"media_count": number | null,"price_cents": number | null,"published_at": string | null,"unlocked": boolean | null,"video_count": number | null,"visibility": Database["public"]['Enums']["post_visibility"]
                   }
                   ComputedFields: never
                   Relationships: [
@@ -938,10 +938,10 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                           "avatar_path"?: string | null,"banner_path"?: string | null,"bio"?: string | null,"categories"?: (string)[] | null,"created_at"?: string | null,"creator_type"?: string | null,"display_name"?: string | null,"handle"?: string | null,"id"?: string | null,"is_creator"?: never,"links"?: (string)[] | null,"socials"?: Json | null,"subscription_price_cents"?: number | null
+                           "avatar_path"?: string | null,"banner_path"?: string | null,"bio"?: string | null,"categories"?: (string)[] | null,"created_at"?: string | null,"creator_type"?: string | null,"display_name"?: string | null,"handle"?: string | null,"id"?: string | null,"is_creator"?: never,"is_verified"?: never,"links"?: (string)[] | null,"socials"?: Json | null,"subscription_price_cents"?: number | null
                          }
                         Update: {
-                           "avatar_path"?: string | null,"banner_path"?: string | null,"bio"?: string | null,"categories"?: (string)[] | null,"created_at"?: string | null,"creator_type"?: string | null,"display_name"?: string | null,"handle"?: string | null,"id"?: string | null,"is_creator"?: never,"links"?: (string)[] | null,"socials"?: Json | null,"subscription_price_cents"?: number | null
+                           "avatar_path"?: string | null,"banner_path"?: string | null,"bio"?: string | null,"categories"?: (string)[] | null,"created_at"?: string | null,"creator_type"?: string | null,"display_name"?: string | null,"handle"?: string | null,"id"?: string | null,"is_creator"?: never,"is_verified"?: never,"links"?: (string)[] | null,"socials"?: Json | null,"subscription_price_cents"?: number | null
                          }
                         Relationships: [
                     
@@ -1168,6 +1168,9 @@ isOneToOne: false
 "revoke_role":
 { Args: { "p_reason": string,"p_role": Database["public"]['Enums']["app_role"],"p_user_id": string }; Returns: boolean
                            },
+"save_app_release":
+{ Args: { "p_id": string,"p_items": (string)[],"p_publish": boolean,"p_reason": string,"p_title": string,"p_version": string }; Returns: string
+                           },
 "save_package":
 { Args: { "p_attested"?: boolean,"p_audience": Database["public"]['Enums']["package_audience"],"p_category": string,"p_cover_path": string,"p_description": string,"p_items": Json,"p_package_id": string,"p_price_cents": number,"p_publish": boolean,"p_title": string }; Returns: number
                            },
@@ -1176,9 +1179,6 @@ isOneToOne: false
                            },
 "send_message":
 { Args: { "p_attested"?: boolean,"p_body": string,"p_conversation_id": string,"p_media"?: Json,"p_message_id": string,"p_price_cents"?: number }; Returns: string
-                           },
-"save_app_release":
-{ Args: { "p_id": string,"p_items": string[],"p_publish": boolean,"p_reason": string,"p_title": string,"p_version": string }; Returns: string
                            },
 "set_account_status":
 { Args: { "p_reason": string,"p_status": Database["public"]['Enums']["account_status"],"p_user_id": string }; Returns: undefined
