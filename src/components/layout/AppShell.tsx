@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppVersionLink } from "@/features/releases/AppVersionLink";
 import {
   ArrowRight,
   Bell,
@@ -379,6 +380,9 @@ export function Sidebar({
         ) : (
           !isCreator && <BecomeCreatorCard user={user} />
         )}
+        <div className="mt-4 px-4">
+          <AppVersionLink />
+        </div>
       </div>
     </aside>
   );

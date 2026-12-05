@@ -17,6 +17,7 @@ import { createServerSupabase } from "@/server/auth/supabase";
 import { CATEGORIES, categoryHref } from "@/features/discovery/categories";
 import { BANNER_BUCKET, publicImageUrl } from "@/features/content/constants";
 import { RecentPostTile } from "@/features/content/RecentPostTile";
+import { AppVersionLink } from "@/features/releases/AppVersionLink";
 import { getRecentPosts } from "@/features/content/queries";
 
 const POST_TABS = [
@@ -231,6 +232,7 @@ export default async function Descobrir({
           Privacidade
         </Link>
         <span>#sejasecret</span>
+        <AppVersionLink />
       </footer>
     </AppShell>
   );

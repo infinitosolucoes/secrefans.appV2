@@ -13,6 +13,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { AppVersionLink } from "@/features/releases/AppVersionLink";
 import { Logo } from "@/components/layout/Logo";
 import { buttonClasses, CreatorCard, CtaPill, HeroReel, SectionHeader } from "@/components/ui";
 import { createServerSupabase } from "@/server/auth/supabase";
@@ -362,6 +363,9 @@ export default async function Landing() {
             >
               Política de Privacidade
             </Link>
+            <span className="leading-[44px]">
+              <AppVersionLink className="text-[13px] text-ink-muted hover:text-ink" />
+            </span>
           </nav>
           <p className="basis-full type-caption text-ink-muted">
             © {new Date().getFullYear()} Secretfans. Conteúdo destinado exclusivamente a maiores de

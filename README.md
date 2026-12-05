@@ -69,6 +69,15 @@ docs/adr                  decisões de arquitetura
 docs/runbooks             operação da homologação e checklist de produção
 ```
 
+## Versões e novidades
+
+O Super Admin publica versões do aplicativo em **Versões** (`/super-admin/versoes`, exige
+`settings.manage` com MFA): número `X.Y.Z`, título e uma lista de novidades, como rascunho ou
+publicada. A versão atual é a publicada mais recentemente e aparece no rodapé da landing e do
+Descobrir e na lateral das telas logadas; `/novidades` lista o histórico publicado. Publicada não
+muda de número nem é excluída (só rascunho). Toda mudança pede motivo e vai para a auditoria
+(`release.*`). Tabela `app_releases`; leitura pública só do publicado.
+
 ## Interruptores de emergência
 
 As feature flags `payments_enabled` (checkout, assinaturas, mimos), `creator_publishing` (publicar
