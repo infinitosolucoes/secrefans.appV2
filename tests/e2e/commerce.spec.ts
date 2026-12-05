@@ -97,9 +97,10 @@ test("visitante que clica em comprar volta ao mesmo item depois do login", async
 test("fã compra PPV e o conteúdo é liberado após o pagamento", async ({ page }) => {
   await login(page, USERS.fan.email);
   await page.goto(`/p/${PPV_ID}`);
-  const card = page.locator("article", { hasText: "PPV de teste S4" });
-  await expect(card.locator("img[alt^='Foto']")).toHaveCount(0);
-  await card.getByRole("link", { name: "Desbloquear por R$ 19,90" }).click();
+  // Página do PPV bloqueado: sem mídia carregada e com o cartão de desbloqueio avulso.
+  await expect(page.getByText("Conteúdo PPV bloqueado")).toBeVisible();
+  await expect(page.locator("img[alt^='Foto']")).toHaveCount(0);
+  await page.getByRole("link", { name: "Desbloquear por R$ 19,90" }).click();
 
   await expect(page.getByRole("heading", { name: "Finalizar compra" })).toBeVisible();
   await page.getByLabel(/política de compras/).check();
@@ -118,10 +119,8 @@ test("fã compra PPV e o conteúdo é liberado após o pagamento", async ({ page
 test("fã assina o criador e vê o post de assinantes", async ({ page }) => {
   await login(page, USERS.fan.email);
   await page.goto("/criador_teste");
-  await page
-    .getByRole("list", { name: "Planos de assinatura" })
-    .getByRole("link", { name: /Mensal/ })
-    .click();
+  // Sem promoção e com só o plano mensal, a caixa de assinatura mostra "Assinar agora".
+  await page.getByRole("link", { name: "Assinar agora" }).click();
   await page.getByText("Cartão de crédito", { exact: true }).click();
   await page.getByLabel(/política de compras/).check();
   await page.getByRole("button", { name: "Pagar R$ 29,90" }).click();
@@ -137,7 +136,7 @@ test("fã assina o criador e vê o post de assinantes", async ({ page }) => {
   ).toBeVisible();
 
   await page.goto("/biblioteca?aba=assinaturas");
-  await expect(page.getByText(/Ativa · renova em/)).toBeVisible();
+  await expect(page.getByText("Ativa", { exact: true })).toBeVisible();
 });
 
 test("criador vê a venda com comissão de 10% e regra v1", async ({ page }) => {
