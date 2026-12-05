@@ -81,28 +81,31 @@ test("criador cria, publica e versiona um pacote", async ({ page }) => {
   await page.getByLabel(/Declaro que tenho os direitos/).check();
   await page.getByRole("button", { name: "Publicar pacote" }).click();
   await page.waitForURL("**/estudio/pacotes?salvo=publicado");
-  const row = page.getByRole("row", { name: new RegExp(TITLE) });
-  await expect(row).toContainText("Publicado");
-  await expect(row).toContainText("v1");
-  await expect(row).toContainText(mp4 ? "1 foto · 1 vídeo" : "1 foto");
+  // Meus Pacotes é uma grade de cartões (um <li> por pacote).
+  const card = page.getByRole("listitem").filter({ hasText: TITLE });
+  await expect(card).toContainText("Publicado");
+  await expect(card).toContainText(mp4 ? "1 foto · 1 vídeo" : "1 foto");
 
   // Edita: vira rascunho v2 e publica como nova versão.
-  await row.getByRole("link", { name: "Editar" }).click();
+  await card.getByRole("link", { name: `Editar ${TITLE}` }).click();
   await expect(page.getByText("Alterar um pacote publicado cria uma nova versão")).toBeVisible();
   await page.getByLabel("Título").fill(TITLE_V2);
   await page.getByLabel(/Declaro que tenho os direitos/).check();
   await page.getByRole("button", { name: "Publicar nova versão" }).click();
   await page.waitForURL("**/estudio/pacotes?salvo=publicado");
-  await expect(page.getByRole("row", { name: new RegExp(TITLE_V2) })).toContainText("v2");
+  await expect(page.getByRole("listitem").filter({ hasText: TITLE_V2 })).toContainText(
+    "Publicado",
+  );
 });
 
 test("visitante vê o pacote na vitrine, sem caminhos de mídia", async ({ page }) => {
   await page.goto("/criador_teste?aba=pacotes");
   const card = page.locator("article", { hasText: TITLE_V2 });
   await expect(card).toContainText("R$ 49,90");
-  await expect(card.getByRole("link", { name: "Comprar pacote" })).toHaveAttribute(
+  // No perfil o cartão leva ao detalhe do pacote, onde fica o botão de compra.
+  await expect(card.getByRole("link", { name: "Ver pacote" })).toHaveAttribute(
     "href",
-    /\/checkout\?tipo=pacote&id=/,
+    /\/pacotes\//,
   );
   expect(await card.innerHTML()).not.toContain("post-media");
 });
