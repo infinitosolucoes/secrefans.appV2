@@ -28,6 +28,7 @@ Nada de cobrança real antes de **todos** os itens de "Bloqueantes".
       `payments_enabled`** (Super Admin → Configurações) e só ligue com o Asaas de produção aprovado.
       Anote quem pode acionar o interruptor numa emergência (`wallets` e `creator_publishing` também).
 - [ ] Taxas estimadas (Financeiro) e comissão (Comissões) conferidas com o contrato do Asaas.
+- [ ] Asaas confirmou quem arca com o split em chargeback (ver `docs/runbooks/pagamentos-pendencias.md`).
 - [ ] Prazos de liberação de saque: 7 dias Pix, 32 cartão; saque mínimo definido.
 - [ ] Super Admin e equipe com MFA; separar quem aprova saque de quem é criador.
 

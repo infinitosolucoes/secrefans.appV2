@@ -59,18 +59,25 @@ export async function applyPaymentEvent(event: VerifiedProviderEvent): Promise<s
       p_provider: event.provider,
       p_provider_ref: event.chargeId,
       p_provider_subscription_id: event.subscriptionId,
+      ...(event.grossCents ? { p_gross_cents: event.grossCents } : {}),
     });
     if (error) throw new Error(`create_renewal_order: ${error.code ?? "erro"}`);
   }
-  const { data, error } = await db.rpc("confirm_payment", {
-    p_provider: event.provider,
-    p_event_id: event.eventId,
-    p_provider_ref: event.chargeId,
-    p_status: event.status,
-    p_payload: event.payload as never,
-    ...(event.netCents != null ? { p_net_cents: event.netCents } : {}),
-    ...(event.splitCents ? { p_split_cents: event.splitCents } : {}),
-  });
+  const confirm = () =>
+    db.rpc("confirm_payment", {
+      p_provider: event.provider,
+      p_event_id: event.eventId,
+      p_provider_ref: event.chargeId,
+      p_status: event.status,
+      p_payload: event.payload as never,
+      ...(event.netCents != null ? { p_net_cents: event.netCents } : {}),
+      ...(event.splitCents ? { p_split_cents: event.splitCents } : {}),
+    });
+  let { data, error } = await confirm();
+  // Cobrança órfã (a criação deu timeout e o pedido ficou sem vínculo): vincula pelo
+  // externalReference e tenta de novo.
+  if (error?.code === "P0002" && (await attachOrphanCharge(event)))
+    ({ data, error } = await confirm());
   if (error) throw new Error(`confirm_payment: ${error.code ?? "erro"}`);
   // 1ª cobrança de uma promoção paga: a assinatura no provedor volta ao preço normal.
   if (data === "paid" && event.provider === "asaas" && event.subscriptionId) {
@@ -86,4 +93,30 @@ export async function applyPaymentEvent(event: VerifiedProviderEvent): Promise<s
     }
   }
   return data ?? "ignored";
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Vincula ao pedido uma cobrança que o provedor criou mas que não chegou a ser gravada (ex.: timeout
+ * na criação). Só para pedido pendente sem cobrança, do mesmo provedor e com o mesmo valor.
+ */
+export async function attachOrphanCharge(event: VerifiedProviderEvent): Promise<boolean> {
+  if (!event.externalReference || !UUID.test(event.externalReference) || !event.grossCents)
+    return false;
+  const db = createServiceSupabase();
+  const { data: order } = await db
+    .from("orders")
+    .select("id, status, provider_ref, gross_cents")
+    .eq("id", event.externalReference)
+    .maybeSingle();
+  if (!order || order.status !== "pending" || order.provider_ref) return false;
+  if (order.gross_cents !== event.grossCents) return false;
+  const { error } = await db.rpc("attach_order_charge", {
+    p_order_id: order.id,
+    p_provider: event.provider,
+    p_provider_ref: event.chargeId,
+    ...(event.subscriptionId ? { p_provider_subscription_id: event.subscriptionId } : {}),
+  });
+  return !error;
 }
