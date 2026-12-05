@@ -119,10 +119,8 @@ test("fã compra PPV e o conteúdo é liberado após o pagamento", async ({ page
 test("fã assina o criador e vê o post de assinantes", async ({ page }) => {
   await login(page, USERS.fan.email);
   await page.goto("/criador_teste");
-  await page
-    .getByRole("list", { name: "Planos de assinatura" })
-    .getByRole("link", { name: /Mensal/ })
-    .click();
+  // Sem promoção e com só o plano mensal, a caixa de assinatura mostra "Assinar agora".
+  await page.getByRole("link", { name: "Assinar agora" }).click();
   await page.getByText("Cartão de crédito", { exact: true }).click();
   await page.getByLabel(/política de compras/).check();
   await page.getByRole("button", { name: "Pagar R$ 29,90" }).click();

@@ -102,7 +102,7 @@ test("visitante vê o pacote na vitrine, sem caminhos de mídia", async ({ page 
   await page.goto("/criador_teste?aba=pacotes");
   const card = page.locator("article", { hasText: TITLE_V2 });
   await expect(card).toContainText("R$ 49,90");
-  await expect(card.getByRole("link", { name: "Comprar pacote" })).toHaveAttribute(
+  await expect(card.getByRole("link", { name: "Comprar", exact: true })).toHaveAttribute(
     "href",
     /\/checkout\?tipo=pacote&id=/,
   );
