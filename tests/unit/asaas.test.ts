@@ -65,6 +65,9 @@ describe("normalizeAsaasStatus", () => {
     expect(normalizeAsaasStatus({ status: "CONFIRMED" })).toBe("paid");
     expect(normalizeAsaasStatus({ status: "REFUNDED" })).toBe("refunded");
     expect(normalizeAsaasStatus({ status: "CHARGEBACK_REQUESTED" })).toBe("chargeback");
+    expect(normalizeAsaasStatus({ status: "CHARGEBACK_DISPUTE" })).toBe("chargeback");
+    // Disputa ganha: a venda volta.
+    expect(normalizeAsaasStatus({ status: "AWAITING_CHARGEBACK_REVERSAL" })).toBe("paid");
     expect(normalizeAsaasStatus({ status: "OVERDUE" })).toBe("failed");
     expect(normalizeAsaasStatus({ status: "PENDING", deleted: true })).toBe("failed");
     expect(normalizeAsaasStatus({ status: "PENDING" })).toBeNull();
@@ -215,7 +218,60 @@ describe("AsaasPaymentProvider", () => {
       status: "paid",
       netCents: 1880,
       subscriptionId: "sub_7",
+      grossCents: 1990,
     });
+  });
+
+  it("webhook leva o valor bruto e a referência do pedido (cobrança órfã e renovação)", async () => {
+    const { p } = provider({
+      "GET /payments/pay_o": {
+        id: "pay_o",
+        status: "RECEIVED",
+        value: 29.9,
+        netValue: 27.91,
+        externalReference: "11111111-1111-4111-8111-111111111111",
+      },
+    });
+    const body = JSON.stringify({
+      id: "evt_o",
+      event: "PAYMENT_RECEIVED",
+      payment: { id: "pay_o" },
+    });
+    const e = await p.verifyWebhook(new Headers({ "asaas-access-token": TOKEN }), body);
+    expect(e).toMatchObject({
+      grossCents: 2990,
+      externalReference: "11111111-1111-4111-8111-111111111111",
+    });
+  });
+
+  it("acha a cobrança já criada para o pedido (evita cobrança em dobro)", async () => {
+    const ref = "22222222-2222-4222-8222-222222222222";
+    const { p, calls } = provider({
+      [`GET /payments?externalReference=${ref}&limit=10`]: {
+        data: [
+          { id: "pay_del", status: "PENDING", value: 10, externalReference: ref, deleted: true },
+          { id: "pay_ok", status: "PENDING", value: 10, externalReference: ref },
+        ],
+      },
+      [`GET /payments?externalReference=outro&limit=10`]: { data: [] },
+    });
+    expect((await p.findPaymentByReference(ref))?.id).toBe("pay_ok");
+    expect(await p.findPaymentByReference("outro")).toBeNull();
+    expect(calls.every((c) => c.method === "GET")).toBe(true);
+  });
+
+  it("acha a assinatura já criada para o pedido e a 1ª cobrança", async () => {
+    const ref = "33333333-3333-4333-8333-333333333333";
+    const { p } = provider({
+      [`GET /subscriptions?externalReference=${ref}&limit=10`]: {
+        data: [{ id: "sub_1", externalReference: ref }],
+      },
+      "GET /subscriptions/sub_1/payments": {
+        data: [{ id: "pay_1", status: "PENDING", value: 29.9, billingType: "CREDIT_CARD" }],
+      },
+    });
+    const r = await p.findSubscriptionByReference(ref);
+    expect(r).toMatchObject({ subscriptionId: "sub_1", charge: { providerChargeId: "pay_1" } });
   });
 
   it("webhook informa o valor repassado ao criador via split", async () => {

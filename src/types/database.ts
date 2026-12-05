@@ -995,7 +995,7 @@ isOneToOne: false
 { Args: { "p_amount_cents": number,"p_idempotency_key": string,"p_kind": Database["public"]['Enums']["order_kind"],"p_method": string,"p_target_id": string }; Returns: string
                            },
 "create_renewal_order":
-{ Args: { "p_provider": string,"p_provider_ref": string,"p_provider_subscription_id": string }; Returns: string
+{ Args: { "p_gross_cents"?: number,"p_provider": string,"p_provider_ref": string,"p_provider_subscription_id": string }; Returns: string
                            },
 "create_subscription_order":
 { Args: { "p_creator_id": string,"p_idempotency_key": string,"p_method": string,"p_months": number,"p_use_promotion": boolean }; Returns: string

@@ -58,6 +58,10 @@ export interface VerifiedProviderEvent {
   subscriptionId?: string;
   /** Quanto o provedor repassou direto ao criador via split, em centavos. */
   splitCents?: number;
+  /** Valor bruto da cobrança no provedor, em centavos (renovações usam o valor cobrado de fato). */
+  grossCents?: number;
+  /** Referência externa da cobrança (id do pedido), para vincular uma cobrança órfã. */
+  externalReference?: string;
 }
 
 export interface PaymentProvider {

@@ -80,9 +80,11 @@ export function normalizeAsaasStatus(p: Pick<AsaasPayment, "status" | "deleted">
       return "paid" as const;
     case "REFUNDED":
       return "refunded" as const;
+    // Disputa ganha (o valor volta pela adquirente): a venda é restaurada.
+    case "AWAITING_CHARGEBACK_REVERSAL":
+      return "paid" as const;
     case "CHARGEBACK_REQUESTED":
     case "CHARGEBACK_DISPUTE":
-    case "AWAITING_CHARGEBACK_REVERSAL":
       return "chargeback" as const;
     case "OVERDUE":
       return "failed" as const;
@@ -310,6 +312,35 @@ export class AsaasPaymentProvider {
     await this.request("POST", `/payments/${paymentId}/refund`, { description });
   }
 
+  /**
+   * Cobrança avulsa já criada para o pedido (externalReference), se houver: evita cobrança em
+   * dobro quando a criação anterior deu timeout depois de chegar ao Asaas.
+   */
+  async findPaymentByReference(orderId: string): Promise<AsaasPayment | null> {
+    const r = await this.request<{ data: AsaasPayment[] }>(
+      "GET",
+      `/payments?externalReference=${encodeURIComponent(orderId)}&limit=10`,
+    );
+    return (r.data ?? []).find((p) => !p.deleted && p.externalReference === orderId) ?? null;
+  }
+
+  /** Assinatura já criada para o pedido (externalReference), com a 1ª cobrança, se houver. */
+  async findSubscriptionByReference(
+    orderId: string,
+  ): Promise<{ subscriptionId: string; charge: ProviderChargeResult } | null> {
+    const r = await this.request<{
+      data: Array<{ id: string; externalReference?: string | null; deleted?: boolean }>;
+    }>("GET", `/subscriptions?externalReference=${encodeURIComponent(orderId)}&limit=10`);
+    const sub = (r.data ?? []).find((x) => !x.deleted && x.externalReference === orderId);
+    if (!sub) return null;
+    const list = await this.request<{ data: AsaasPayment[] }>(
+      "GET",
+      `/subscriptions/${sub.id}/payments`,
+    );
+    const first = list.data?.[0];
+    return first ? { subscriptionId: sub.id, charge: await this.withPix(first) } : null;
+  }
+
   getPayment(paymentId: string): Promise<AsaasPayment> {
     return this.request<AsaasPayment>("GET", `/payments/${paymentId}`);
   }
@@ -445,6 +476,8 @@ export class AsaasPaymentProvider {
         status === "paid" && payment.netValue != null ? toCents(payment.netValue) : undefined,
       subscriptionId: payment.subscription ?? undefined,
       splitCents: status === "paid" ? splitTotalCents(payment) : undefined,
+      grossCents: toCents(payment.value),
+      externalReference: payment.externalReference ?? undefined,
     };
   }
 }

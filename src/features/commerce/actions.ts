@@ -264,7 +264,10 @@ async function chargeWithAsaas(order: PendingOrder, cpfInput: FormDataEntryValue
   };
   try {
     if (order.kind === "subscription") {
-      const { subscriptionId, charge } = await asaas.createSubscription(input);
+      // Nova tentativa do mesmo pedido: reaproveita a assinatura se a anterior chegou ao Asaas.
+      const { subscriptionId, charge } =
+        (await asaas.findSubscriptionByReference(order.id)) ??
+        (await asaas.createSubscription(input));
       await db.rpc("attach_order_charge", {
         p_order_id: order.id,
         p_provider: "asaas",
@@ -272,7 +275,10 @@ async function chargeWithAsaas(order: PendingOrder, cpfInput: FormDataEntryValue
         p_provider_subscription_id: subscriptionId,
       });
     } else {
-      const charge = await asaas.createCharge(input);
+      const existing = await asaas.findPaymentByReference(order.id);
+      const charge = existing
+        ? await asaas.getCharge(existing.id)
+        : await asaas.createCharge(input);
       await db.rpc("attach_order_charge", {
         p_order_id: order.id,
         p_provider: "asaas",
