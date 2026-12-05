@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Percent,
   ScrollText,
+  Rocket,
   Settings,
   ShieldCheck,
   Users,
@@ -63,6 +64,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Auditoria",
       icon: ScrollText,
       show: hasPermission(user.roles, "audit.read"),
+    },
+    {
+      href: "/super-admin/versoes",
+      label: "Versões",
+      icon: Rocket,
+      show: hasPermission(user.roles, "settings.read"),
     },
     {
       href: "/super-admin/configuracoes",

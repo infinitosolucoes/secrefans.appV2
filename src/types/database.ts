@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"app_releases": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"items": string[],"published_at": string | null,"status": string,"title": string,"updated_at": string,"updated_by": string | null,"version": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"items"?: string[],"published_at"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"updated_by"?: string | null,"version": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"items"?: string[],"published_at"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null,"version"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"commission_rules": {
                   Row: {
                     "applies_to_tips": boolean,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"effective_from": string,"id": string,"proposed_by": string | null,"rate_bps": number,"reason": string,"status": Database["public"]['Enums']["commission_rule_status"],"version": number
@@ -1056,6 +1070,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"delete_app_release_draft":
+{ Args: { "p_id": string,"p_reason": string }; Returns: undefined
+                           },
 "delete_message":
 { Args: { "p_message_id": string }; Returns: undefined
                            },
@@ -1159,6 +1176,9 @@ isOneToOne: false
                            },
 "send_message":
 { Args: { "p_attested"?: boolean,"p_body": string,"p_conversation_id": string,"p_media"?: Json,"p_message_id": string,"p_price_cents"?: number }; Returns: string
+                           },
+"save_app_release":
+{ Args: { "p_id": string,"p_items": string[],"p_publish": boolean,"p_reason": string,"p_title": string,"p_version": string }; Returns: string
                            },
 "set_account_status":
 { Args: { "p_reason": string,"p_status": Database["public"]['Enums']["account_status"],"p_user_id": string }; Returns: undefined
