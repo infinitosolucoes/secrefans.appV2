@@ -102,9 +102,10 @@ test("visitante vê o pacote na vitrine, sem caminhos de mídia", async ({ page 
   await page.goto("/criador_teste?aba=pacotes");
   const card = page.locator("article", { hasText: TITLE_V2 });
   await expect(card).toContainText("R$ 49,90");
-  await expect(card.getByRole("link", { name: "Comprar", exact: true })).toHaveAttribute(
+  // No perfil o cartão leva ao detalhe do pacote, onde fica o botão de compra.
+  await expect(card.getByRole("link", { name: "Ver pacote" })).toHaveAttribute(
     "href",
-    /\/checkout\?tipo=pacote&id=/,
+    /\/pacotes\//,
   );
   expect(await card.innerHTML()).not.toContain("post-media");
 });

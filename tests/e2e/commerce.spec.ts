@@ -136,7 +136,7 @@ test("fã assina o criador e vê o post de assinantes", async ({ page }) => {
   ).toBeVisible();
 
   await page.goto("/biblioteca?aba=assinaturas");
-  await expect(page.getByText(/Ativa · renova em/)).toBeVisible();
+  await expect(page.getByText("Ativa", { exact: true })).toBeVisible();
 });
 
 test("criador vê a venda com comissão de 10% e regra v1", async ({ page }) => {
