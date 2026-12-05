@@ -16,6 +16,7 @@ beforeEach(() => {
 describe("scrubEvent", () => {
   it("remove request, usuário e breadcrumbs e mascara mensagens", () => {
     const event = scrubEvent({
+      type: undefined,
       message: "falha https://x.test/a?token=abc123abc123abc123abc123abc123",
       request: { url: "https://x.test", headers: { cookie: "sb=1" }, data: "cpf" },
       user: { id: "u1", ip_address: "1.1.1.1" },
