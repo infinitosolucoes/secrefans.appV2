@@ -1065,6 +1065,9 @@ isOneToOne: false
 "end_subscription_promotion":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"get_feature_flags":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "grant_role":
 { Args: { "p_reason": string,"p_role": Database["public"]['Enums']["app_role"],"p_user_id": string }; Returns: boolean
                            },
@@ -1159,6 +1162,9 @@ isOneToOne: false
                            },
 "set_account_status":
 { Args: { "p_reason": string,"p_status": Database["public"]['Enums']["account_status"],"p_user_id": string }; Returns: undefined
+                           },
+"set_feature_flag":
+{ Args: { "p_enabled": boolean,"p_key": string,"p_reason": string }; Returns: undefined
                            },
 "set_notification_prefs":
 { Args: { "p_email_account": boolean,"p_email_messages": boolean,"p_email_sales": boolean,"p_inapp_engagement"?: boolean,"p_inapp_new_posts": boolean }; Returns: undefined

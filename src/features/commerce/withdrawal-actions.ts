@@ -8,6 +8,7 @@ import { normalizePixKey, PIX_KEY_TYPES } from "@/lib/pix";
 import { requireRole, requireStaffMfa } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { dispatchPendingEmails } from "@/server/email";
+import { featureBlockedMessage } from "@/server/feature-flags";
 import { executeWithdrawal, resolveStuckWithdrawal } from "@/server/payouts";
 import { parsePriceToCents } from "@/features/content/schemas";
 
@@ -38,6 +39,8 @@ export async function setPixKeyAction(
   fd: FormData,
 ): Promise<WithdrawalResult> {
   await requireRole(["creator"], "/carteira");
+  const blocked = await featureBlockedMessage("wallets");
+  if (blocked) return { ok: false, message: blocked };
   const type = z.enum(PIX_KEY_TYPES).safeParse(fd.get("keyType"));
   if (!type.success) return { ok: false, message: "Escolha o tipo da chave." };
   const value = normalizePixKey(type.data, String(fd.get("keyValue") ?? ""));
@@ -57,6 +60,8 @@ export async function requestWithdrawalAction(
   fd: FormData,
 ): Promise<WithdrawalResult> {
   const user = await requireRole(["creator"], "/carteira");
+  const blocked = await featureBlockedMessage("wallets");
+  if (blocked) return { ok: false, message: blocked };
   const limited = await checkUserRateLimit("withdrawal", user.id);
   if (limited) return { ok: false, message: limited };
   const cents = parsePriceToCents(String(fd.get("amount") ?? ""));

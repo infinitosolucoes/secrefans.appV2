@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getSessionUser, requireRole, requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
+import { featureBlockedMessage } from "@/server/feature-flags";
 import { flattenErrors, type FieldErrors } from "@/features/identity/schemas";
 import { POST_MEDIA_BUCKET, UUID_RE } from "./constants";
 import { commentSchema, postInputSchema, reportSchema } from "./schemas";
@@ -22,6 +23,11 @@ export async function savePostAction(input: unknown): Promise<ActionResult> {
   const parsed = postInputSchema(user.id).safeParse(input);
   if (!parsed.success) return { ok: false, errors: flattenErrors(parsed.error) };
   const d = parsed.data;
+  // Interruptor de emergência: com a publicação desligada, só rascunho.
+  if (d.publish) {
+    const blocked = await featureBlockedMessage("creator_publishing");
+    if (blocked) return fail(blocked);
+  }
 
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("posts").insert({
@@ -76,6 +82,7 @@ export async function setPostStatusAction(fd: FormData): Promise<void> {
   const id = String(fd.get("postId") ?? "");
   const status = String(fd.get("status") ?? "");
   if (!UUID_RE.test(id) || (status !== "published" && status !== "draft")) return;
+  if (status === "published" && (await featureBlockedMessage("creator_publishing"))) return;
   const supabase = await createServerSupabase();
   // Publicar um rascunho ainda sem declaração exige marcar a declaração (o banco confere).
   const attest = status === "published" && fd.get("attest") === "on";

@@ -24,6 +24,9 @@ Nada de cobrança real antes de **todos** os itens de "Bloqueantes".
       ela.
 - [ ] Upstash Redis de produção conectado.
 - [ ] `npx supabase db push` no projeto novo (sem `seed.sql`).
+- [ ] Feature flags: a migration liga as três por padrão. Logo após o `db push`, **desligue
+      `payments_enabled`** (Super Admin → Configurações) e só ligue com o Asaas de produção aprovado.
+      Anote quem pode acionar o interruptor numa emergência (`wallets` e `creator_publishing` também).
 - [ ] Taxas estimadas (Financeiro) e comissão (Comissões) conferidas com o contrato do Asaas.
 - [ ] Prazos de liberação de saque: 7 dias Pix, 32 cartão; saque mínimo definido.
 - [ ] Super Admin e equipe com MFA; separar quem aprova saque de quem é criador.

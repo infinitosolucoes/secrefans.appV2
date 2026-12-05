@@ -69,6 +69,13 @@ docs/adr                  decisões de arquitetura
 docs/runbooks             operação da homologação e checklist de produção
 ```
 
+## Interruptores de emergência
+
+As feature flags `payments_enabled` (checkout, assinaturas, mimos), `creator_publishing` (publicar
+post ou pacote; rascunho continua) e `wallets` (pedir saque, trocar chave Pix) valem no servidor,
+em cada ação (`src/server/feature-flags.ts`). O Super Admin liga e desliga em Configurações, com
+motivo e auditoria. Se o banco não responder, a flag conta como desligada.
+
 ## Segurança (resumo)
 
 - RLS deny-by-default em todas as tabelas; escrita sensível só por RPCs `security definer`.
@@ -94,4 +101,3 @@ docs/runbooks             operação da homologação e checklist de produção
 - **Produção:** projeto separado na Vercel e no Supabase, domínio, planos pagos ([go-live](docs/runbooks/go-live.md)).
 - Recuperação de MFA é pelo suporte (sem códigos de recuperação nesta versão).
 - Logo em PNG raster; pedir o vetor SVG ao designer.
-- Feature flags (`payments_enabled`, `creator_publishing`, `wallets`) ainda não controlam o site.
