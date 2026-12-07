@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
-import { Package } from "lucide-react";
+import { Megaphone, Package } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Avatar } from "@/components/domain/Avatar";
 import { Alert, buttonClasses, EmptyState, LinkTabs } from "@/components/ui";
@@ -58,6 +58,26 @@ export default async function Page({
             />
           </div>
           <div className="flex flex-col gap-4">
+            {!PAID_FEATURES_ENABLED && (
+              <section
+                aria-labelledby="aviso-versao-gratuita"
+                className="flex items-start gap-4 rounded-lg border border-accent bg-[linear-gradient(105deg,var(--surface-alt)_35%,color-mix(in_srgb,var(--rosa-neon)_18%,var(--surface-alt)))] p-5 shadow-glow-sm sm:gap-5 sm:p-6"
+              >
+                <div className="grid size-11 shrink-0 place-items-center rounded-full border border-accent bg-surface text-accent-text">
+                  <Megaphone className="size-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <h2 id="aviso-versao-gratuita" className="type-feature-title text-ink">
+                    Você já pode usar o SecretFans de graça
+                  </h2>
+                  <p className="mt-1 type-body text-ink-muted">
+                    Acompanhe criadores, veja publicações gratuitas e troque mensagens. Assinaturas,
+                    compras de conteúdo e mimos ainda não estão disponíveis. Essas opções chegam em
+                    breve.
+                  </p>
+                </div>
+              </section>
+            )}
             {erro === "sem-permissao" && (
               <Alert tone="error" title="Acesso negado">
                 Você não tem permissão para acessar aquela área.
@@ -68,7 +88,9 @@ export default async function Page({
             )}
             {user.creatorIntent && !user.roles.includes("creator") && (
               <Alert tone="info" title="Conclua sua verificação">
-                Para publicar e receber, confirme sua identidade.{" "}
+                {PAID_FEATURES_ENABLED
+                  ? "Para publicar e receber, confirme sua identidade."
+                  : "Para publicar, confirme sua identidade."}{" "}
                 <Link href="/estudio/verificacao" className="text-accent-text underline">
                   Verificar agora
                 </Link>

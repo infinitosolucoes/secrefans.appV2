@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PAID_FEATURES_ENABLED } from "../../src/lib/launch";
-import { serviceClient, USERS } from "./helpers";
+import { login, serviceClient, USERS } from "./helpers";
 
 test.skip(PAID_FEATURES_ENABLED, "Verifica a edição gratuita do lançamento.");
 
@@ -33,4 +33,10 @@ test("a versão gratuita esconde compras e mantém perfil e cadastro acessíveis
   ).toBeVisible();
   await expect(page.getByText(/Essas opções chegam em breve/)).toBeVisible();
   await expect(page.getByText("Acompanhar criadores", { exact: true })).toBeVisible();
+
+  await login(page, USERS.fan.email);
+  await page.goto("/inicio", { waitUntil: "domcontentloaded" });
+  const banner = page.getByRole("region", { name: "Você já pode usar o SecretFans de graça" });
+  await expect(banner).toBeVisible();
+  await expect(banner.getByText(/mimos ainda não estão disponíveis/)).toBeVisible();
 });
