@@ -27,5 +27,10 @@ test("a versão gratuita esconde compras e mantém perfil e cadastro acessíveis
   await expect(page.getByRole("link", { name: "Mensagem", exact: true })).toBeVisible();
 
   await page.goto("/criar-conta", { waitUntil: "domcontentloaded" });
+  await expect(page.getByText("Você já pode usar o SecretFans de graça")).toBeVisible();
+  await expect(
+    page.getByText(/Assinaturas, compras de conteúdo e mimos ainda não estão disponíveis/),
+  ).toBeVisible();
+  await expect(page.getByText(/Essas opções chegam em breve/)).toBeVisible();
   await expect(page.getByText("Acompanhar criadores", { exact: true })).toBeVisible();
 });
