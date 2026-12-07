@@ -20,6 +20,11 @@ Hoje o ledger supõe que o Asaas debita **a conta da plataforma**. Nesse caso, o
 
 Se o Asaas também tirar o split da subconta do criador no chargeback, o criador seria cobrado duas vezes. A correção é de uma linha: em `private.ledger_post_reversal`, trocar `if p_kind = 'refund'` por `if p_kind in ('refund', 'chargeback')`. Assim o chargeback também lança `split_reversal`. Se isso for feito, a restauração da disputa ganha também precisa reverter o `split_reversal`.
 
+**Situação em 06/12/2026:** sem resposta registrada do Asaas. Continua bloqueante para o
+go-live (ver `docs/runbooks/go-live.md`). Quando a resposta chegar, registrar aqui a data, quem
+respondeu e o texto, e, se o Asaas também debitar a subconta, fazer o ajuste acima numa migration
+nova com teste pgTAP cobrindo chargeback e disputa ganha.
+
 **Perguntar ao Asaas (suporte ou gerente de conta):**
 
 1. Em chargeback de cobrança com split, o valor do split é debitado da carteira que o recebeu ou da conta emissora?
