@@ -369,7 +369,10 @@ export default async function PublicProfile({
           )}
         </div>
 
-        <aside className="flex flex-col gap-5" aria-label="Assinatura e sobre">
+        <aside
+          className="flex flex-col gap-5"
+          aria-label={PAID_FEATURES_ENABLED ? "Assinatura e sobre" : "Sobre"}
+        >
           {PAID_FEATURES_ENABLED &&
             profile.is_creator &&
             !isOwner &&

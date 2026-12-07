@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PAID_FEATURES_ENABLED } from "../../src/lib/launch";
+import { serviceClient, USERS } from "./helpers";
 
 test.skip(PAID_FEATURES_ENABLED, "Verifica a edição gratuita do lançamento.");
 
@@ -7,11 +8,20 @@ test("a versão gratuita esconde compras e mantém perfil e cadastro acessíveis
   page,
 }) => {
   test.slow();
+  const { error } = await serviceClient()
+    .from("user_roles")
+    .upsert(
+      { user_id: USERS.creator.id, role: "creator" },
+      { onConflict: "user_id,role", ignoreDuplicates: true },
+    );
+  if (error) throw new Error(error.message);
+
   await page.goto("/checkout?tipo=mimo", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(/\/descobrir$/);
   await expect(page.getByText("Conteúdo premium", { exact: true })).toHaveCount(0);
 
   await page.goto("/criador_teste", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { name: "Criador Teste" })).toBeVisible();
   await expect(page.getByText("Enviar mimo", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Pacotes", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Mensagem", exact: true })).toBeVisible();

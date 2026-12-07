@@ -295,7 +295,9 @@ function BecomeCreatorCard({ user }: { user: SessionUser | null }) {
       <Crown className="mx-auto mb-3 size-8 text-accent" aria-hidden strokeWidth={1.6} />
       <p className="type-feature-title text-ink">Seja um criador</p>
       <p className="mx-auto mt-1 max-w-[180px] type-label font-normal text-ink-muted">
-        Monetize seu conteúdo com liberdade.
+        {PAID_FEATURES_ENABLED
+          ? "Monetize seu conteúdo com liberdade."
+          : "Compartilhe seu conteúdo com liberdade."}
       </p>
       <Link
         href={user ? "/estudio/verificacao" : "/criar-conta?perfil=criador"}
