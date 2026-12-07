@@ -1,6 +1,53 @@
 import "server-only";
 import { createServiceSupabase } from "@/server/auth/supabase";
 import { getAsaasProvider } from "@/server/providers/payments";
+import { reportError } from "@/server/monitoring";
+
+export async function syncSubscriptionCancellation(
+  providerSubscriptionId: string,
+): Promise<boolean> {
+  const db = createServiceSupabase();
+  try {
+    await getAsaasProvider().cancelSubscription(providerSubscriptionId);
+    const { error } = await db
+      .from("subscription_cancellations")
+      .delete()
+      .eq("provider_subscription_id", providerSubscriptionId);
+    if (error) throw error;
+    return true;
+  } catch (error) {
+    reportError("subscriptions.cancel.asaas", error);
+    const { error: retryError } = await db
+      .from("subscription_cancellations")
+      .update({ next_attempt_at: new Date(Date.now() + 60 * 60_000).toISOString() })
+      .eq("provider_subscription_id", providerSubscriptionId);
+    if (retryError) throw retryError;
+    return false;
+  }
+}
+
+export async function reconcileSubscriptionCancellations() {
+  const db = createServiceSupabase();
+  const { data, error } = await db
+    .from("subscription_cancellations")
+    .select("provider_subscription_id")
+    .lte("next_attempt_at", new Date().toISOString())
+    .order("next_attempt_at")
+    .order("provider_subscription_id")
+    .limit(10);
+  if (error) throw error;
+
+  const results = await Promise.allSettled(
+    data.map(({ provider_subscription_id }) =>
+      syncSubscriptionCancellation(provider_subscription_id),
+    ),
+  );
+  const settled = results.filter((result) => {
+    if (result.status === "rejected") reportError("cron.conciliar.cancelamentos", result.reason);
+    return result.status === "fulfilled" && result.value;
+  }).length;
+  return { checked: data.length, settled };
+}
 
 /**
  * Promoção vale só no 1º período: depois que a 1ª cobrança (com desconto) é paga, a assinatura no

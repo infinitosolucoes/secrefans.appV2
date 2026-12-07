@@ -2,7 +2,7 @@
 -- Usuários do seed.sql: fan ...001, criador ...002, moderador ...003, super_admin ...004.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(35);
 
 create or replace function pg_temp.as_user(uid uuid, aal text default 'aal1') returns void language plpgsql as $$
 begin
@@ -125,7 +125,29 @@ select is((select count(*)::int from public.post_media_for('66666666-0000-4000-a
 select lives_ok($$ select public.cancel_subscription('00000000-0000-4000-a000-000000000002') $$, 'fã cancela a assinatura');
 select is((select count(*)::int from public.post_media_for('66666666-0000-4000-a000-000000000002')), 1,
   'cancelamento respeita a vigência já paga');
+select throws_ok(
+  $$ select provider_subscription_id from public.subscription_cancellations $$,
+  '42501', null, 'fã não pode ler a fila de cancelamentos');
 reset role;
+
+select is((select count(*)::int from public.subscription_cancellations), 0,
+  'assinatura simulada não gera cancelamento no Asaas');
+update public.subscriptions
+   set status = 'active', cancel_at_period_end = false, provider = 'asaas',
+       provider_subscription_id = 'sub_commerce_test'
+ where fan_id = '00000000-0000-4000-a000-000000000001'
+   and creator_id = '00000000-0000-4000-a000-000000000002';
+select pg_temp.as_user('00000000-0000-4000-a000-000000000003');
+select throws_ok($$ select public.cancel_subscription('00000000-0000-4000-a000-000000000002') $$,
+  'P0002', null, 'outro fã não pode enfileirar cancelamento de assinatura alheia');
+reset role;
+select pg_temp.as_user('00000000-0000-4000-a000-000000000001');
+select is(public.cancel_subscription('00000000-0000-4000-a000-000000000002'),
+  'sub_commerce_test', 'cancelamento retorna a referência da recorrência');
+reset role;
+select is((select count(*)::int from public.subscription_cancellations
+    where provider_subscription_id = 'sub_commerce_test'), 1,
+  'cancelamento do fã grava tentativa pendente para a recorrência do Asaas');
 
 -- Estorno revê o acesso ---------------------------------------------------------------
 select pg_temp.as_service();

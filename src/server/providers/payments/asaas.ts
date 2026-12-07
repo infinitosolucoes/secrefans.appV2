@@ -305,7 +305,12 @@ export class AsaasPaymentProvider {
   }
 
   async cancelSubscription(subscriptionId: string): Promise<void> {
-    await this.request("DELETE", `/subscriptions/${subscriptionId}`);
+    try {
+      await this.request("DELETE", `/subscriptions/${encodeURIComponent(subscriptionId)}`);
+    } catch (error) {
+      // A recorrência pode já ter sido removida em uma tentativa que expirou localmente.
+      if (!(error instanceof AsaasError && error.status === 404)) throw error;
+    }
   }
 
   async refund(paymentId: string, description?: string): Promise<void> {

@@ -9,6 +9,8 @@ import { dispatchPendingEmails } from "@/server/email";
 import { requireRole, requireUser } from "@/server/auth/session";
 import { featureBlockedMessage } from "@/server/feature-flags";
 import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
+import { syncSubscriptionCancellation } from "@/server/subscriptions";
+import { reportError } from "@/server/monitoring";
 import {
   activeProviderName,
   applyPaymentEvent,
@@ -321,24 +323,21 @@ export async function simulatePaymentAction(fd: FormData): Promise<void> {
 }
 
 export async function cancelSubscriptionAction(fd: FormData): Promise<void> {
-  const user = await requireUser("/biblioteca");
+  await requireUser("/biblioteca");
   const creatorId = String(fd.get("creatorId") ?? "");
   if (!UUID_RE.test(creatorId)) return;
   const supabase = await createServerSupabase();
-  const { data: sub } = await supabase
-    .from("subscriptions")
-    .select("provider, provider_subscription_id")
-    .eq("fan_id", user.id)
-    .eq("creator_id", creatorId)
-    .maybeSingle();
-  const { error } = await supabase.rpc("cancel_subscription", { p_creator_id: creatorId });
-  // Interrompe as próximas cobranças no provedor (o acesso segue até o fim do período pago).
-  if (!error && sub?.provider === "asaas" && sub.provider_subscription_id) {
-    try {
-      await getAsaasProvider().cancelSubscription(sub.provider_subscription_id);
-    } catch {
-      // A conciliação diária detecta assinaturas canceladas aqui e ainda ativas no provedor.
-    }
+  const { data: providerSubscriptionId, error } = await supabase.rpc("cancel_subscription", {
+    p_creator_id: creatorId,
+  });
+  if (error) {
+    reportError("subscriptions.cancel.local", error);
+    return;
+  }
+  if (providerSubscriptionId) {
+    await syncSubscriptionCancellation(providerSubscriptionId).catch((cause) =>
+      reportError("subscriptions.cancel.retry", cause),
+    );
   }
   revalidatePath("/biblioteca");
 }

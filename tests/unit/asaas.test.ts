@@ -79,6 +79,19 @@ describe("normalizeAsaasStatus", () => {
 });
 
 describe("AsaasPaymentProvider", () => {
+  it("aceita repetir o cancelamento de uma recorrência que já foi removida", async () => {
+    const { p, calls } = provider({});
+    await expect(p.cancelSubscription("sub_test")).resolves.toBeUndefined();
+    expect(calls).toMatchObject([{ method: "DELETE", url: "/subscriptions/sub_test" }]);
+  });
+
+  it("propaga falhas transitórias do cancelamento para permitir nova tentativa", async () => {
+    const { p } = provider({
+      "DELETE /subscriptions/sub_test": new Response(null, { status: 503 }),
+    });
+    await expect(p.cancelSubscription("sub_test")).rejects.toMatchObject({ status: 503 });
+  });
+
   it("cria cobrança Pix com split fixo e busca o QR", async () => {
     const { p, calls } = provider({
       "POST /payments": {

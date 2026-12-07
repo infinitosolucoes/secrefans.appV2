@@ -10,7 +10,10 @@ import {
 import { normalizeAsaasStatus, splitTotalCents } from "@/server/providers/payments/asaas";
 import { dispatchPendingEmails } from "@/server/email";
 import { reconcileWithdrawals } from "@/server/payouts";
-import { reconcilePromotionalSubscriptions } from "@/server/subscriptions";
+import {
+  reconcilePromotionalSubscriptions,
+  reconcileSubscriptionCancellations,
+} from "@/server/subscriptions";
 import { reportError } from "@/server/monitoring";
 
 export const maxDuration = 60;
@@ -30,6 +33,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false }, { status: 401 });
   if (activeProviderName() !== "asaas") return NextResponse.json({ ok: true, skipped: true });
 
+  const cancellationRun = reconcileSubscriptionCancellations().catch((e) => {
+    reportError("cron.conciliar.cancelamentos", e);
+    return null;
+  });
   const db = createServiceSupabase();
   const asaas = getAsaasProvider();
   const now = Date.now();
@@ -105,5 +112,13 @@ export async function GET(request: Request) {
     reportError("cron.conciliar.emails", e);
     return { sent: 0, failed: 0 };
   });
-  return NextResponse.json({ ok: true, ...summary, withdrawals, promotions, expiring, emails });
+  return NextResponse.json({
+    ok: true,
+    ...summary,
+    cancellations: await cancellationRun,
+    withdrawals,
+    promotions,
+    expiring,
+    emails,
+  });
 }

@@ -135,7 +135,8 @@ test("fã assina o criador e vê o post de assinantes", async ({ page }) => {
     page.locator("article", { hasText: "Só para assinantes S4" }).locator("img[alt^='Foto']"),
   ).toBeVisible();
 
-  await page.goto("/biblioteca?aba=assinaturas");
+  await page.goto("/assinaturas");
+  await expect(page).toHaveURL(/\/biblioteca\?aba=assinaturas$/);
   await expect(page.getByText("Ativa", { exact: true })).toBeVisible();
 });
 

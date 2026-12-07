@@ -703,6 +703,20 @@ isOneToOne: false
       referencedColumns: ["key"]
     }
                   ]
+                },"subscription_cancellations": {
+                  Row: {
+                    "next_attempt_at": string,"provider_subscription_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "next_attempt_at"?: string,"provider_subscription_id": string
+                  }
+                  Update: {
+                    "next_attempt_at"?: string,"provider_subscription_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"subscription_plans": {
                   Row: {
                     "active": boolean,"creator_id": string,"discount_bps": number,"months": number,"updated_at": string
@@ -983,7 +997,7 @@ isOneToOne: false
 { Args: { "p_post_id": string }; Returns: boolean
                            },
 "cancel_subscription":
-{ Args: { "p_creator_id": string }; Returns: undefined
+{ Args: { "p_creator_id": string }; Returns: string
                            },
 "cancel_withdrawal":
 { Args: { "p_id": string }; Returns: undefined

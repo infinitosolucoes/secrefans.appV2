@@ -28,6 +28,10 @@ Se o Asaas também tirar o split da subconta do criador no chargeback, o criador
 
 ## Limites conhecidos
 
+Cancelamentos novos ficam registrados até o Asaas confirmar a remoção da recorrência. Em caso de
+falha, a conciliação diária tenta novamente e a tag `subscriptions.cancel.asaas` registra o erro.
+Para cancelamentos anteriores a essa mudança, confira as recorrências no painel do Asaas.
+
 - **Dois chargebacks no mesmo pedido.** O ledger tem um lançamento por tipo e pedido. Se um pedido sofrer um segundo chargeback depois de ganhar a disputa, o segundo lançamento falha e o webhook passa a responder 500. É raro, mas aparece no Sentry (`webhook.asaas.apply`). A correção é manual, pelo financeiro.
 - **Estorno parcial.** O app não faz estornos parciais. Um estorno parcial feito no painel do Asaas não desfaz o split sozinho, e o ledger não o reconhece, porque só o status `REFUNDED` (total) muda o pedido.
 - **Cobrança órfã.** Se a criação da cobrança der timeout depois de chegar ao Asaas, a nova tentativa do mesmo pedido reaproveita a cobrança pelo `externalReference`, e o webhook vincula pelo mesmo campo uma cobrança paga sem vínculo. Esse vínculo só acontece com pedido pendente, sem cobrança e com o mesmo valor. Um pedido que já tenha outra cobrança vinculada não é trocado.
