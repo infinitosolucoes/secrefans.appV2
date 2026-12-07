@@ -4,7 +4,14 @@ import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { AGE_COOKIE } from "@/features/age-gate/constants";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
-import { SITE_DESCRIPTION, SITE_HOST, SITE_NAME, SITE_ORIGIN, SITE_TITLE } from "@/lib/seo";
+import {
+  GETTING_STARTED_PATH,
+  publicPageMetadata,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_ORIGIN,
+  SITE_TITLE,
+} from "@/lib/seo";
 import {
   ArrowRight,
   Compass,
@@ -24,7 +31,6 @@ import { Logo } from "@/components/layout/Logo";
 import { buttonClasses, CreatorCard, CtaPill, HeroReel, SectionHeader } from "@/components/ui";
 import { createServerSupabase } from "@/server/auth/supabase";
 
-const socialImage = `${SITE_ORIGIN}/brand/logo-cadeado-horizontal.png`;
 const siteStructuredData = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -34,28 +40,12 @@ const siteStructuredData = JSON.stringify({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const isOfficialDomain = (await headers()).get("host") === SITE_HOST;
-  return {
-    title: { absolute: SITE_TITLE },
+  return publicPageMetadata({
+    host: (await headers()).get("host"),
+    path: "/",
+    title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    alternates: { canonical: `${SITE_ORIGIN}/` },
-    robots: { index: isOfficialDomain, follow: isOfficialDomain },
-    openGraph: {
-      type: "website",
-      locale: "pt_BR",
-      url: `${SITE_ORIGIN}/`,
-      siteName: SITE_NAME,
-      title: SITE_TITLE,
-      description: SITE_DESCRIPTION,
-      images: [{ url: socialImage, width: 470, height: 130, alt: SITE_NAME }],
-    },
-    twitter: {
-      card: "summary",
-      title: SITE_TITLE,
-      description: SITE_DESCRIPTION,
-      images: [socialImage],
-    },
-  };
+  });
 }
 
 /*
@@ -383,6 +373,13 @@ export default async function Landing() {
               </div>
             ))}
           </div>
+          <Link
+            href={GETTING_STARTED_PATH}
+            className="mt-6 inline-flex items-center gap-2 type-label text-accent-text hover:underline"
+          >
+            Guia de cadastro e primeira publicação
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
         </section>
 
         {/* Chamada final (cadastro direto) */}

@@ -15,6 +15,18 @@ test.describe("aviso +18", () => {
     await expect(page).toHaveURL(/\/aviso-18\?next=%2Fdescobrir/);
   });
 
+  test("o guia é público e o cadastro continua atrás do aviso", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Guia de cadastro e primeira publicação" }).click();
+    await expect(page).toHaveURL(/\/como-comecar$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Como criar conta e publicar no SecretFans" }),
+    ).toBeVisible();
+
+    await page.getByRole("link", { name: "Criar conta de criador" }).click();
+    await expect(page).toHaveURL(/\/aviso-18\?next=%2Fcriar-conta%3Fperfil%3Dcriador/);
+  });
+
   test("visitante novo vê o aviso e volta para a página pedida", async ({ page }) => {
     await page.goto("/descobrir");
     await expect(page).toHaveURL(/\/aviso-18\?next=%2Fdescobrir/);

@@ -1,3 +1,5 @@
+import { GETTING_STARTED_PATH } from "@/lib/seo";
+
 /** Cookie que registra a autodeclaração de maioridade do visitante (não é verificação de idade). */
 export const AGE_COOKIE = "sf_maior18";
 export const AGE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
@@ -18,5 +20,8 @@ const EXEMPT_PREFIXES = [
 ];
 
 export function isAgeGateExempt(path: string): boolean {
-  return EXEMPT_PREFIXES.some((p) => path === p || path.startsWith(p.endsWith("/") ? p : `${p}/`));
+  return (
+    path === GETTING_STARTED_PATH ||
+    EXEMPT_PREFIXES.some((p) => path === p || path.startsWith(p.endsWith("/") ? p : `${p}/`))
+  );
 }

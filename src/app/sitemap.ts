@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
-import { SITE_ORIGIN } from "@/lib/seo";
+import { INDEXABLE_PATHS, SITE_ORIGIN } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: `${SITE_ORIGIN}/` }];
+  return INDEXABLE_PATHS.map((path) => ({ url: new URL(path, SITE_ORIGIN).href }));
 }
