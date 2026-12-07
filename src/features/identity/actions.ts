@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { getSessionUser } from "@/server/auth/session";
 import { checkAuthRateLimit } from "@/server/security/rateLimit";
@@ -28,6 +29,16 @@ export interface FormState {
 const formValues = (fd: FormData, keys: string[]) =>
   Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")]));
 
+async function authCallbackUrl(next: "/inicio" | "/estudio/verificacao" | "/redefinir-senha") {
+  const host = (await headers()).get("host");
+  // The PKCE verifier cookie belongs to the host that starts the email flow.
+  const origin =
+    host === "www.secretfans.app.br"
+      ? "https://www.secretfans.app.br"
+      : publicEnv().NEXT_PUBLIC_SITE_URL;
+  return `${origin}/auth/callback?next=${next}`;
+}
+
 export async function signUpAction(_: FormState, fd: FormData): Promise<FormState> {
   const values = formValues(fd, ["email", "handle", "displayName", "intent"]);
   const limited = await checkAuthRateLimit("signup");
@@ -52,7 +63,9 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
     email: input.email,
     password: input.password,
     options: {
-      emailRedirectTo: `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=${input.intent === "creator" ? "/estudio/verificacao" : "/inicio"}`,
+      emailRedirectTo: await authCallbackUrl(
+        input.intent === "creator" ? "/estudio/verificacao" : "/inicio",
+      ),
       data: {
         handle: input.handle,
         display_name: input.displayName,
@@ -112,7 +125,7 @@ export async function forgotPasswordAction(_: FormState, fd: FormData): Promise<
 
   const supabase = await createServerSupabase();
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=/redefinir-senha`,
+    redirectTo: await authCallbackUrl("/redefinir-senha"),
   });
   return {
     ok: true,
