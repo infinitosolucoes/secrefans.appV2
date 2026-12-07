@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
+import { AGE_COOKIE } from "@/features/age-gate/constants";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
+import { SITE_DESCRIPTION, SITE_HOST, SITE_NAME, SITE_ORIGIN, SITE_TITLE } from "@/lib/seo";
 import {
   ArrowRight,
   Compass,
@@ -18,6 +23,40 @@ import { AppVersionLink } from "@/features/releases/AppVersionLink";
 import { Logo } from "@/components/layout/Logo";
 import { buttonClasses, CreatorCard, CtaPill, HeroReel, SectionHeader } from "@/components/ui";
 import { createServerSupabase } from "@/server/auth/supabase";
+
+const socialImage = `${SITE_ORIGIN}/brand/logo-cadeado-horizontal.png`;
+const siteStructuredData = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: SITE_NAME,
+  url: `${SITE_ORIGIN}/`,
+  inLanguage: "pt-BR",
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const isOfficialDomain = (await headers()).get("host") === SITE_HOST;
+  return {
+    title: { absolute: SITE_TITLE },
+    description: SITE_DESCRIPTION,
+    alternates: { canonical: `${SITE_ORIGIN}/` },
+    robots: { index: isOfficialDomain, follow: isOfficialDomain },
+    openGraph: {
+      type: "website",
+      locale: "pt_BR",
+      url: `${SITE_ORIGIN}/`,
+      siteName: SITE_NAME,
+      title: SITE_TITLE,
+      description: SITE_DESCRIPTION,
+      images: [{ url: socialImage, width: 470, height: 130, alt: SITE_NAME }],
+    },
+    twitter: {
+      card: "summary",
+      title: SITE_TITLE,
+      description: SITE_DESCRIPTION,
+      images: [socialImage],
+    },
+  };
+}
 
 /*
  * Landing de entrada, layout do canvas "Secretfans 2.0 — Telas MVP" (Landing.dc.html),
@@ -100,18 +139,37 @@ const sectionLinks = [
   { href: "#seguranca", label: "Segurança" },
 ];
 
+const QUESTIONS = [
+  {
+    question: "Posso usar o SecretFans de graça?",
+    answer: PAID_FEATURES_ENABLED
+      ? "Criar uma conta é grátis. Os criadores podem cobrar por assinaturas e conteúdos específicos."
+      : "Sim. Você já pode criar um perfil e usar a plataforma de graça. Assinaturas, mimos e conteúdos pagos serão liberados em uma próxima etapa.",
+  },
+  {
+    question: "Como começo a publicar fotos e vídeos?",
+    answer:
+      "Crie uma conta como criador, confirme seu e-mail e envie a verificação de identidade e maioridade. Depois da aprovação, você pode publicar pelo estúdio.",
+  },
+  {
+    question: "Como acompanho um criador?",
+    answer:
+      "Crie uma conta como fã e confirme seu e-mail. Na área Descobrir, você pode encontrar criadores, seguir perfis e acompanhar as publicações no seu feed.",
+  },
+];
+
 export default async function Landing() {
-  const supabase = await createServerSupabase();
-  const { data: creators } = await supabase
-    .from("public_profiles")
-    .select("handle, display_name, is_creator, is_verified")
-    .eq("is_creator", true)
-    .order("created_at", { ascending: false })
-    .limit(8);
-  const featured = creators ?? [];
+  const [requestHeaders, cookieStore] = await Promise.all([headers(), cookies()]);
+  const ageConfirmed = cookieStore.has(AGE_COOKIE);
+  const featured = ageConfirmed ? await getFeaturedCreators() : [];
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        nonce={requestHeaders.get("x-nonce") ?? undefined}
+        dangerouslySetInnerHTML={{ __html: siteStructuredData }}
+      />
       <header className="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-noite/90 via-noite/50 to-transparent">
         <div className="mx-auto flex max-w-[1240px] items-center gap-x-3 px-4 py-4 sm:gap-x-8 md:px-6">
           <Logo />
@@ -146,22 +204,37 @@ export default async function Landing() {
       <main id="conteudo">
         {/* Hero: banner de tela cheia, foto à direita e texto por cima */}
         <section className="relative flex min-h-[560px] items-center overflow-hidden bg-surface md:h-[min(76svh,660px)]">
-          <HeroReel />
+          {ageConfirmed ? (
+            <HeroReel />
+          ) : (
+            <div
+              aria-hidden
+              className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_78%_48%,#4f1233_0%,#220b1a_37%,#0b0205_76%)]"
+            >
+              <Image
+                src="/brand/simbolo-coracao-cadeado.png"
+                alt=""
+                width={110}
+                height={122}
+                sizes="220px"
+                className="absolute top-1/2 right-[12%] hidden h-auto w-[220px] -translate-y-1/2 object-contain opacity-80 lg:block"
+              />
+            </div>
+          )}
           <div className="relative z-10 mx-auto w-full max-w-[1240px] px-4 pt-28 pb-12 md:px-6 md:pt-24 md:pb-8">
             <div className="flex max-w-[600px] flex-col gap-6">
               <span className="inline-flex h-8 items-center gap-2 self-start rounded-pill border border-accent bg-surface/60 px-3.5 type-caption font-bold tracking-[0.12em] text-accent-text shadow-glow-sm backdrop-blur">
                 <span aria-hidden className="size-2 rounded-full bg-accent shadow-glow-sm" />
                 +18 · CRIADORES VERIFICADOS
               </span>
-              <p className="type-tagline text-ink">Conteúdo • Conexão • Liberdade</p>
               <h1 className="type-hero-italic-fluid text-ink [text-shadow:0_2px_24px_rgba(0,0,0,0.55)]">
-                Mais que conteúdo.
+                Plataforma para
                 <br />
-                <span className="text-[#ff7aa8]">É conexão.</span>
+                <span className="text-[#ff7aa8]">criadores e fãs</span>
               </h1>
               <p className="max-w-[500px] text-lg leading-7 text-ink [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]">
-                A plataforma para publicar conteúdo, descobrir criadores e conversar com privacidade
-                e liberdade.
+                No SecretFans, você pode publicar fotos e vídeos, descobrir criadores e acompanhar
+                seus perfis favoritos. O cadastro é gratuito para maiores de 18 anos.
               </p>
               <div className="flex flex-wrap items-center gap-4">
                 <CtaPill href="/criar-conta" icon={UserPlus} label="Criar conta grátis" />
@@ -298,6 +371,20 @@ export default async function Landing() {
           </section>
         )}
 
+        <section className="mx-auto max-w-[1240px] px-4 py-12 md:px-6" aria-labelledby="faq">
+          <h2 id="faq" className="type-heading mb-6 text-ink">
+            Perguntas frequentes
+          </h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {QUESTIONS.map(({ question, answer }) => (
+              <div key={question} className="rounded-lg border border-border bg-surface-alt p-5">
+                <h3 className="type-feature-title text-ink">{question}</h3>
+                <p className="mt-2 type-body text-ink-muted">{answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Chamada final (cadastro direto) */}
         <section
           id="cadastro"
@@ -370,9 +457,11 @@ export default async function Landing() {
             >
               Política de Privacidade
             </Link>
-            <span className="leading-[44px]">
-              <AppVersionLink className="text-[13px] text-ink-muted hover:text-ink" />
-            </span>
+            {ageConfirmed && (
+              <span className="leading-[44px]">
+                <AppVersionLink className="text-[13px] text-ink-muted hover:text-ink" />
+              </span>
+            )}
           </nav>
           <p className="basis-full type-caption text-ink-muted">
             © {new Date().getFullYear()} Secretfans. Conteúdo destinado exclusivamente a maiores de
@@ -382,4 +471,15 @@ export default async function Landing() {
       </footer>
     </>
   );
+}
+
+async function getFeaturedCreators() {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase
+    .from("public_profiles")
+    .select("handle, display_name, is_verified")
+    .eq("is_creator", true)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  return data ?? [];
 }

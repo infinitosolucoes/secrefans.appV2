@@ -26,6 +26,9 @@ const isProtected = (path: string) =>
  * (papéis, MFA) é repetida no servidor (requireUser/requireStaffMfa) e no banco (RLS).
  */
 export async function middleware(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (path === "/robots.txt" || path === "/sitemap.xml") return NextResponse.next();
+
   // CSP com nonce novo a cada requisição: o Next lê o cabeçalho da requisição e aplica o nonce
   // nos próprios scripts; o navegador recebe a mesma política na resposta.
   const nonce = createNonce();
@@ -53,7 +56,6 @@ export async function middleware(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const path = request.nextUrl.pathname;
 
   const redirectTo = (target: string) => {
     const url = request.nextUrl.clone();
@@ -66,8 +68,8 @@ export async function middleware(request: NextRequest) {
     return res;
   };
 
-  // Visitante sem a autodeclaração de maioridade vê o aviso +18 antes de qualquer página.
-  if (!user && !request.cookies.has(AGE_COOKIE) && !isAgeGateExempt(path)) {
+  // A apresentação institucional pode ser acessada sem confirmar a idade.
+  if (!user && !request.cookies.has(AGE_COOKIE) && path !== "/" && !isAgeGateExempt(path)) {
     const next = path + request.nextUrl.search;
     return redirectTo(`${AGE_GATE_PATH}?next=${encodeURIComponent(next)}`);
   }

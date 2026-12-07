@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** Aviso +18 mostrado ao visitante antes de qualquer página pública. */
+/** Aviso +18 antes de acessar cadastro e conteúdo da plataforma. */
 export default async function AvisoMaioridade({
   searchParams,
 }: {
