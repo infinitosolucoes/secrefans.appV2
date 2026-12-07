@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
 import { ArrowRight, Flame, Lock, ShieldCheck, Infinity as InfinityIcon } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
@@ -77,7 +78,7 @@ export default async function Descobrir({
             <br />É você no controle.
           </h1>
           <p className="max-w-[460px] text-lg leading-7 text-ink">
-            Um espaço exclusivo para quem cria, assina e vive experiências reais, sem filtros.
+            Um espaço para descobrir criadores e acompanhar suas publicações.
           </p>
           <div>
             <Link
@@ -175,14 +176,16 @@ export default async function Descobrir({
         )}
       </section>
 
-      <div className="mt-12">
-        <PremiumBanner
-          title="Conteúdo premium"
-          text="Assine seus criadores favoritos e tenha acesso a fotos, vídeos e conversas exclusivas."
-          href={user ? "/explorar" : "/criar-conta"}
-          cta="Quero ver mais"
-        />
-      </div>
+      {PAID_FEATURES_ENABLED && (
+        <div className="mt-12">
+          <PremiumBanner
+            title="Conteúdo premium"
+            text="Assine seus criadores favoritos e tenha acesso a fotos, vídeos e conversas exclusivas."
+            href={user ? "/explorar" : "/criar-conta"}
+            cta="Quero ver mais"
+          />
+        </div>
+      )}
 
       {/* Publicações recentes */}
       <section className="mt-12 scroll-mt-24" id="publicacoes">

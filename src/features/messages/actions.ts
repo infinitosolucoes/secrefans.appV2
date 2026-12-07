@@ -9,6 +9,7 @@ import { dispatchPendingEmails } from "@/server/email";
 import { requireRole, requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { UUID_RE } from "@/features/content/constants";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 export interface ChatResult {
   ok: boolean;
@@ -62,6 +63,9 @@ export async function sendMessageAction(input: unknown): Promise<ChatResult> {
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Mensagem inválida." };
   const d = parsed.data;
+  if (!PAID_FEATURES_ENABLED && d.priceCents !== null) {
+    return { ok: false, message: "Nesta versão, as mensagens são gratuitas." };
+  }
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("send_message", {
     p_message_id: d.messageId,
@@ -89,10 +93,14 @@ const broadcastSchema = z.object({
 export async function sendBroadcastAction(
   input: unknown,
 ): Promise<ChatResult & { recipients?: number }> {
+  if (!PAID_FEATURES_ENABLED) return { ok: false, message: "Envio em massa indisponível." };
   await requireRole(["creator"], "/mensagens/massa");
   const parsed = broadcastSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Mensagem inválida." };
   const d = parsed.data;
+  if (!PAID_FEATURES_ENABLED && d.priceCents !== null) {
+    return { ok: false, message: "Nesta versão, as mensagens são gratuitas." };
+  }
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("send_broadcast", {
     p_broadcast_id: d.broadcastId,
@@ -139,7 +147,8 @@ export async function deleteMessageAction(fd: FormData): Promise<void> {
 
 export async function setDmPolicyAction(fd: FormData): Promise<void> {
   const user = await requireRole(["creator"], "/mensagens");
-  const policy = fd.get("policy") === "everyone" ? "everyone" : "subscribers";
+  const policy =
+    !PAID_FEATURES_ENABLED || fd.get("policy") === "everyone" ? "everyone" : "subscribers";
   const supabase = await createServerSupabase();
   await supabase.from("profiles").update({ dm_policy: policy }).eq("id", user.id);
   revalidatePath("/mensagens");

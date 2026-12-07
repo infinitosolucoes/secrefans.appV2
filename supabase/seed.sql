@@ -1,6 +1,9 @@
 -- Dados sintéticos SOMENTE para desenvolvimento local (supabase db reset).
 -- Credenciais documentadas em supabase/README.md. Nunca rodar em HML/PROD.
 
+-- Só a base local da suíte habilita os recursos comerciais para exercitar os fluxos existentes.
+update public.feature_flags set enabled = true where key in ('payments_enabled', 'wallets');
+
 -- Marca o banco como local: libera a limpeza do ledger imutável nos testes (E2E/pgTAP).
 insert into private.environment_markers (key) values ('local_test_db') on conflict do nothing;
 

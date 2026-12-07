@@ -16,6 +16,7 @@ import { Avatar } from "@/components/domain/Avatar";
 import { buttonClasses, EmptyState, LinkTabs, MediaPlaceholder } from "@/components/ui";
 import { UrlField } from "@/components/ui/UrlField";
 import { publicEnv } from "@/lib/env";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { getSessionUser } from "@/server/auth/session";
 import { CATEGORIES, creatorTypeLabel, explorarHref } from "@/features/discovery/categories";
@@ -80,7 +81,7 @@ export default async function PublicProfile({
   const supabase = await createServerSupabase();
   const isOwner = user?.id === profile.id;
   const tab =
-    aba === "sobre" || aba === "pacotes" || aba === "midias"
+    aba === "sobre" || (PAID_FEATURES_ENABLED && aba === "pacotes") || aba === "midias"
       ? (aba as "sobre" | "pacotes" | "midias")
       : "publicacoes";
   const [posts, packages, following, { data: stats }, owned, subscription, subscriptionOptions] =
@@ -88,12 +89,21 @@ export default async function PublicProfile({
       profile.is_creator && (tab === "publicacoes" || tab === "midias")
         ? getCreatorPosts(profile.id, tab === "midias" ? 60 : 30)
         : Promise.resolve([]),
-      profile.is_creator ? getCreatorPackages(profile.id) : Promise.resolve([]),
+      PAID_FEATURES_ENABLED && profile.is_creator
+        ? getCreatorPackages(profile.id)
+        : Promise.resolve([]),
       isFollowing(user?.id, profile.id),
       supabase.rpc("creator_stats", { p_creator_id: profile.id }).single(),
-      profile.is_creator ? getOwnedPackageVersions(user?.id) : Promise.resolve(new Set<string>()),
-      profile.is_creator ? getViewerSubscription(user?.id, profile.id) : Promise.resolve(null),
-      profile.is_creator && profile.subscription_price_cents != null && user?.id !== profile.id
+      PAID_FEATURES_ENABLED && profile.is_creator
+        ? getOwnedPackageVersions(user?.id)
+        : Promise.resolve(new Set<string>()),
+      PAID_FEATURES_ENABLED && profile.is_creator
+        ? getViewerSubscription(user?.id, profile.id)
+        : Promise.resolve(null),
+      PAID_FEATURES_ENABLED &&
+      profile.is_creator &&
+      profile.subscription_price_cents != null &&
+      user?.id !== profile.id
         ? getSubscriptionOptions(profile.id)
         : Promise.resolve([]),
     ]);
@@ -115,7 +125,7 @@ export default async function PublicProfile({
             href: `${base}?aba=midias`,
             label: `Mídias (${(stats?.photos ?? 0) + (stats?.videos ?? 0)})`,
           },
-          { href: `${base}?aba=pacotes`, label: "Pacotes" },
+          ...(PAID_FEATURES_ENABLED ? [{ href: `${base}?aba=pacotes`, label: "Pacotes" }] : []),
         ]
       : []),
     { href: `${base}?aba=sobre`, label: "Sobre" },
@@ -246,23 +256,24 @@ export default async function PublicProfile({
                       Mensagem
                     </Link>
                   )}
-                  {user ? (
-                    <TipButton
-                      creator={{
-                        id: profile.id,
-                        name,
-                        handle: profile.handle,
-                        avatarPath: profile.avatar_path,
-                      }}
-                      label="Enviar mimo"
-                      className={outlineBtn}
-                    />
-                  ) : (
-                    <Link href={checkoutHref("mimo", profile.id)} className={outlineBtn}>
-                      <Gift className="size-4" aria-hidden />
-                      Enviar mimo
-                    </Link>
-                  )}
+                  {PAID_FEATURES_ENABLED &&
+                    (user ? (
+                      <TipButton
+                        creator={{
+                          id: profile.id,
+                          name,
+                          handle: profile.handle,
+                          avatarPath: profile.avatar_path,
+                        }}
+                        label="Enviar mimo"
+                        className={outlineBtn}
+                      />
+                    ) : (
+                      <Link href={checkoutHref("mimo", profile.id)} className={outlineBtn}>
+                        <Gift className="size-4" aria-hidden />
+                        Enviar mimo
+                      </Link>
+                    ))}
                   <FollowButton
                     outline
                     creatorId={profile.id}
@@ -340,7 +351,9 @@ export default async function PublicProfile({
                   ) : undefined
                 }
               />
-              {profile.is_creator && <div className="mt-10">{packagesBlock}</div>}
+              {PAID_FEATURES_ENABLED && profile.is_creator && (
+                <div className="mt-10">{packagesBlock}</div>
+              )}
             </>
           ) : (
             <>
@@ -349,21 +362,26 @@ export default async function PublicProfile({
                   <ProfilePostTile key={p.id} post={p} />
                 ))}
               </ul>
-              {profile.is_creator && <div className="mt-10">{packagesBlock}</div>}
+              {PAID_FEATURES_ENABLED && profile.is_creator && (
+                <div className="mt-10">{packagesBlock}</div>
+              )}
             </>
           )}
         </div>
 
         <aside className="flex flex-col gap-5" aria-label="Assinatura e sobre">
-          {profile.is_creator && !isOwner && profile.subscription_price_cents != null && (
-            <SubscriptionOffer
-              creatorId={profile.id}
-              name={name}
-              avatarPath={profile.avatar_path}
-              options={subscriptionOptions}
-              subscription={subscription}
-            />
-          )}
+          {PAID_FEATURES_ENABLED &&
+            profile.is_creator &&
+            !isOwner &&
+            profile.subscription_price_cents != null && (
+              <SubscriptionOffer
+                creatorId={profile.id}
+                name={name}
+                avatarPath={profile.avatar_path}
+                options={subscriptionOptions}
+                subscription={subscription}
+              />
+            )}
           <section className="rounded-lg border border-border bg-surface-alt p-6">
             <h2 className="mb-3 type-feature-title text-ink">Sobre</h2>
             {profile.bio ? (

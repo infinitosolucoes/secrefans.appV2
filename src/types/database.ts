@@ -1117,6 +1117,9 @@ isOneToOne: false
 "has_role":
 { Args: { "check_role": Database["public"]['Enums']["app_role"] }; Returns: boolean
                            },
+"import_lovable_pre_registrations":
+{ Args: { "p_rows": Json }; Returns: number
+                           },
 "is_blocked_with":
 { Args: { "p_other": string }; Returns: boolean
                            },

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { Megaphone } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Alert, buttonClasses, PageHeader } from "@/components/ui";
@@ -33,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
       <PageHeader
         title="Mensagens"
         actions={
-          isCreator ? (
+          isCreator && PAID_FEATURES_ENABLED ? (
             <Link href="/mensagens/massa" className={buttonClasses("secondary", "sm")}>
               <Megaphone className="size-4" aria-hidden />
               Mensagem em massa
@@ -55,23 +56,25 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
                 ["subscribers", "Só assinantes"],
                 ["everyone", "Qualquer fã logado"],
               ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="submit"
-                name="policy"
-                value={value}
-                aria-pressed={policy === value}
-                className={cn(
-                  "inline-flex h-9 items-center rounded-pill border px-4 type-label",
-                  policy === value
-                    ? "border-accent font-semibold text-accent-text"
-                    : "border-border text-ink-muted hover:text-ink",
-                )}
-              >
-                {label}
-              </button>
-            ))}
+            )
+              .filter(([value]) => PAID_FEATURES_ENABLED || value === "everyone")
+              .map(([value, label]) => (
+                <button
+                  key={value}
+                  type="submit"
+                  name="policy"
+                  value={value}
+                  aria-pressed={policy === value}
+                  className={cn(
+                    "inline-flex h-9 items-center rounded-pill border px-4 type-label",
+                    policy === value
+                      ? "border-accent font-semibold text-accent-text"
+                      : "border-border text-ink-muted hover:text-ink",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
           </form>
         )}
       </div>
@@ -84,7 +87,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
             <p className="mx-auto mt-1 max-w-sm type-body text-ink-muted">
               {inbox.length === 0
                 ? isCreator
-                  ? "Quando um fã mandar mensagem, ela aparece aqui. Você também pode enviar uma mensagem em massa para seus assinantes."
+                  ? "Quando um fã mandar mensagem, ela aparece aqui."
                   : "Abra o perfil de um criador e toque em Mensagem para começar."
                 : "Escolha uma conversa na lista para ler e responder."}
             </p>

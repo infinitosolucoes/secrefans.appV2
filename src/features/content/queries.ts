@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { POST_MEDIA_BUCKET, type PostVisibility } from "./constants";
 
 /** Validade das URLs assinadas de mídia (segundos). */
@@ -141,6 +142,7 @@ export async function getFeed(opts: {
     .order("published_at", { ascending: false })
     .limit(opts.limit ?? FEED_PAGE_SIZE);
   if (opts.tab === "seguindo") query = query.in("creator_id", following);
+  if (!PAID_FEATURES_ENABLED) query = query.eq("visibility", "free");
   const { data } = await query;
   return {
     posts: await attachMedia(((data ?? []) as FeedRow[]).map(toPost)),
@@ -162,6 +164,7 @@ export async function getRecentPosts(
     .order("published_at", { ascending: false })
     .limit(limit);
   if (kind === "videos") query = query.gt("video_count", 0);
+  if (!PAID_FEATURES_ENABLED) query = query.eq("visibility", "free");
   const { data } = await query;
   let posts = ((data ?? []) as FeedRow[]).map(toPost);
   if (kind === "fotos") posts = posts.filter((p) => p.mediaCount > p.videoCount);
@@ -170,12 +173,14 @@ export async function getRecentPosts(
 
 export async function getCreatorPosts(creatorId: string, limit = 30): Promise<FeedPost[]> {
   const supabase = await createServerSupabase();
-  const { data } = await supabase
+  let query = supabase
     .from("feed_posts")
     .select(FEED_COLUMNS)
     .eq("creator_id", creatorId)
     .order("published_at", { ascending: false })
     .limit(limit);
+  if (!PAID_FEATURES_ENABLED) query = query.eq("visibility", "free");
+  const { data } = await query;
   return attachMedia(((data ?? []) as FeedRow[]).map(toPost));
 }
 
@@ -186,7 +191,7 @@ export async function getPost(id: string): Promise<FeedPost | null> {
     .select(FEED_COLUMNS)
     .eq("id", id)
     .maybeSingle();
-  if (!data) return null;
+  if (!data || (!PAID_FEATURES_ENABLED && data.visibility !== "free")) return null;
   const [post] = await attachMedia([toPost(data as FeedRow)]);
   return post ?? null;
 }

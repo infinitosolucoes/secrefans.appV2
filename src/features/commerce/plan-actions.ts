@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
+import { featureBlockedMessage } from "@/server/feature-flags";
 
 export interface PlanResult {
   ok: boolean;
@@ -17,6 +18,8 @@ const pct = (v: FormDataEntryValue | null) => {
 /** Criador: liga/desliga os planos de 3, 6 e 12 meses e define o desconto de cada um. */
 export async function savePlansAction(_: PlanResult | null, fd: FormData): Promise<PlanResult> {
   const user = await requireRole(["creator"], "/estudio/vendas");
+  const blocked = await featureBlockedMessage("payments_enabled");
+  if (blocked) return { ok: false, message: blocked };
   const plans = [3, 6, 12].map((months) => ({
     months,
     active: fd.get(`active_${months}`) === "on",
@@ -40,6 +43,8 @@ export async function startPromotionAction(
   fd: FormData,
 ): Promise<PlanResult> {
   const user = await requireRole(["creator"], "/estudio/vendas");
+  const blocked = await featureBlockedMessage("payments_enabled");
+  if (blocked) return { ok: false, message: blocked };
   const months = Number(fd.get("months"));
   const discount = pct(fd.get("discount"));
   const days = Number(fd.get("days"));

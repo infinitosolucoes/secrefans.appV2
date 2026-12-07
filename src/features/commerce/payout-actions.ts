@@ -1,5 +1,7 @@
 "use server";
 
+import { featureBlockedMessage } from "@/server/feature-flags";
+
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/server/auth/session";
@@ -65,6 +67,8 @@ export async function linkExistingWalletAction(
   fd: FormData,
 ): Promise<PayoutResult> {
   const user = await requireRole(["creator"], "/estudio/recebimentos");
+  const blocked = await featureBlockedMessage("wallets");
+  if (blocked) return { ok: false, message: blocked };
   const walletId = String(fd.get("walletId") ?? "")
     .trim()
     .toLowerCase();
@@ -114,6 +118,8 @@ export async function registerPayoutAccountAction(
   fd: FormData,
 ): Promise<PayoutResult> {
   const user = await requireRole(["creator"], "/estudio/recebimentos");
+  const blocked = await featureBlockedMessage("wallets");
+  if (blocked) return { ok: false, message: blocked };
   const get = (k: string) => {
     const v = fd.get(k);
     return v === null || v === "" ? undefined : String(v);

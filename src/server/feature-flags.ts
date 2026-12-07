@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createServerSupabase } from "@/server/auth/supabase";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 /** Chaves de `feature_flags` que o código consulta. */
 export const FEATURE_FLAGS = {
@@ -38,6 +39,7 @@ const loadFlags = cache(async (): Promise<Record<string, boolean>> => {
 });
 
 export async function isFeatureEnabled(key: FeatureFlagKey): Promise<boolean> {
+  if (!PAID_FEATURES_ENABLED && (key === "payments_enabled" || key === "wallets")) return false;
   return (await loadFlags())[key] === true;
 }
 

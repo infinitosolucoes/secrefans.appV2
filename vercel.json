@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "test \"$APP_STAGE\" = hml || test \"$VERCEL_PROJECT_PRODUCTION_URL\" = secretfans-hml.vercel.app",
   "regions": ["gru1"],
   "crons": [
     { "path": "/api/cron/conciliar", "schedule": "0 9 * * *" },

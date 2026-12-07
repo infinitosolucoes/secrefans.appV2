@@ -12,6 +12,7 @@ import {
   type PostVisibility,
 } from "./constants";
 import { parsePriceToCents } from "./schemas";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { savePostAction, type ActionResult } from "./actions";
 import { ATTESTATION_REQUIRED, ContentAttestation } from "./ContentAttestation";
 import { MediaPicker, type PickedFile } from "./MediaPicker";
@@ -106,20 +107,22 @@ export function Composer({ userId }: { userId: string }) {
         <FieldError id="body-erro" message={e.body} />
       </div>
 
-      <fieldset>
-        <legend className="mb-2 type-label text-ink">Fotos e vídeos</legend>
-        <p className="mb-3 type-caption text-ink-muted">
-          Até {MAX_POST_IMAGES} arquivos. Fotos JPG, PNG ou WEBP (removemos localização e outros
-          dados do arquivo). Vídeos MP4 de até 100 MB e 10 minutos, enviados como estão.
-        </p>
-        <MediaPicker
-          files={files}
-          onChange={setFiles}
-          max={MAX_POST_IMAGES}
-          error={pickError ?? e.media}
-          onError={setPickError}
-        />
-      </fieldset>
+      {PAID_FEATURES_ENABLED && (
+        <fieldset>
+          <legend className="mb-2 type-label text-ink">Fotos e vídeos</legend>
+          <p className="mb-3 type-caption text-ink-muted">
+            Até {MAX_POST_IMAGES} arquivos. Fotos JPG, PNG ou WEBP (removemos localização e outros
+            dados do arquivo). Vídeos MP4 de até 100 MB e 10 minutos, enviados como estão.
+          </p>
+          <MediaPicker
+            files={files}
+            onChange={setFiles}
+            max={MAX_POST_IMAGES}
+            error={pickError ?? e.media}
+            onError={setPickError}
+          />
+        </fieldset>
+      )}
 
       <fieldset>
         <legend className="mb-2 type-label text-ink">Quem pode ver</legend>

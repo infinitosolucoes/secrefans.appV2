@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { AGE_COOKIE, AGE_GATE_PATH, isAgeGateExempt } from "@/features/age-gate/constants";
 import { buildCsp, createNonce } from "@/lib/csp";
+import { isPaidPath, PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 const PROTECTED_PREFIXES = [
   "/inicio",
@@ -74,6 +75,10 @@ export async function middleware(request: NextRequest) {
   // A landing é para visitantes; quem já entrou vai direto para o início.
   if (user && (path === "/" || path === AGE_GATE_PATH)) {
     return redirectTo("/inicio");
+  }
+
+  if (!PAID_FEATURES_ENABLED && isPaidPath(path)) {
+    return redirectTo(user ? "/inicio" : "/descobrir");
   }
 
   if (!user && isProtected(path)) {

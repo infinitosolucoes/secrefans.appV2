@@ -26,6 +26,7 @@ import {
 import { buttonClasses } from "@/components/ui/Button";
 import { SearchPill } from "@/components/ui/brand";
 import { cn } from "@/lib/cn";
+import { isPaidPath, PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { Logo } from "./Logo";
 import { signOutAction } from "@/features/identity/actions";
 import { switchViewModeAction } from "@/features/identity/view-mode-actions";
@@ -67,7 +68,8 @@ const studioNav = (handle: string): NavItem[] => [
   { href: `/${handle}`, label: "Meu perfil público", icon: UserRound },
 ];
 
-const navFor = (user: SessionUser | null) => (user ? memberNav : visitorNav);
+const navFor = (user: SessionUser | null) =>
+  (user ? memberNav : visitorNav).filter((item) => PAID_FEATURES_ENABLED || !isPaidPath(item.href));
 const findNav = (items: NavItem[], href: string) => items.find((i) => i.href === href)!;
 
 const topLinks = [
@@ -321,7 +323,9 @@ export function Sidebar({
   unreadNotifications?: number;
 }) {
   const studio = area === "studio" && user;
-  const items: NavItem[] = studio ? studioNav(user.handle) : [...navFor(user)];
+  const items = studio
+    ? studioNav(user.handle).filter((item) => PAID_FEATURES_ENABLED || !isPaidPath(item.href))
+    : navFor(user);
   if (!studio && user && (user.roles.includes("creator") || user.creatorIntent)) {
     items.push({ href: "/estudio", label: "Creator Studio", icon: Sparkles });
   }
@@ -369,13 +373,15 @@ export function Sidebar({
               <Plus className="size-4" aria-hidden />
               Nova publicação
             </Link>
-            <Link
-              href="/estudio/pacotes/novo"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-pill border border-border bg-surface-alt type-label font-bold text-ink hover:border-accent"
-            >
-              <Package className="size-4" aria-hidden />
-              Novo pacote
-            </Link>
+            {PAID_FEATURES_ENABLED && (
+              <Link
+                href="/estudio/pacotes/novo"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-pill border border-border bg-surface-alt type-label font-bold text-ink hover:border-accent"
+              >
+                <Package className="size-4" aria-hidden />
+                Novo pacote
+              </Link>
+            )}
           </div>
         ) : (
           !isCreator && <BecomeCreatorCard user={user} />
@@ -547,8 +553,7 @@ export function AuthSplitLayout({
             <span className="text-accent-text">Seu conteúdo tem valor.</span>
           </p>
           <p className="text-[17px] leading-[26px] text-ink-muted">
-            Entre para descobrir criadores, assinar, comprar pacotes e conversar com quem você
-            admira.
+            Entre para descobrir criadores, acompanhar publicações e conversar com quem você admira.
           </p>
         </div>
         <p className="hidden origin-left -rotate-[5deg] type-script-fluid text-accent-text md:block">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
 import { Package } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
@@ -123,19 +124,21 @@ export default async function Page({
               </ul>
             </section>
           )}
-          <section className="rounded-lg border border-border bg-surface-alt p-5">
-            <h2 className="type-feature-title text-ink">Sua biblioteca</h2>
-            <p className="mt-2 type-label font-normal text-ink-muted">
-              Tudo que você comprou fica salvo, na versão adquirida.
-            </p>
-            <Link
-              href="/biblioteca"
-              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-pill border border-border type-label font-bold text-ink hover:border-accent"
-            >
-              <Package className="size-4" aria-hidden />
-              Abrir biblioteca
-            </Link>
-          </section>
+          {PAID_FEATURES_ENABLED && (
+            <section className="rounded-lg border border-border bg-surface-alt p-5">
+              <h2 className="type-feature-title text-ink">Sua biblioteca</h2>
+              <p className="mt-2 type-label font-normal text-ink-muted">
+                Tudo que você comprou fica salvo, na versão adquirida.
+              </p>
+              <Link
+                href="/biblioteca"
+                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-pill border border-border type-label font-bold text-ink hover:border-accent"
+              >
+                <Package className="size-4" aria-hidden />
+                Abrir biblioteca
+              </Link>
+            </section>
+          )}
         </aside>
       </div>
     </AppShell>

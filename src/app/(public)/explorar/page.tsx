@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { Package, SlidersHorizontal } from "lucide-react";
@@ -140,15 +141,17 @@ export default async function Page({
           emptyDescription="Criadores aparecem aqui depois da verificação de identidade."
         />
       )}
-      <div className="mt-8">
-        <PremiumBanner
-          icon={Package}
-          title="Pacotes de fotos e vídeos"
-          text="Compre pacotes avulsos com preço definido por cada criador, sem precisar assinar."
-          href="/pacotes"
-          cta="Ver pacotes"
-        />
-      </div>
+      {PAID_FEATURES_ENABLED && (
+        <div className="mt-8">
+          <PremiumBanner
+            icon={Package}
+            title="Pacotes de fotos e vídeos"
+            text="Compre pacotes avulsos com preço definido por cada criador, sem precisar assinar."
+            href="/pacotes"
+            cta="Ver pacotes"
+          />
+        </div>
+      )}
     </AppShell>
   );
 }

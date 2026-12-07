@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import {
   ChartNoAxesColumn,
   Clock,
@@ -55,6 +57,7 @@ const PKG_STATUS = {
 export default async function Page() {
   const user = await requireUser("/estudio");
   const isCreator = user.roles.includes("creator");
+  if (isCreator && !PAID_FEATURES_ENABLED) redirect("/estudio/publicacoes");
 
   if (!isCreator)
     return (
@@ -64,7 +67,7 @@ export default async function Page() {
           <Lock className="mb-2 size-6 text-accent-text" aria-hidden />
           <CardTitle>Verifique sua identidade para começar</CardTitle>
           <p className="mt-2 type-body text-ink-muted">
-            Publicação, pacotes e recebimentos ficam bloqueados até a aprovação da sua verificação.
+            A publicação fica disponível após a aprovação da sua verificação.
           </p>
           <Link href="/estudio/verificacao" className={`${buttonClasses("primary", "md")} mt-4`}>
             Iniciar verificação

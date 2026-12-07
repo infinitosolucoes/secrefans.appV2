@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import {
@@ -96,8 +97,16 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
         <div className="grid grid-cols-2 gap-2">
           {(
             [
-              ["fan", "Sou fã", "Assinar e comprar"],
-              ["creator", "Sou criador", "Publicar e vender"],
+              [
+                "fan",
+                "Sou fã",
+                PAID_FEATURES_ENABLED ? "Assinar e comprar" : "Acompanhar criadores",
+              ],
+              [
+                "creator",
+                "Sou criador",
+                PAID_FEATURES_ENABLED ? "Publicar e vender" : "Publicar conteúdo",
+              ],
             ] as const
           ).map(([value, label, hint]) => (
             <RadioCard

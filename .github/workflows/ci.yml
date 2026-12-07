@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature-prd]
   pull_request:
 
 concurrency:
@@ -55,6 +55,7 @@ jobs:
           echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000" >> "$GITHUB_ENV"
           # O build de CI roda como produção; o E2E de compra usa o provedor simulado.
           echo "ALLOW_SIMULATED_PAYMENTS=true" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_PAID_FEATURES_ENABLED=true" >> "$GITHUB_ENV"
           echo "SIMULATED_WEBHOOK_SECRET=ci-simulated-webhook-secret-$GITHUB_RUN_ID" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npx playwright install --with-deps chromium

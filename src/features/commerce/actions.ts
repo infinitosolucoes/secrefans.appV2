@@ -347,6 +347,8 @@ export async function setSubscriptionPriceAction(
   fd: FormData,
 ): Promise<CheckoutResult> {
   const user = await requireRole(["creator"], "/estudio/vendas");
+  const blocked = await featureBlockedMessage("payments_enabled");
+  if (blocked) return { ok: false, message: blocked };
   const disable = fd.get("disable") === "1";
   let cents: number | null = null;
   if (!disable) {

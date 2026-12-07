@@ -1,5 +1,7 @@
 "use client";
 
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
+
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ImagePlus, Lock, Send, X } from "lucide-react";
@@ -158,16 +160,18 @@ export function MessageComposer({
             <ImagePlus className="size-4" aria-hidden />
             Foto ou vídeo
           </Button>
-          <Button
-            type="button"
-            variant={paid ? "secondary" : "ghost"}
-            size="sm"
-            aria-pressed={paid}
-            onClick={() => setPaid(!paid)}
-          >
-            <Lock className="size-4" aria-hidden />
-            {paid ? "Mensagem paga" : "Cobrar para ver"}
-          </Button>
+          {PAID_FEATURES_ENABLED && (
+            <Button
+              type="button"
+              variant={paid ? "secondary" : "ghost"}
+              size="sm"
+              aria-pressed={paid}
+              onClick={() => setPaid(!paid)}
+            >
+              <Lock className="size-4" aria-hidden />
+              {paid ? "Mensagem paga" : "Cobrar para ver"}
+            </Button>
+          )}
         </>
       )}
     </>

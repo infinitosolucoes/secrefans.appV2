@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import {
   ArrowRight,
   Compass,
@@ -40,8 +41,10 @@ const AUDIENCES: Array<{ id: string; turn: string; lead: string; pillars: Pillar
     pillars: [
       {
         icon: Crown,
-        title: "Monetize",
-        text: "Assinaturas mensais e conteúdos pagos, do seu jeito.",
+        title: PAID_FEATURES_ENABLED ? "Monetize" : "Compartilhe",
+        text: PAID_FEATURES_ENABLED
+          ? "Assinaturas mensais e conteúdos pagos, do seu jeito."
+          : "Publique fotos e vídeos para quem acompanha você.",
       },
       {
         icon: Users,
@@ -64,9 +67,13 @@ const AUDIENCES: Array<{ id: string; turn: string; lead: string; pillars: Pillar
       {
         icon: MessageCircle,
         title: "Conecte-se",
-        text: "Conversas exclusivas, direto com quem você assina.",
+        text: "Converse direto com os criadores que você acompanha.",
       },
-      { icon: Heart, title: "Seja você", text: "Assine com discrição. Ninguém precisa saber." },
+      {
+        icon: Heart,
+        title: "Seja você",
+        text: "Personalize seu perfil e controle sua visibilidade.",
+      },
     ],
   },
 ];
@@ -81,8 +88,8 @@ const STEPS = [
     text: "Criadores confirmam identidade e maioridade. Fãs já podem descobrir perfis.",
   },
   {
-    title: "Crie, assine, conecte",
-    text: "Monte seu perfil com conteúdos gratuitos e pagos, ou assine quem você admira.",
+    title: "Crie e conecte-se",
+    text: "Monte seu perfil, publique conteúdos e acompanhe quem você admira.",
   },
 ];
 
@@ -153,8 +160,8 @@ export default async function Landing() {
                 <span className="text-[#ff7aa8]">É conexão.</span>
               </h1>
               <p className="max-w-[500px] text-lg leading-7 text-ink [text-shadow:0_1px_12px_rgba(0,0,0,0.6)]">
-                A plataforma onde quem cria monetiza conteúdo exclusivo e quem assina vive conexões
-                reais, com privacidade e liberdade.
+                A plataforma para publicar conteúdo, descobrir criadores e conversar com privacidade
+                e liberdade.
               </p>
               <div className="flex flex-wrap items-center gap-4">
                 <CtaPill href="/criar-conta" icon={UserPlus} label="Criar conta grátis" />
@@ -317,14 +324,14 @@ export default async function Landing() {
                   className="flex min-h-16 flex-col justify-center rounded-md border-[1.5px] border-accent bg-surface px-4 py-2.5 shadow-glow-sm hover:brightness-110"
                 >
                   <span className="type-label font-bold text-ink">Criador</span>
-                  <span className="type-caption text-ink-muted">Publicar e vender</span>
+                  <span className="type-caption text-ink-muted">Publicar conteúdo</span>
                 </Link>
                 <Link
                   href="/criar-conta?perfil=fa"
                   className="flex min-h-16 flex-col justify-center rounded-md border border-border bg-surface px-4 py-2.5 hover:border-accent"
                 >
                   <span className="type-label font-bold text-ink">Fã</span>
-                  <span className="type-caption text-ink-muted">Assinar e comprar</span>
+                  <span className="type-caption text-ink-muted">Acompanhar criadores</span>
                 </Link>
               </div>
               <Link

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { BadgeCheck, Crown, Gift, Lock, LockOpen, MessageCircle } from "lucide-react";
 import { Avatar } from "@/components/domain/Avatar";
-import { Badge, buttonClasses } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { checkoutHref } from "@/features/commerce/constants";
 import { TipButton } from "@/features/commerce/TipModal";
 import { cn } from "@/lib/cn";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { formatRelative } from "@/lib/format";
 import { formatBRL, formatDuration, formatMediaCount, VISIBILITY_LABEL } from "./constants";
 import { LikeButton, ReportButton } from "./interactions";
@@ -104,7 +105,7 @@ export function PostCard({
   /** Quem está vendo: o próprio criador não vê o botão de mimo nos seus posts. */
   viewerId?: string | null;
 }) {
-  const canGift = viewerId !== post.creatorId;
+  const canGift = PAID_FEATURES_ENABLED && viewerId !== post.creatorId;
   const name = post.displayName || post.handle;
   const badgeTone = post.visibility === "free" ? "neutral" : "accent";
   return (
