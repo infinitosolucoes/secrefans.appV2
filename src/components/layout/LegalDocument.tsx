@@ -1,14 +1,20 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export function LegalDocument({ title, children }: { title: string; children: ReactNode }) {
+export function LegalDocument({
+  title,
+  version,
+  children,
+}: {
+  title: string;
+  version: string;
+  children: ReactNode;
+}) {
   return (
     <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-8 sm:py-12">
       <article className="rounded-lg border border-border bg-surface-alt p-5 sm:p-10">
         <h1 className="type-heading text-ink">{title}</h1>
-        <p className="mt-2 type-label text-ink-muted">
-          Minuta para revisão · 7 de dezembro de 2026
-        </p>
+        <p className="mt-2 type-label text-ink-muted">Minuta para revisão · versão {version}</p>
         <div className="mt-8 space-y-7 type-body text-ink">{children}</div>
         <nav
           aria-label="Documentos legais"

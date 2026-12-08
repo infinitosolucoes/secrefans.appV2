@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { LEGAL_DOCUMENT_VERSIONS } from "../../src/lib/legal-documents";
 import { USERS, confirmationLink, login, serviceClient } from "./helpers";
 
 test("cadastro → confirmação de e-mail → sessão ativa com papel fan", async ({ page }) => {
@@ -36,6 +37,18 @@ test("cadastro → confirmação de e-mail → sessão ativa com papel fan", asy
     .single();
   const { data: roles } = await db.from("user_roles").select("role").eq("user_id", profile!.id);
   expect(roles?.map((r) => r.role)).toEqual(["fan"]);
+
+  const { data: consents, error: consentError } = await db
+    .from("consent_records")
+    .select("consent_type, version, granted")
+    .eq("user_id", profile!.id)
+    .order("consent_type");
+  expect(consentError).toBeNull();
+  expect(consents).toEqual([
+    { consent_type: "age_18", version: "2026-11", granted: true },
+    { consent_type: "privacy", version: LEGAL_DOCUMENT_VERSIONS.privacy, granted: true },
+    { consent_type: "terms", version: LEGAL_DOCUMENT_VERSIONS.terms, granted: true },
+  ]);
 });
 
 test("cadastro valida maioridade e termos", async ({ page }) => {

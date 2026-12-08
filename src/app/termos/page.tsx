@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDocument, LegalSection } from "@/components/layout/LegalDocument";
+import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal-documents";
 
 export const metadata: Metadata = {
   title: "Termos de Uso",
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <LegalDocument title="Termos de Uso">
+    <LegalDocument title="Termos de Uso" version={LEGAL_DOCUMENT_VERSIONS.terms}>
       <LegalSection title="A plataforma">
         <p>
           O SecretFans é uma plataforma para pessoas com 18 anos completos ou mais. Criadores podem

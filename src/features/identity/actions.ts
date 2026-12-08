@@ -53,8 +53,8 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
   if (!available) return { errors: { handle: "Este nome de usuário já está em uso." }, values };
 
   const consents = [
-    { type: "terms", version: CONSENT_VERSION },
-    { type: "privacy", version: CONSENT_VERSION },
+    { type: "terms", version: input.termsVersion },
+    { type: "privacy", version: input.privacyVersion },
     { type: "age_18", version: CONSENT_VERSION },
     ...(input.marketing ? [{ type: "marketing", version: CONSENT_VERSION }] : []),
   ];
