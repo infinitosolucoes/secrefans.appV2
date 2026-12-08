@@ -5,6 +5,10 @@ import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 /** Chaves de `feature_flags` que o código consulta. */
 export const FEATURE_FLAGS = {
+  audience_age_verification: {
+    label: "Verificação de idade do público",
+    off: "A verificação de idade está temporariamente indisponível.",
+  },
   payments_enabled: {
     label: "Pagamentos",
     off: "Os pagamentos estão temporariamente indisponíveis. Tente novamente mais tarde.",

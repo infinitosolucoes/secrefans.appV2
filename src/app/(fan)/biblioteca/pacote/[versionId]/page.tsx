@@ -1,11 +1,12 @@
+import { authorizedMediaUrls } from "@/server/age-verification/media";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/server/auth/session";
-import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
-import { POST_MEDIA_BUCKET, UUID_RE, formatMediaCount } from "@/features/content/constants";
+import { createServerSupabase } from "@/server/auth/supabase";
+import { UUID_RE, formatMediaCount } from "@/features/content/constants";
 import { MediaGallery } from "@/features/content/PostCard";
 
 export const metadata: Metadata = { title: "Pacote", robots: { index: false } };
@@ -31,10 +32,7 @@ export default async function Page({ params }: { params: Promise<{ versionId: st
   const paths = items.flatMap((i) =>
     i.poster_path ? [i.storage_path, i.poster_path] : [i.storage_path],
   );
-  const { data: signed } = await createServiceSupabase()
-    .storage.from(POST_MEDIA_BUCKET)
-    .createSignedUrls(paths, 900);
-  const url = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  const url = await authorizedMediaUrls(supabase, paths, 900);
   const media = items
     .map((i) => ({
       kind: (i.kind === "video" ? "video" : "image") as "image" | "video",

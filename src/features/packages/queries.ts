@@ -1,6 +1,6 @@
+import { authorizedMediaUrls } from "@/server/age-verification/media";
 import "server-only";
-import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
-import { POST_MEDIA_BUCKET } from "@/features/content/constants";
+import { createServerSupabase } from "@/server/auth/supabase";
 
 export interface EditorItem {
   kind: "image" | "video";
@@ -63,12 +63,7 @@ export async function getPackageForEdit(
     .order("position");
 
   const previewPaths = (items ?? []).map((i) => i.poster_path ?? i.storage_path);
-  const { data: signed } = previewPaths.length
-    ? await createServiceSupabase()
-        .storage.from(POST_MEDIA_BUCKET)
-        .createSignedUrls(previewPaths, 900)
-    : { data: [] as Array<{ path: string | null; signedUrl: string }> };
-  const urlBy = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  const urlBy = await authorizedMediaUrls(supabase, previewPaths, 900);
 
   return {
     id: pkg.id,

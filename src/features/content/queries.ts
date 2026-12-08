@@ -1,7 +1,8 @@
 import "server-only";
-import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
+import { createServerSupabase } from "@/server/auth/supabase";
+import { authorizedMediaUrls } from "@/server/age-verification/media";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
-import { POST_MEDIA_BUCKET, type PostVisibility } from "./constants";
+import type { PostVisibility } from "./constants";
 
 /** Validade das URLs assinadas de mídia (segundos). */
 const SIGNED_URL_TTL = 600;
@@ -99,10 +100,7 @@ async function attachMedia(posts: FeedPost[]): Promise<FeedPost[]> {
   );
   if (paths.length === 0) return posts;
 
-  const { data: signed } = await createServiceSupabase()
-    .storage.from(POST_MEDIA_BUCKET)
-    .createSignedUrls(paths, SIGNED_URL_TTL);
-  const urlByPath = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  const urlByPath = await authorizedMediaUrls(supabase, paths, SIGNED_URL_TTL);
 
   const mediaByPost = new Map(
     rows.map((r) => [

@@ -1,6 +1,10 @@
 import Image from "next/image";
 
-const PHOTOS = ["/brand/hero/reel-1.webp", "/brand/hero/reel-2.webp", "/brand/hero/reel-3.webp"];
+const PHOTOS = [
+  "/api/imagem/hero/reel-1.webp",
+  "/api/imagem/hero/reel-2.webp",
+  "/api/imagem/hero/reel-3.webp",
+];
 const SLOT = 6; // segundos por foto (ciclo de 18s, ver globals.css)
 
 /** Bordas da foto se dissolvem no fundo: nas laterais e embaixo (o topo fica sob o menu). */
@@ -41,6 +45,7 @@ export function HeroReel() {
               src={src}
               alt=""
               fill
+              unoptimized
               priority={i === 0}
               sizes="(min-width: 768px) 45vw, 100vw"
               className="reel-photo object-cover object-[50%_0%] md:object-contain md:object-[50%_100%]"

@@ -51,6 +51,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"audience_age_checks": {
+                  Row: {
+                    "expires_at": string,"id": string,"provider_session": string | null,"return_path": string,"user_id": string | null,"verified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expires_at": string,"id"?: string,"provider_session"?: string | null,"return_path": string,"user_id"?: string | null,"verified_at"?: string | null
+                  }
+                  Update: {
+                    "expires_at"?: string,"id"?: string,"provider_session"?: string | null,"return_path"?: string,"user_id"?: string | null,"verified_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"commission_rules": {
                   Row: {
                     "applies_to_tips": boolean,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"effective_from": string,"id": string,"proposed_by": string | null,"rate_bps": number,"reason": string,"status": Database["public"]['Enums']["commission_rule_status"],"version": number
@@ -989,6 +1003,9 @@ isOneToOne: false
                            },
 "attach_withdrawal_transfer":
 { Args: { "p_id": string,"p_provider": string,"p_transfer_id": string }; Returns: undefined
+                           },
+"audience_age_status":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "can_follow":
 { Args: { "p_creator_id": string }; Returns: boolean

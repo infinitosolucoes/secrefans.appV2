@@ -13,7 +13,7 @@ end; $$;
 -- Visitante (anon) lê o estado; as três flags nascem ligadas.
 set local role anon;
 select is((select public.get_feature_flags() ->> 'payments_enabled'), 'true', 'anon lê payments_enabled');
-select is((select count(*)::int from jsonb_object_keys(public.get_feature_flags())), 3, 'as três flags aparecem');
+select is((select count(*)::int from jsonb_object_keys(public.get_feature_flags())), 4, 'as quatro flags aparecem');
 select throws_ok($$ select public.set_feature_flag('payments_enabled', false, 'tentativa anônima') $$,
   '42501', null, 'anon não altera flags');
 reset role;
