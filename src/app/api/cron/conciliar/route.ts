@@ -31,13 +31,18 @@ export async function GET(request: Request) {
   const auth = request.headers.get("authorization") ?? "";
   if (!secret || !timingSafeEqual(sha(auth), sha(`Bearer ${secret}`)))
     return NextResponse.json({ ok: false }, { status: 401 });
+  const db = createServiceSupabase();
+  const { error: cleanupError } = await db
+    .from("audience_age_checks")
+    .delete()
+    .lt("expires_at", new Date().toISOString());
+  if (cleanupError) reportError("cron.conciliar.maioridade", cleanupError);
   if (activeProviderName() !== "asaas") return NextResponse.json({ ok: true, skipped: true });
 
   const cancellationRun = reconcileSubscriptionCancellations().catch((e) => {
     reportError("cron.conciliar.cancelamentos", e);
     return null;
   });
-  const db = createServiceSupabase();
   const asaas = getAsaasProvider();
   const now = Date.now();
   const [{ data: pending }, { data: overdue }, { data: paid }] = await Promise.all([

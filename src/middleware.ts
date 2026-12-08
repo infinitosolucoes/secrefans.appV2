@@ -1,6 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { AGE_COOKIE, AGE_GATE_PATH, isAgeGateExempt } from "@/features/age-gate/constants";
+import {
+  AGE_COOKIE,
+  AGE_GATE_PATH,
+  ageGateUrl,
+  isAgeGateExempt,
+  isAgeVerificationPublicPath,
+} from "@/features/age-gate/constants";
+import type { Database } from "@/types/database";
 import { buildCsp, createNonce } from "@/lib/csp";
 import { isPaidPath, PAID_FEATURES_ENABLED } from "@/lib/launch";
 
@@ -38,7 +45,7 @@ export async function middleware(request: NextRequest) {
   });
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(
+  const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -68,15 +75,26 @@ export async function middleware(request: NextRequest) {
     return res;
   };
 
-  // A apresentação institucional pode ser acessada sem confirmar a idade.
-  if (!user && !request.cookies.has(AGE_COOKIE) && path !== "/" && !isAgeGateExempt(path)) {
-    const next = path + request.nextUrl.search;
-    return redirectTo(`${AGE_GATE_PATH}?next=${encodeURIComponent(next)}`);
+  if (path !== "/" && !isAgeGateExempt(path) && !path.startsWith("/api/imagem/")) {
+    const { data: ageState } = await supabase.rpc("audience_age_status");
+    if (ageState === "off") {
+      if (!user && !request.cookies.has(AGE_COOKIE)) {
+        return redirectTo(ageGateUrl(path + request.nextUrl.search));
+      }
+    } else if (
+      ageState !== "verified" &&
+      !isAgeVerificationPublicPath(path) &&
+      !(path === "/criar-conta" && !user)
+    ) {
+      return redirectTo(ageGateUrl(path + request.nextUrl.search));
+    }
   }
 
   // A landing é para visitantes; quem já entrou vai direto para o início.
-  if (user && (path === "/" || path === AGE_GATE_PATH)) {
-    return redirectTo("/inicio");
+  if (user && path === "/") return redirectTo("/inicio");
+  if (user && path === AGE_GATE_PATH) {
+    const { data: ageState } = await supabase.rpc("audience_age_status");
+    if (ageState === "off") return redirectTo("/inicio");
   }
 
   if (!PAID_FEATURES_ENABLED && isPaidPath(path)) {

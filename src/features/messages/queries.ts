@@ -1,6 +1,6 @@
 import "server-only";
-import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
-import { POST_MEDIA_BUCKET } from "@/features/content/constants";
+import { createServerSupabase } from "@/server/auth/supabase";
+import { authorizedMediaUrls } from "@/server/age-verification/media";
 
 /** URLs assinadas curtas (mesmo prazo dos posts). */
 const SIGNED_URL_TTL = 600;
@@ -164,13 +164,7 @@ export async function getConversation(
   const paths = mediaRows.flatMap((r) =>
     r.items.flatMap((i) => (i.poster_path ? [i.storage_path, i.poster_path] : [i.storage_path])),
   );
-  const urlByPath = new Map<string, string>();
-  if (paths.length) {
-    const { data: signed } = await createServiceSupabase()
-      .storage.from(POST_MEDIA_BUCKET)
-      .createSignedUrls(paths, SIGNED_URL_TTL);
-    for (const s of signed ?? []) if (s.path && s.signedUrl) urlByPath.set(s.path, s.signedUrl);
-  }
+  const urlByPath = await authorizedMediaUrls(supabase, paths, SIGNED_URL_TTL);
   const mediaById = new Map(
     mediaRows.map((r) => [
       r.id,

@@ -11,11 +11,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/api/imagem/**": ["./src/server/age-verification/hero/*.webp"],
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
-        source: "/brand/hero/:image*",
+        source: "/api/imagem/hero/:image*",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
     ];

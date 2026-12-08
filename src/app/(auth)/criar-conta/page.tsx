@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { ageGateUrl } from "@/features/age-gate/constants";
+import { approvedSignupProof } from "@/server/age-verification/proof";
+import { createServerSupabase } from "@/server/auth/supabase";
 import { AuthSplitLayout } from "@/components/layout/AppShell";
 import { Alert } from "@/components/ui";
 import { SignUpForm } from "@/features/identity/forms";
@@ -12,6 +16,10 @@ export default async function Page({
   searchParams: Promise<{ perfil?: string }>;
 }) {
   const { perfil } = await searchParams;
+  const { data: ageState } = await (await createServerSupabase()).rpc("audience_age_status");
+  if (ageState !== "off" && !(ageState === "required" && (await approvedSignupProof()))) {
+    redirect(ageGateUrl(perfil === "criador" ? "/criar-conta?perfil=criador" : "/criar-conta"));
+  }
   return (
     <AuthSplitLayout mode="criar-conta" title="Crie sua conta">
       {!PAID_FEATURES_ENABLED && (

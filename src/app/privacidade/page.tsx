@@ -49,8 +49,17 @@ export default function Page() {
             <strong>Idade e identidade.</strong> Registramos a declaração de maioridade. Na
             verificação de criadores, a equipe analisa o documento de identificação e a selfie
             enviados no Studio. Esses arquivos ficam em armazenamento privado, com acesso restrito à
-            equipe autorizada. [Descrever o mecanismo de aferição etária do público e a retenção dos
-            dados gerados depois de validar sua implantação.]
+            equipe autorizada. Quando a verificação do público está ativa, o documento é apresentado
+            à Yoti. O SecretFans recebe a confirmação do limite de idade e guarda a data e a
+            validade da verificação por até 180 dias. Uma confirmação para criação de conta expira
+            após 20 minutos se não for usada. Informações sobre o tratamento na verificação estão na{" "}
+            <a
+              className="text-accent-text underline"
+              href="https://www.yoti.com/privacy/age-verification/pt-br/"
+            >
+              política de privacidade da Yoti
+            </a>
+            .
           </li>
           <li>
             <strong>Perfis, publicações e interações.</strong> Processamos fotos, vídeos, textos,

@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/server/auth/supabase";
 import { getSessionUser } from "@/server/auth/session";
 import { checkAuthRateLimit } from "@/server/security/rateLimit";
 import { publicEnv } from "@/lib/env";
+import { approvedSignupProof } from "@/server/age-verification/proof";
 import {
   CONSENT_VERSION,
   flattenErrors,
@@ -49,6 +50,14 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
   const input = parsed.data;
 
   const supabase = await createServerSupabase();
+  const { data: ageState } = await supabase.rpc("audience_age_status");
+  const ageProof = ageState === "required" ? await approvedSignupProof() : null;
+  if (ageState !== "off" && !ageProof) {
+    return {
+      message: "Verifique sua idade antes de criar a conta. Atualize a página para continuar.",
+      values,
+    };
+  }
   const { data: available } = await supabase.rpc("handle_available", { p_handle: input.handle });
   if (!available) return { errors: { handle: "Este nome de usuário já está em uso." }, values };
 
@@ -71,6 +80,7 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
         display_name: input.displayName,
         creator_intent: input.intent === "creator",
         consents,
+        ...(ageProof ? { audience_age_proof: ageProof } : {}),
       },
     },
   });

@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { yotiConfiguration } from "@/server/age-verification/yoti";
 import { requireStaffMfa } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { isFeatureFlagKey } from "@/server/feature-flags";
@@ -16,6 +18,16 @@ export async function setFeatureFlagAction(
   if (!isFeatureFlagKey(key)) return { ok: false, message: "Flag desconhecida." };
   const enable = fd.get("enable");
   if (enable !== "true" && enable !== "false") return { ok: false, message: "Pedido inválido." };
+  if (
+    key === "audience_age_verification" &&
+    enable === "true" &&
+    !yotiConfiguration((await headers()).get("host"))
+  ) {
+    return {
+      ok: false,
+      message: "Configure as credenciais da Yoti e a origem HTTPS deste ambiente.",
+    };
+  }
   const reason = String(fd.get("reason") ?? "").trim();
   if (reason.length < 5) return { ok: false, message: "Informe o motivo (mín. 5 caracteres)." };
   const supabase = await createServerSupabase();

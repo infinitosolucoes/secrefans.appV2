@@ -86,6 +86,7 @@ export async function upstashHit(
 
 const POLICIES = {
   signup: { limit: 10, windowMs: 60_000 },
+  age_verification: { limit: 6, windowMs: 15 * 60_000 },
   signin: { limit: 10, windowMs: 60_000 },
   forgot: { limit: 10, windowMs: 60_000 },
   checkout: { limit: 20, windowMs: 60_000 },
