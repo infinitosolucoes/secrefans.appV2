@@ -10,6 +10,7 @@ import {
 } from "@/features/age-gate/constants";
 import type { Database } from "@/types/database";
 import { buildCsp, createNonce } from "@/lib/csp";
+import { googleAnalyticsId } from "@/lib/google-analytics";
 import { isPaidPath, PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 const PROTECTED_PREFIXES = [
@@ -43,6 +44,7 @@ export async function middleware(request: NextRequest) {
   const csp = buildCsp(nonce, {
     dev: process.env.NODE_ENV !== "production",
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    googleAnalytics: Boolean(googleAnalyticsId()),
   });
   let response = NextResponse.next({ request });
 

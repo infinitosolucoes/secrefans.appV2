@@ -1,20 +1,26 @@
 /**
  * Content-Security-Policy com nonce por requisição (gerada no middleware).
- * Scripts: só os da própria aplicação que carregam o nonce ('strict-dynamic' propaga a confiança
- * para os chunks que o Next carrega). Sem 'unsafe-inline' para scripts.
+ * Scripts autorizados pelo nonce podem carregar dependências via 'strict-dynamic'.
+ * Sem 'unsafe-inline' para scripts.
  * Estilos: 'unsafe-inline' continua (atributos style do React); não executa código.
  */
-export function buildCsp(nonce: string, opts: { dev: boolean; supabaseUrl: string }) {
+export function buildCsp(
+  nonce: string,
+  opts: { dev: boolean; supabaseUrl: string; googleAnalytics?: boolean },
+) {
   const supabase = opts.supabaseUrl.replace(/\/$/, "");
   const supabaseWs = supabase.replace(/^http/, "ws");
+  const analytics = opts.googleAnalytics
+    ? " https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com"
+    : "";
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${opts.dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${supabase}`,
+    `img-src 'self' data: blob: ${supabase}${analytics}`,
     `media-src 'self' blob: ${supabase}`,
     "font-src 'self' data:",
-    `connect-src 'self' ${supabase} ${supabaseWs}`,
+    `connect-src 'self' ${supabase} ${supabaseWs}${analytics}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

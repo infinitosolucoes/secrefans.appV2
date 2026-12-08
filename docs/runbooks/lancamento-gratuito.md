@@ -10,6 +10,14 @@ Configure o domínio do deploy em `NEXT_PUBLIC_SITE_URL` e nas URLs de redirecio
 Supabase Auth. Confirme que o SMTP de produção entrega os e-mails de confirmação e recuperação
 para destinatários externos antes de abrir o cadastro.
 
+## Google Analytics
+
+No Google Analytics, abra **Administrador → Fluxos de dados → Web** e desative **Medição
+otimizada** no fluxo `G-0LBB1GTD7E`. O site envia as visualizações das páginas institucionais
+manualmente. Em seguida, defina `NEXT_PUBLIC_GOOGLE_ANALYTICS_ID=G-0LBB1GTD7E` no ambiente
+Production da Vercel. Após o deploy, aceite os cookies de análise no site e confirme a visita no
+relatório **Tempo real**.
+
 ## Pré-cadastros
 
 A origem é o projeto [SecretFans: Reveal Soon](https://lovable.dev/projects/a968f4fe-0e5c-42c7-866e-70fb31297adf)

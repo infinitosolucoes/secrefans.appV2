@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { Montserrat, Yellowtail } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { GoogleAnalytics } from "@/components/GoogleAnalytics";
+import { googleAnalyticsId } from "@/lib/google-analytics";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -28,7 +30,8 @@ export const viewport: Viewport = { themeColor: "#0b0205", width: "device-width"
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Lê os cabeçalhos para que toda página seja renderizada por requisição: só assim o Next
   // consegue colocar o nonce da CSP nos scripts (páginas estáticas não teriam o nonce).
-  await headers();
+  const nonce = (await headers()).get("x-nonce");
+  const measurementId = googleAnalyticsId();
   return (
     <html lang="pt-BR" className={`${montserrat.variable} ${yellowtail.variable}`}>
       <body className="min-h-dvh">
@@ -41,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {children}
         <Analytics />
         <SpeedInsights />
+        {measurementId && nonce && <GoogleAnalytics measurementId={measurementId} nonce={nonce} />}
       </body>
     </html>
   );
