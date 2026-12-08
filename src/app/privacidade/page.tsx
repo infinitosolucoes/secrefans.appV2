@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalDocument, LegalSection } from "@/components/layout/LegalDocument";
+import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal-documents";
 
 export const metadata: Metadata = {
   title: "Política de Privacidade",
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <LegalDocument title="Política de Privacidade">
+    <LegalDocument title="Política de Privacidade" version={LEGAL_DOCUMENT_VERSIONS.privacy}>
       <LegalSection title="Quem trata seus dados">
         <p>
           Esta política explica como o SecretFans trata dados de visitantes, fãs, criadores e

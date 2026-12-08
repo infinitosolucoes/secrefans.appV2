@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
+import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal-documents";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import {
@@ -162,7 +163,12 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
         <Checkbox name="age18" error={state.errors?.age18}>
           Declaro que tenho <strong className="text-ink">18 anos ou mais</strong>.
         </Checkbox>
-        <Checkbox name="terms" error={state.errors?.terms}>
+        <input type="hidden" name="termsVersion" value={LEGAL_DOCUMENT_VERSIONS.terms} />
+        <input type="hidden" name="privacyVersion" value={LEGAL_DOCUMENT_VERSIONS.privacy} />
+        <Checkbox
+          name="terms"
+          error={state.errors?.termsVersion ?? state.errors?.privacyVersion ?? state.errors?.terms}
+        >
           Li e aceito os{" "}
           <Link href="/termos" className="text-accent-text underline">
             termos de uso

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal-documents";
 
 export const CONSENT_VERSION = "2026-11";
 
@@ -51,6 +52,9 @@ export const passwordSchema = z
 
 const checkbox = z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean());
 
+const staleLegalVersion =
+  "Atualize a página, leia os documentos exibidos e confirme o aceite novamente.";
+
 export const signUpSchema = z.object({
   email: z.email("Informe um e-mail válido.").max(254),
   password: passwordSchema,
@@ -59,6 +63,8 @@ export const signUpSchema = z.object({
   intent: z.enum(["fan", "creator"]),
   age18: checkbox.refine((v) => v, "Você precisa ter 18 anos ou mais."),
   terms: checkbox.refine((v) => v, "Aceite os termos de uso e a política de privacidade."),
+  termsVersion: z.literal(LEGAL_DOCUMENT_VERSIONS.terms, staleLegalVersion),
+  privacyVersion: z.literal(LEGAL_DOCUMENT_VERSIONS.privacy, staleLegalVersion),
   marketing: checkbox,
 });
 
