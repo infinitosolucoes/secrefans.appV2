@@ -1,3 +1,4 @@
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ageGateUrl } from "@/features/age-gate/constants";
@@ -16,7 +17,7 @@ export default async function Page({
   searchParams: Promise<{ perfil?: string }>;
 }) {
   const { perfil } = await searchParams;
-  const { data: ageState } = await (await createServerSupabase()).rpc("audience_age_status");
+  const ageState = await readAudienceAgeStatus(await createServerSupabase());
   if (ageState !== "off" && !(ageState === "required" && (await approvedSignupProof()))) {
     redirect(ageGateUrl(perfil === "criador" ? "/criar-conta?perfil=criador" : "/criar-conta"));
   }

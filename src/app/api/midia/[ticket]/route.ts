@@ -1,3 +1,4 @@
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import { POST_MEDIA_BUCKET } from "@/features/content/constants";
 import { openMediaTicket } from "@/server/age-verification/media";
 import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
@@ -13,11 +14,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   const { ticket } = await params;
   const supabase = await createServerSupabase();
   const [
-    { data: ageState },
+    ageState,
     {
       data: { user },
     },
-  ] = await Promise.all([supabase.rpc("audience_age_status"), supabase.auth.getUser()]);
+  ] = await Promise.all([readAudienceAgeStatus(supabase), supabase.auth.getUser()]);
   if (ageState !== "verified" || !user) return unavailable();
   const path = openMediaTicket(ticket, user.id);
   if (!path) return unavailable();

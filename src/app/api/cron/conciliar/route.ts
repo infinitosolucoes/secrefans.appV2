@@ -36,7 +36,9 @@ export async function GET(request: Request) {
     .from("audience_age_checks")
     .delete()
     .lt("expires_at", new Date().toISOString());
-  if (cleanupError) reportError("cron.conciliar.maioridade", cleanupError);
+  if (cleanupError && cleanupError.code !== "PGRST205") {
+    reportError("cron.conciliar.maioridade", cleanupError);
+  }
   if (activeProviderName() !== "asaas") return NextResponse.json({ ok: true, skipped: true });
 
   const cancellationRun = reconcileSubscriptionCancellations().catch((e) => {

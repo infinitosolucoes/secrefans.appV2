@@ -1,3 +1,4 @@
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { POST_MEDIA_BUCKET } from "@/features/content/constants";
@@ -39,7 +40,7 @@ export async function authorizedMediaUrls(
   ttlSeconds: number,
 ): Promise<Map<string, string>> {
   if (!paths.length) return new Map();
-  const { data: ageState } = await supabase.rpc("audience_age_status");
+  const ageState = await readAudienceAgeStatus(supabase);
   if (ageState === "off") {
     const { data } = await createServiceSupabase()
       .storage.from(POST_MEDIA_BUCKET)

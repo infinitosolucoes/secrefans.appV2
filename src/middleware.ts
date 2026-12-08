@@ -1,3 +1,4 @@
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import {
@@ -76,7 +77,7 @@ export async function middleware(request: NextRequest) {
   };
 
   if (path !== "/" && !isAgeGateExempt(path) && !path.startsWith("/api/imagem/")) {
-    const { data: ageState } = await supabase.rpc("audience_age_status");
+    const ageState = await readAudienceAgeStatus(supabase);
     if (ageState === "off") {
       if (!user && !request.cookies.has(AGE_COOKIE)) {
         return redirectTo(ageGateUrl(path + request.nextUrl.search));
@@ -93,7 +94,7 @@ export async function middleware(request: NextRequest) {
   // A landing é para visitantes; quem já entrou vai direto para o início.
   if (user && path === "/") return redirectTo("/inicio");
   if (user && path === AGE_GATE_PATH) {
-    const { data: ageState } = await supabase.rpc("audience_age_status");
+    const ageState = await readAudienceAgeStatus(supabase);
     if (ageState === "off") return redirectTo("/inicio");
   }
 

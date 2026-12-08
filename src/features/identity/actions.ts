@@ -1,5 +1,6 @@
 "use server";
 
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
@@ -50,7 +51,7 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
   const input = parsed.data;
 
   const supabase = await createServerSupabase();
-  const { data: ageState } = await supabase.rpc("audience_age_status");
+  const ageState = await readAudienceAgeStatus(supabase);
   const ageProof = ageState === "required" ? await approvedSignupProof() : null;
   if (ageState !== "off" && !ageProof) {
     return {

@@ -1,3 +1,4 @@
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -32,11 +33,11 @@ export default async function AvisoMaioridade({
   const { next, status } = await searchParams;
   const supabase = await createServerSupabase();
   const [
-    { data: mode },
+    mode,
     {
       data: { user },
     },
-  ] = await Promise.all([supabase.rpc("audience_age_status"), supabase.auth.getUser()]);
+  ] = await Promise.all([readAudienceAgeStatus(supabase), supabase.auth.getUser()]);
   const desired = safeAgeReturn(next);
   const destination = user
     ? desired

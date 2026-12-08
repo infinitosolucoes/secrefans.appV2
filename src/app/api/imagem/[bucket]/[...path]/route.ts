@@ -1,3 +1,4 @@
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cookies } from "next/headers";
@@ -26,7 +27,7 @@ export async function GET(
     return new Response(null, { status: 404, headers: responseHeaders });
   }
   const supabase = await createServerSupabase();
-  const { data: state } = await supabase.rpc("audience_age_status");
+  const state = await readAudienceAgeStatus(supabase);
   if (state !== "off" && state !== "verified") {
     return new Response(null, { status: 404, headers: responseHeaders });
   }

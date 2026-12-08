@@ -1,3 +1,4 @@
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { cookies, headers } from "next/headers";
@@ -151,7 +152,7 @@ const QUESTIONS = [
 export default async function Landing() {
   const [requestHeaders, cookieStore] = await Promise.all([headers(), cookies()]);
   const supabase = await createServerSupabase();
-  const { data: ageState } = await supabase.rpc("audience_age_status");
+  const ageState = await readAudienceAgeStatus(supabase);
   const ageConfirmed = ageState === "off" && cookieStore.has(AGE_COOKIE);
   const featured = ageConfirmed ? await getFeaturedCreators() : [];
 

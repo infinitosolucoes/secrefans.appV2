@@ -1,5 +1,6 @@
 "use server";
 
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AGE_COOKIE, AGE_COOKIE_MAX_AGE, ageGateUrl, safeAgeReturn } from "./constants";
@@ -18,7 +19,7 @@ import {
 
 export async function confirmAgeAction(formData: FormData) {
   const next = safeAgeReturn(String(formData.get("next") ?? ""), "/");
-  const { data: mode } = await (await createServerSupabase()).rpc("audience_age_status");
+  const mode = await readAudienceAgeStatus(await createServerSupabase());
   if (mode !== "off") redirect(ageGateUrl(next));
   const store = await cookies();
   store.set(AGE_COOKIE, "1", {
@@ -31,11 +32,11 @@ export async function confirmAgeAction(formData: FormData) {
 export async function startAgeVerificationAction(formData: FormData) {
   const supabase = await createServerSupabase();
   const [
-    { data: mode },
+    mode,
     {
       data: { user },
     },
-  ] = await Promise.all([supabase.rpc("audience_age_status"), supabase.auth.getUser()]);
+  ] = await Promise.all([readAudienceAgeStatus(supabase), supabase.auth.getUser()]);
   const requested = safeAgeReturn(String(formData.get("next") ?? ""));
   const next = user || requested.startsWith("/criar-conta") ? requested : "/criar-conta";
   if (mode === "verified") redirect(next);
