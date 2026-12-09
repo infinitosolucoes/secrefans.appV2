@@ -5,6 +5,7 @@ import {
   Banknote,
   Landmark,
   LayoutDashboard,
+  Megaphone,
   Percent,
   ScrollText,
   Rocket,
@@ -28,6 +29,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Usuários",
       icon: Users,
       show: hasPermission(user.roles, "users.read"),
+    },
+    {
+      href: "/super-admin/comunicados",
+      label: "Comunicados",
+      icon: Megaphone,
+      show: hasPermission(user.roles, "announcements.send"),
     },
     {
       href: "/super-admin/verificacoes",

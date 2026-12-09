@@ -1208,6 +1208,9 @@ isOneToOne: false
 "save_package":
 { Args: { "p_attested"?: boolean,"p_audience": Database["public"]['Enums']["package_audience"],"p_category": string,"p_cover_path": string,"p_description": string,"p_items": Json,"p_package_id": string,"p_price_cents": number,"p_publish": boolean,"p_title": string }; Returns: number
                            },
+"send_admin_announcement":
+{ Args: { "p_audience": string,"p_body": string,"p_reason": string,"p_request_id": string,"p_title": string }; Returns: number
+      },
 "send_broadcast":
 { Args: { "p_attested"?: boolean,"p_body": string,"p_broadcast_id": string,"p_media"?: Json,"p_price_cents"?: number }; Returns: number
                            },

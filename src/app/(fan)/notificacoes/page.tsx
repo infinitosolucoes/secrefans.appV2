@@ -5,6 +5,7 @@ import {
   Bell,
   CalendarClock,
   Heart,
+  Megaphone,
   MessageSquare,
   ShieldCheck,
   CreditCard,
@@ -42,6 +43,7 @@ const ICONS: Record<string, LucideIcon> = {
   comment: MessageSquare,
   verification: ShieldCheck,
   subscription_expiring: CalendarClock,
+  platform_announcement: Megaphone,
 };
 
 export default async function Page() {
@@ -76,38 +78,53 @@ export default async function Page() {
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface-alt">
               {items.map((n) => {
                 const Icon = ICONS[n.kind] ?? Bell;
-                return (
-                  <li key={n.id}>
-                    <Link
-                      href={n.link}
+                const isAnnouncement = n.kind === "platform_announcement";
+                const rowClass = cn("flex items-start gap-3 px-4 py-3", !n.read && "bg-surface");
+                const content = (
+                  <>
+                    <Icon
                       className={cn(
-                        "flex items-start gap-3 px-4 py-3 hover:bg-surface",
-                        !n.read && "bg-surface",
+                        "mt-0.5 size-5 shrink-0",
+                        n.read ? "text-ink-muted" : "text-accent",
                       )}
-                    >
-                      <Icon
+                      aria-hidden
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p
                         className={cn(
-                          "mt-0.5 size-5 shrink-0",
-                          n.read ? "text-ink-muted" : "text-accent",
+                          "type-label",
+                          isAnnouncement && "break-words",
+                          n.read ? "text-ink-muted" : "font-semibold text-ink",
                         )}
-                        aria-hidden
-                      />
-                      <div className="min-w-0 flex-1">
+                      >
+                        {n.title}
+                      </p>
+                      {n.body && (
                         <p
                           className={cn(
-                            "type-label",
-                            n.read ? "text-ink-muted" : "font-semibold text-ink",
+                            "type-caption text-ink-muted",
+                            isAnnouncement ? "mt-1 whitespace-pre-wrap break-words" : "truncate",
                           )}
                         >
-                          {n.title}
+                          {n.body}
                         </p>
-                        {n.body && <p className="truncate type-caption text-ink-muted">{n.body}</p>}
-                      </div>
-                      <time dateTime={n.createdAt} className="shrink-0 type-caption text-ink-muted">
-                        {formatRelative(n.createdAt)}
-                      </time>
-                      {!n.read && <span className="sr-only">(não lida)</span>}
-                    </Link>
+                      )}
+                    </div>
+                    <time dateTime={n.createdAt} className="shrink-0 type-caption text-ink-muted">
+                      {formatRelative(n.createdAt)}
+                    </time>
+                    {!n.read && <span className="sr-only">(não lida)</span>}
+                  </>
+                );
+                return (
+                  <li key={n.id}>
+                    {isAnnouncement ? (
+                      <div className={rowClass}>{content}</div>
+                    ) : (
+                      <Link href={n.link} className={cn(rowClass, "hover:bg-surface")}>
+                        {content}
+                      </Link>
+                    )}
                   </li>
                 );
               })}
