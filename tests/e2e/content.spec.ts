@@ -120,10 +120,25 @@ test("fã segue, vê no feed, curte, comenta e denuncia", async ({ page }) => {
   await page.goto("/inicio");
   const card = page.locator("article", { hasText: FREE_TEXT });
   await expect(card).toBeVisible();
-  await card.getByRole("button", { name: "Curtir" }).click();
-  await expect(card.getByRole("button", { name: "Descurtir" })).toBeVisible();
+  const like = card.getByRole("button", { name: "Curtir", exact: true });
+  const unlike = card.getByRole("button", { name: "Descurtir", exact: true });
+  await expect(like).toHaveText("0");
+  await like.click();
+  await expect(unlike).toBeEnabled();
+  await expect(unlike).toHaveText("1");
 
   await card.getByRole("link", { name: /comentários/ }).click();
+  await expect(unlike).toHaveText("1");
+  await unlike.click();
+  await expect(like).toBeEnabled();
+  await expect(like).toHaveText("0");
+  await page.reload();
+  await expect(like).toHaveText("0");
+  await like.click();
+  await expect(unlike).toBeEnabled();
+  await page.reload();
+  await expect(unlike).toHaveText("1");
+
   await page.getByLabel("Escreva um comentário").fill("Que foto linda!");
   await page.getByRole("button", { name: "Inserir emoji" }).click();
   await page.getByRole("button", { name: "Emoji 😍" }).click();

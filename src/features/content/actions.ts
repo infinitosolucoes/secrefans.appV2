@@ -135,7 +135,10 @@ export async function toggleLikeAction(postId: string, like: boolean): Promise<A
           { onConflict: "post_id,user_id", ignoreDuplicates: true },
         )
     : await supabase.from("post_likes").delete().eq("post_id", postId).eq("user_id", user.id);
-  return error ? fail("Não foi possível registrar a curtida.") : { ok: true };
+  if (error) return fail("Não foi possível atualizar a curtida. Tente novamente.");
+  revalidatePath(`/p/${postId}`);
+  revalidatePath("/inicio");
+  return { ok: true };
 }
 
 export async function toggleFollowAction(

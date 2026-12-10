@@ -20,8 +20,8 @@ export function LikeButton({
   loggedIn: boolean;
 }) {
   const [state, setOptimistic] = useOptimistic({ liked, count });
-  const [, startTransition] = useTransition();
-  const [error, setError] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   if (!loggedIn)
     return (
@@ -36,27 +36,35 @@ export function LikeButton({
     );
 
   return (
-    <button
-      type="button"
-      aria-pressed={state.liked}
-      aria-label={state.liked ? "Descurtir" : "Curtir"}
-      onClick={() =>
-        startTransition(async () => {
-          const next = !state.liked;
-          setOptimistic({ liked: next, count: state.count + (next ? 1 : -1) });
-          const res = await toggleLikeAction(postId, next);
-          setError(!res.ok);
-        })
-      }
-      className={cn(
-        "inline-flex min-h-11 items-center gap-2 rounded-pill px-3 type-label transition",
-        state.liked ? "text-accent-text" : "text-ink-muted hover:text-ink",
-        error && "text-danger",
+    <>
+      <button
+        type="button"
+        aria-pressed={state.liked}
+        aria-label={state.liked ? "Descurtir" : "Curtir"}
+        disabled={pending}
+        onClick={() =>
+          startTransition(async () => {
+            setError(null);
+            const next = !state.liked;
+            setOptimistic({ liked: next, count: state.count + (next ? 1 : -1) });
+            const res = await toggleLikeAction(postId, next);
+            if (!res.ok) setError(res.message ?? "Não foi possível atualizar a curtida.");
+          })
+        }
+        className={cn(
+          "inline-flex min-h-11 items-center gap-2 rounded-pill px-3 type-label transition",
+          state.liked ? "text-accent-text" : "text-ink-muted hover:text-ink",
+        )}
+      >
+        <Heart className={cn("size-5", state.liked && "fill-current")} aria-hidden />
+        {state.count}
+      </button>
+      {error && (
+        <span role="alert" className="basis-full px-3 type-caption text-danger">
+          {error}
+        </span>
       )}
-    >
-      <Heart className={cn("size-5", state.liked && "fill-current")} aria-hidden />
-      {state.count}
-    </button>
+    </>
   );
 }
 
