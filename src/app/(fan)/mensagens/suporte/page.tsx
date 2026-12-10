@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AppShell } from "@/components/layout/AppShell";
+import { buttonClasses, PageHeader } from "@/components/ui";
+import { SUPPORT_PATH, supportPage } from "@/features/support/constants";
+import { SupportConversation } from "@/features/support/SupportConversation";
+import { requireUser } from "@/server/auth/session";
+
+export const metadata: Metadata = { title: "Chat com o suporte" };
+
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ pagina?: string }>;
+}) {
+  const user = await requireUser(SUPPORT_PATH);
+  const page = supportPage((await searchParams).pagina);
+
+  return (
+    <AppShell user={user} active="/mensagens">
+      <PageHeader
+        title="Chat com o suporte"
+        description="Converse em particular com a equipe do SecretFans."
+        actions={
+          <Link href="/mensagens" className={buttonClasses("secondary", "sm")}>
+            Mensagens
+          </Link>
+        }
+      />
+      <SupportConversation
+        userId={user.id}
+        page={page}
+        href={(number) => (number === 1 ? SUPPORT_PATH : `${SUPPORT_PATH}?pagina=${number}`)}
+      />
+    </AppShell>
+  );
+}

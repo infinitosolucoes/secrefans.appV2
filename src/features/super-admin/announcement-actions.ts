@@ -1,17 +1,25 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaffMfa } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
 
-const announcementSchema = z.object({
+const announcementFields = z.object({
   requestId: z.string().uuid(),
-  audience: z.enum(["creators", "users", "all"]),
   title: z.string().trim().min(1).max(140),
-  body: z.string().trim().min(1).max(280),
   reason: z.string().trim().min(5).max(300),
   confirm: z.literal("on"),
+});
+
+const announcementSchema = announcementFields.extend({
+  audience: z.enum(["creators", "users", "all"]),
+  body: z.string().trim().min(1).max(280),
+});
+
+const platformPostSchema = announcementFields.extend({
+  body: z.string().trim().min(1).max(2000),
 });
 
 export interface AnnouncementResult {
@@ -64,4 +72,37 @@ export async function sendAnnouncementAction(
         : `Comunicado enviado para ${count.toLocaleString("pt-BR")} contas.`,
     nextRequestId: randomUUID(),
   };
+}
+
+export async function publishPlatformPostAction(
+  previous: AnnouncementResult | null,
+  formData: FormData,
+): Promise<AnnouncementResult> {
+  await requireStaffMfa("announcements.send");
+  const failure = (message: string): AnnouncementResult => ({
+    ok: false,
+    message,
+    nextRequestId: previous?.nextRequestId,
+  });
+  const parsed = platformPostSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return failure("Confira os campos e a confirmação de publicação.");
+
+  const { requestId, title, body, reason } = parsed.data;
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("publish_platform_feed_post", {
+    p_id: requestId,
+    p_title: title,
+    p_body: body,
+    p_reason: reason,
+  });
+  if (error?.code === "42501") return failure("Acesso negado.");
+  if (error?.code === "23505") {
+    return failure(
+      "Este formulário já publicou no feed. Recarregue a página para publicar novamente.",
+    );
+  }
+  if (error) return failure("Não foi possível confirmar a publicação. Tente com os mesmos dados.");
+
+  revalidatePath("/inicio");
+  return { ok: true, message: "Publicado no feed de todos.", nextRequestId: randomUUID() };
 }

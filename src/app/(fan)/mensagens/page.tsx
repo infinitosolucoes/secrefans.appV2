@@ -10,6 +10,7 @@ import { setDmPolicyAction } from "@/features/messages/actions";
 import { getDmPolicy, getInbox } from "@/features/messages/queries";
 import { MessagesShell } from "@/features/messages/MessagesShell";
 import { RealtimeRefresher } from "@/features/messages/RealtimeRefresher";
+import { SUPPORT_PATH } from "@/features/support/constants";
 
 export const metadata: Metadata = { title: "Mensagens" };
 
@@ -34,12 +35,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
       <PageHeader
         title="Mensagens"
         actions={
-          isCreator && PAID_FEATURES_ENABLED ? (
-            <Link href="/mensagens/massa" className={buttonClasses("secondary", "sm")}>
-              <Megaphone className="size-4" aria-hidden />
-              Mensagem em massa
+          <div className="flex flex-wrap gap-2">
+            <Link href={SUPPORT_PATH} className={buttonClasses("secondary", "sm")}>
+              Falar com o suporte
             </Link>
-          ) : undefined
+            {isCreator && PAID_FEATURES_ENABLED && (
+              <Link href="/mensagens/massa" className={buttonClasses("secondary", "sm")}>
+                <Megaphone className="size-4" aria-hidden />
+                Mensagem em massa
+              </Link>
+            )}
+          </div>
         }
       />
       <div className="mb-5 flex flex-col gap-5">

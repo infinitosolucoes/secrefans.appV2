@@ -23,6 +23,36 @@ export type Database = {
           }
         },"public": {
           Tables: {
+            platform_feed_posts: {
+              Row: { id: string; title: string; body: string; published_at: string }
+              Insert: { id: string; title: string; body: string; published_at?: string }
+              Update: Partial<Database["public"]["Tables"]["platform_feed_posts"]["Row"]>
+              Relationships: []
+            }
+            support_threads: {
+              Row: { user_id: string; updated_at: string; awaiting_reply: boolean }
+              Insert: { user_id: string; updated_at?: string; awaiting_reply?: boolean }
+              Update: Partial<Database["public"]["Tables"]["support_threads"]["Row"]>
+              Relationships: [{
+                foreignKeyName: "support_threads_user_id_fkey"
+                columns: ["user_id"]
+                isOneToOne: true
+                referencedRelation: "profiles"
+                referencedColumns: ["id"]
+              }]
+            }
+            support_messages: {
+              Row: { id: string; user_id: string; from_staff: boolean; body: string; created_at: string }
+              Insert: { id: string; user_id: string; from_staff: boolean; body: string; created_at?: string }
+              Update: Partial<Database["public"]["Tables"]["support_messages"]["Row"]>
+              Relationships: [{
+                foreignKeyName: "support_messages_user_id_fkey"
+                columns: ["user_id"]
+                isOneToOne: false
+                referencedRelation: "support_threads"
+                referencedColumns: ["user_id"]
+              }]
+            }
             "admin_audit_logs": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"id": number,"metadata": NonNullable<Json>,"reason": string | null,"target_id": string | null,"target_type": string
@@ -1208,6 +1238,14 @@ isOneToOne: false
 "save_package":
 { Args: { "p_attested"?: boolean,"p_audience": Database["public"]['Enums']["package_audience"],"p_category": string,"p_cover_path": string,"p_description": string,"p_items": Json,"p_package_id": string,"p_price_cents": number,"p_publish": boolean,"p_title": string }; Returns: number
                            },
+"publish_platform_feed_post": {
+  Args: { p_id: string; p_title: string; p_body: string; p_reason: string };
+  Returns: undefined;
+},
+"send_support_message": {
+  Args: { p_id: string; p_body: string; p_user_id?: string };
+  Returns: undefined;
+},
 "send_admin_announcement":
 { Args: { "p_audience": string,"p_body": string,"p_reason": string,"p_request_id": string,"p_title": string }; Returns: number
       },

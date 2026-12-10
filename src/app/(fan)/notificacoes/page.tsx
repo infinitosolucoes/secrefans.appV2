@@ -18,7 +18,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { Button, EmptyState, PageHeader } from "@/components/ui";
+import { Button, buttonClasses, EmptyState, PageHeader } from "@/components/ui";
+import { SUPPORT_PATH } from "@/features/support/constants";
 import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
@@ -58,13 +59,18 @@ export default async function Page() {
         title="Notificações"
         description="Vendas, mensagens, novos posts e avisos da sua conta."
         actions={
-          unread > 0 ? (
-            <form action={markAllNotificationsReadAction}>
-              <Button type="submit" variant="secondary" size="sm">
-                Marcar todas como lidas
-              </Button>
-            </form>
-          ) : undefined
+          <div className="flex flex-wrap gap-2">
+            <Link href={SUPPORT_PATH} className={buttonClasses("secondary", "sm")}>
+              Falar com o suporte
+            </Link>
+            {unread > 0 && (
+              <form action={markAllNotificationsReadAction}>
+                <Button type="submit" variant="secondary" size="sm">
+                  Marcar todas como lidas
+                </Button>
+              </form>
+            )}
+          </div>
         }
       />
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start">

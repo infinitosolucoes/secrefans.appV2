@@ -10,6 +10,7 @@ import { createServerSupabase } from "@/server/auth/supabase";
 import { PostCard } from "@/features/content/PostCard";
 import { FollowButton } from "@/features/content/interactions";
 import { getFeed } from "@/features/content/queries";
+import { formatRelative } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Feed" };
 
@@ -28,16 +29,35 @@ export default async function Page({
   const tab = aba === "para-voce" ? "para-voce" : "seguindo";
   const supabase = await createServerSupabase();
 
-  const [{ posts, followingCount }, { data: suggestions }] = await Promise.all([
-    getFeed({ tab, userId: user.id }),
-    supabase
-      .from("public_profiles")
-      .select("id, handle, display_name, avatar_path")
-      .eq("is_creator", true)
-      .neq("id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(12),
-  ]);
+  const [{ posts, followingCount }, { data: suggestions }, { data: platformPosts }] =
+    await Promise.all([
+      getFeed({ tab, userId: user.id }),
+      supabase
+        .from("public_profiles")
+        .select("id, handle, display_name, avatar_path")
+        .eq("is_creator", true)
+        .neq("id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(12),
+      supabase
+        .from("platform_feed_posts")
+        .select("id, title, body, published_at")
+        .order("published_at", { ascending: false })
+        .order("id")
+        .limit(20),
+    ]);
+  const entries = [
+    ...posts.map((post) => ({
+      kind: "creator" as const,
+      post,
+      publishedAt: post.publishedAt ?? "",
+    })),
+    ...(platformPosts ?? []).map((post) => ({
+      kind: "platform" as const,
+      post,
+      publishedAt: post.published_at,
+    })),
+  ].sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
   const { data: myFollows } = await supabase
     .from("follows")
     .select("creator_id")
@@ -96,7 +116,7 @@ export default async function Page({
                 </Link>
               </Alert>
             )}
-            {posts.length === 0 ? (
+            {entries.length === 0 ? (
               <EmptyState
                 title={
                   tab === "seguindo" && followingCount === 0
@@ -115,7 +135,30 @@ export default async function Page({
                 }
               />
             ) : (
-              posts.map((p) => <PostCard key={p.id} post={p} loggedIn viewerId={user.id} />)
+              entries.map(({ kind, post, publishedAt }) =>
+                kind === "creator" ? (
+                  <PostCard key={`creator-${post.id}`} post={post} loggedIn viewerId={user.id} />
+                ) : (
+                  <article
+                    key={`platform-${post.id}`}
+                    className="rounded-lg border border-border bg-surface-alt p-5"
+                  >
+                    <header className="mb-3 flex items-center gap-2 type-label text-ink-muted">
+                      <Megaphone className="size-4 text-accent-text" aria-hidden />
+                      <span className="font-semibold text-ink">Equipe SecretFans</span>
+                      <time dateTime={publishedAt} className="ml-auto type-caption">
+                        {formatRelative(publishedAt)}
+                      </time>
+                    </header>
+                    <h2 className="type-feature-title text-ink [overflow-wrap:anywhere]">
+                      {post.title}
+                    </h2>
+                    <p className="mt-2 whitespace-pre-wrap type-body text-ink [overflow-wrap:anywhere]">
+                      {post.body}
+                    </p>
+                  </article>
+                ),
+              )
             )}
           </div>
         </div>
