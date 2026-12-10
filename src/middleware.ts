@@ -23,6 +23,7 @@ const PROTECTED_PREFIXES = [
   "/mensagens",
   "/notificacoes",
   "/conta",
+  "/eventos/minha-agenda",
   "/estudio",
   "/super-admin",
 ];

@@ -1,6 +1,25 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
+type EventRow = {
+  id: string
+  organizer_id: string
+  title: string
+  description: string
+  starts_at: string
+  time_zone: string
+  modality: string
+  city: string | null
+  venue: string | null
+  online_url: string | null
+  admission: string
+  ticket_url: string | null
+  status: string
+}
+
+type EventRsvpRow = { event_id: string; participant_id: string }
+type EventPerson = { display_name: string; handle: string }
+
 export type Database = {
   
   "graphql_public": {
@@ -23,6 +42,43 @@ export type Database = {
           }
         },"public": {
           Tables: {
+            "events": {
+              Row: EventRow
+              ComputedFields: never
+              Insert: Omit<EventRow, "id" | "status"> & { id?: string; status?: string }
+              Update: Partial<EventRow>
+              Relationships: [
+                {
+                  foreignKeyName: "events_organizer_id_fkey"
+                  columns: ["organizer_id"]
+                  isOneToOne: false
+                  referencedRelation: "profiles"
+                  referencedColumns: ["id"]
+                },
+              ]
+            }
+            "event_rsvps": {
+              Row: EventRsvpRow
+              ComputedFields: never
+              Insert: EventRsvpRow
+              Update: Partial<EventRsvpRow>
+              Relationships: [
+                {
+                  foreignKeyName: "event_rsvps_event_id_fkey"
+                  columns: ["event_id"]
+                  isOneToOne: false
+                  referencedRelation: "events"
+                  referencedColumns: ["id"]
+                },
+                {
+                  foreignKeyName: "event_rsvps_participant_id_fkey"
+                  columns: ["participant_id"]
+                  isOneToOne: false
+                  referencedRelation: "profiles"
+                  referencedColumns: ["id"]
+                },
+              ]
+            }
             "admin_audit_logs": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"id": number,"metadata": NonNullable<Json>,"reason": string | null,"target_id": string | null,"target_type": string
@@ -977,6 +1033,31 @@ isOneToOne: false
                 }
           }
           Functions: {
+            "can_manage_events": { Args: Record<PropertyKey, never>; Returns: boolean }
+            "cancel_event": { Args: { p_event_id: string }; Returns: boolean }
+            "event_attendees": { Args: { p_event_id: string }; Returns: EventPerson[] }
+            "event_organizer": { Args: { p_event_id: string }; Returns: EventPerson[] }
+            "events_for_moderation": { Args: { p_event_ids: string[] }; Returns: EventRow[] }
+            "save_event": {
+              Args: {
+                p_event_id: string | null
+                p_title: string
+                p_description: string
+                p_local_start: string
+                p_time_zone: string
+                p_modality: string
+                p_city: string | null
+                p_venue: string | null
+                p_online_url: string | null
+                p_admission: string
+                p_ticket_url: string | null
+              }
+              Returns: string
+            }
+            "set_event_rsvp": {
+              Args: { p_event_id: string; p_confirmed: boolean }
+              Returns: undefined
+            }
             "accept_commission_rule":
 { Args: { "p_rule_id": string }; Returns: undefined
                            },
@@ -1283,7 +1364,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "active"|"blocked"|"deleted","app_role": "fan"|"creator"|"moderator"|"support"|"finance"|"admin_ops"|"super_admin","comment_status": "visible"|"removed","commission_rule_status": "pending_approval"|"approved"|"rejected","order_kind": "subscription"|"ppv"|"package"|"tip"|"message","order_status": "pending"|"paid"|"failed"|"cancelled"|"refunded"|"chargeback","package_audience": "all"|"subscribers","package_status": "draft"|"published"|"archived"|"removed","package_version_status": "draft"|"published"|"superseded","post_status": "draft"|"published"|"removed","post_visibility": "free"|"subscribers"|"ppv","profile_visibility": "public"|"followers"|"private","report_status": "open"|"resolved"|"dismissed","report_target": "post"|"comment"|"profile"|"message"|"telegram_message","subscription_status": "active"|"canceled"|"expired","verification_status": "pending"|"approved"|"rejected"|"suspended"
+            "account_status": "active"|"blocked"|"deleted","app_role": "fan"|"creator"|"moderator"|"support"|"finance"|"admin_ops"|"super_admin","comment_status": "visible"|"removed","commission_rule_status": "pending_approval"|"approved"|"rejected","order_kind": "subscription"|"ppv"|"package"|"tip"|"message","order_status": "pending"|"paid"|"failed"|"cancelled"|"refunded"|"chargeback","package_audience": "all"|"subscribers","package_status": "draft"|"published"|"archived"|"removed","package_version_status": "draft"|"published"|"superseded","post_status": "draft"|"published"|"removed","post_visibility": "free"|"subscribers"|"ppv","profile_visibility": "public"|"followers"|"private","report_status": "open"|"resolved"|"dismissed","report_target": "post"|"comment"|"profile"|"message"|"telegram_message"|"event","subscription_status": "active"|"canceled"|"expired","verification_status": "pending"|"approved"|"rejected"|"suspended"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1403,7 +1484,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "account_status": ["active", "blocked", "deleted"],"app_role": ["fan", "creator", "moderator", "support", "finance", "admin_ops", "super_admin"],"comment_status": ["visible", "removed"],"commission_rule_status": ["pending_approval", "approved", "rejected"],"order_kind": ["subscription", "ppv", "package", "tip", "message"],"order_status": ["pending", "paid", "failed", "cancelled", "refunded", "chargeback"],"package_audience": ["all", "subscribers"],"package_status": ["draft", "published", "archived", "removed"],"package_version_status": ["draft", "published", "superseded"],"post_status": ["draft", "published", "removed"],"post_visibility": ["free", "subscribers", "ppv"],"profile_visibility": ["public", "followers", "private"],"report_status": ["open", "resolved", "dismissed"],"report_target": ["post", "comment", "profile", "message", "telegram_message"],"subscription_status": ["active", "canceled", "expired"],"verification_status": ["pending", "approved", "rejected", "suspended"]
+            "account_status": ["active", "blocked", "deleted"],"app_role": ["fan", "creator", "moderator", "support", "finance", "admin_ops", "super_admin"],"comment_status": ["visible", "removed"],"commission_rule_status": ["pending_approval", "approved", "rejected"],"order_kind": ["subscription", "ppv", "package", "tip", "message"],"order_status": ["pending", "paid", "failed", "cancelled", "refunded", "chargeback"],"package_audience": ["all", "subscribers"],"package_status": ["draft", "published", "archived", "removed"],"package_version_status": ["draft", "published", "superseded"],"post_status": ["draft", "published", "removed"],"post_visibility": ["free", "subscribers", "ppv"],"profile_visibility": ["public", "followers", "private"],"report_status": ["open", "resolved", "dismissed"],"report_target": ["post", "comment", "profile", "message", "telegram_message", "event"],"subscription_status": ["active", "canceled", "expired"],"verification_status": ["pending", "approved", "rejected", "suspended"]
           }
         }
 } as const

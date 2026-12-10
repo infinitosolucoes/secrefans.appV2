@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bell,
   CalendarCheck,
+  CalendarDays,
   ChartNoAxesColumn,
   Compass,
   Crown,
@@ -33,8 +34,14 @@ import { switchViewModeAction } from "@/features/identity/view-mode-actions";
 import type { SessionUser } from "@/server/auth/session";
 import { getUnreadTotal } from "@/features/messages/queries";
 import { getUnreadNotifications } from "@/features/notifications/queries";
+import { isFeatureEnabled } from "@/server/feature-flags";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
+const eventsNav = (studio: boolean): NavItem => ({
+  href: studio ? "/estudio/eventos" : "/eventos",
+  label: "Eventos",
+  icon: CalendarDays,
+});
 
 /** Visitante: menu do DS (Início, Explorar, Criadores, Assinaturas, Mensagens, Notificações). */
 const visitorNav: NavItem[] = [
@@ -317,17 +324,20 @@ export function Sidebar({
   area = "app",
   unread = 0,
   unreadNotifications = 0,
+  showEvents = false,
 }: {
   user: SessionUser | null;
   active?: string;
   area?: "app" | "studio";
   unread?: number;
   unreadNotifications?: number;
+  showEvents?: boolean;
 }) {
   const studio = area === "studio" && user;
   const items = studio
     ? studioNav(user.handle).filter((item) => PAID_FEATURES_ENABLED || !isPaidPath(item.href))
     : navFor(user);
+  if (showEvents) items.splice(studio ? 3 : 2, 0, eventsNav(Boolean(studio)));
   if (!studio && user && (user.roles.includes("creator") || user.creatorIntent)) {
     items.push({ href: "/estudio", label: "Creator Studio", icon: Sparkles });
   }
@@ -402,32 +412,40 @@ function BottomNav({
   active,
   unread = 0,
   unreadNotifications = 0,
+  showEvents = false,
 }: {
   user: SessionUser | null;
   active?: string;
   unread?: number;
   unreadNotifications?: number;
+  showEvents?: boolean;
 }) {
   const showStudio = user && (user.roles.includes("creator") || user.creatorIntent);
   const nav = navFor(user);
+  const studioEvents = Boolean(user?.roles.includes("creator") && isStudioPath(active));
+  const notifications = findNav(nav, "/notificacoes");
   const items: NavItem[] = [
     user ? findNav(nav, "/inicio") : findNav(nav, "/descobrir"),
     findNav(nav, "/explorar"),
+    ...(showEvents ? [eventsNav(studioEvents)] : []),
     findNav(nav, "/mensagens"),
     showStudio
       ? { href: "/estudio", label: "Estúdio", icon: Sparkles }
-      : findNav(nav, "/notificacoes"),
+      : { ...notifications, label: showEvents ? "Alertas" : notifications.label },
     user
       ? { href: "/conta/perfil", label: "Perfil", icon: UserRound }
       : { href: "/entrar", label: "Entrar", icon: UserRound },
   ];
-  const isOn = (href: string) => (href === "/estudio" ? isStudioPath(active) : active === href);
+  const isOn = (href: string) =>
+    href === "/estudio"
+      ? isStudioPath(active) && !(showEvents && active === "/estudio/eventos")
+      : active === href;
   return (
     <nav
       aria-label="Navegação"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface md:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className={cn("grid", showEvents ? "grid-cols-6" : "grid-cols-5")}>
         {items.map(({ href, label, icon: Icon }) => (
           <li key={href}>
             <Link
@@ -491,14 +509,11 @@ export async function AppShell({
   active?: string;
   children: React.ReactNode;
 }) {
-  let unread = 0;
-  let unreadNotifications = 0;
-  if (user) {
-    [unread, unreadNotifications] = await Promise.all([
-      getUnreadTotal(user.id).catch(() => 0),
-      getUnreadNotifications().catch(() => 0),
-    ]);
-  }
+  const [unread, unreadNotifications, showEvents] = await Promise.all([
+    user ? getUnreadTotal(user.id).catch(() => 0) : 0,
+    user ? getUnreadNotifications().catch(() => 0) : 0,
+    isFeatureEnabled("events_enabled"),
+  ]);
   const area = user?.roles.includes("creator") && isStudioPath(active) ? "studio" : "app";
   return (
     <>
@@ -510,6 +525,7 @@ export async function AppShell({
           area={area}
           unread={unread}
           unreadNotifications={unreadNotifications}
+          showEvents={showEvents}
         />
         <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:pb-12">
           <div className="mx-auto max-w-[1240px]">{children}</div>
@@ -520,6 +536,7 @@ export async function AppShell({
         active={active}
         unread={unread}
         unreadNotifications={unreadNotifications}
+        showEvents={showEvents}
       />
     </>
   );
