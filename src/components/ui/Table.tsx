@@ -14,7 +14,7 @@ export function Table({
   children: React.ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <div className="overflow-x-auto rounded-lg border border-border claro:bg-surface claro:shadow-card">
       <table className="w-full text-left type-label" style={{ minWidth }}>
         <caption className="sr-only">{caption}</caption>
         {children}

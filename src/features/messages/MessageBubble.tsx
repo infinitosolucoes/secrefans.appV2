@@ -21,7 +21,9 @@ export function MessageBubble({
       <div
         className={cn(
           "flex max-w-[85%] flex-col gap-1 rounded-lg px-5 py-3 md:max-w-[70%]",
-          m.mine ? "bg-rosa-neon text-white" : "border border-border bg-surface-alt text-ink",
+          m.mine
+            ? "bg-rosa-neon text-white claro:bg-accent"
+            : "border border-border bg-surface-alt text-ink claro:bg-surface",
         )}
       >
         {m.deleted ? (
@@ -80,7 +82,7 @@ export function MessageBubble({
         <div
           className={cn(
             "flex items-center justify-end gap-2 type-caption",
-            m.mine ? "text-white/80" : "text-ink-muted",
+            m.mine ? "text-white/80 claro:text-white" : "text-ink-muted",
           )}
         >
           <time dateTime={m.createdAt}>{formatRelative(m.createdAt)}</time>

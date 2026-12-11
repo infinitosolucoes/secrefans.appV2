@@ -28,6 +28,7 @@ import { SearchPill } from "@/components/ui/brand";
 import { cn } from "@/lib/cn";
 import { isPaidPath, PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { Logo } from "./Logo";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { signOutAction } from "@/features/identity/actions";
 import { switchViewModeAction } from "@/features/identity/view-mode-actions";
 import type { SessionUser } from "@/server/auth/session";
@@ -147,7 +148,7 @@ function AccountMenu({ user, area }: { user: SessionUser; area: "app" | "studio"
           {roleLabel(user, area)}
         </span>
       </summary>
-      <div className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-border bg-surface-alt p-2 shadow-glow-sm">
+      <div className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-border bg-surface-alt p-2 shadow-glow-sm claro:bg-surface claro:shadow-elevated">
         <p className="truncate px-3 py-2 type-caption text-ink-muted">@{user.handle}</p>
         <Link href="/conta/perfil" className={itemCls}>
           <UserRound className="size-4" aria-hidden /> Meu perfil
@@ -165,6 +166,9 @@ function AccountMenu({ user, area }: { user: SessionUser; area: "app" | "studio"
             <ShieldCheck className="size-4" aria-hidden /> Administração
           </Link>
         )}
+        <div className="mt-1 border-t border-border py-1">
+          <ThemeSwitch inline />
+        </div>
         <form action={signOutAction}>
           <button type="submit" className={itemCls}>
             <LogOut className="size-4" aria-hidden /> Sair
@@ -195,8 +199,8 @@ export function Topbar({
   unreadNotifications?: number;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="flex h-[73px] items-center gap-4 px-4 md:px-7 lg:gap-6">
+    <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur claro:bg-surface">
+      <div className="flex h-[73px] items-center gap-2 px-3 sm:gap-4 sm:px-4 md:px-7 lg:gap-6 claro:h-16">
         <Logo />
         {area === "studio" && <AreaPill>Studio</AreaPill>}
         {area === "admin" && <AreaPill>Super admin</AreaPill>}
@@ -227,7 +231,7 @@ export function Topbar({
             })}
           </nav>
         )}
-        <div className={cn("flex items-center gap-3", user ? "ml-auto" : "ml-auto lg:ml-0")}>
+        <div className={cn("flex items-center gap-1.5 sm:gap-3", user ? "ml-auto" : "ml-auto lg:ml-0")}>
           <Link
             href="/explorar"
             className={cn(buttonClasses("ghost", "sm"), "px-2 md:hidden")}
@@ -274,9 +278,10 @@ export function Topbar({
                   Entrar
                 </Link>
               </span>
+              <ThemeSwitch />
               <Link
                 href="/criar-conta"
-                className="inline-flex h-12 items-center rounded-pill bg-rosa-neon px-7 type-label font-bold text-on-accent shadow-glow-sm hover:brightness-110"
+                className="inline-flex h-12 items-center rounded-pill bg-rosa-neon px-3 type-label font-bold whitespace-nowrap text-on-accent shadow-glow-sm hover:brightness-110 max-[360px]:px-2 sm:px-7 claro:bg-accent"
               >
                 Criar conta
               </Link>
@@ -289,9 +294,9 @@ export function Topbar({
 }
 
 /** Card "Seja um criador" da sidebar: centralizado, coroa, texto curto e "Saiba mais →". */
-function BecomeCreatorCard({ user }: { user: SessionUser | null }) {
+export function BecomeCreatorCard({ user }: { user: SessionUser | null }) {
   return (
-    <div className="mt-5 rounded-lg border border-border bg-surface-alt px-4 py-5 text-center">
+    <div className="rounded-lg border border-border bg-surface-alt px-4 py-5 text-center claro:border-accent-soft claro:bg-accent-soft">
       <Crown className="mx-auto mb-3 size-8 text-accent" aria-hidden strokeWidth={1.6} />
       <p className="type-feature-title text-ink">Seja um criador</p>
       <p className="mx-auto mt-1 max-w-[180px] type-label font-normal text-ink-muted">
@@ -334,7 +339,7 @@ export function Sidebar({
   const isCreator = user?.roles.includes("creator") ?? false;
   return (
     <aside
-      className="hidden w-[250px] shrink-0 border-r border-border/50 px-4 py-6 md:block"
+      className="hidden w-[250px] shrink-0 border-r border-border/50 px-4 py-6 md:block claro:w-60 claro:border-transparent"
       aria-label="Navegação principal"
     >
       <div className="sticky top-24 flex flex-col gap-1">
@@ -349,7 +354,7 @@ export function Sidebar({
                 className={cn(
                   "flex items-center gap-4 rounded-md px-4 py-3 type-label",
                   isActive
-                    ? "bg-surface-alt font-bold text-ink"
+                    ? "bg-surface-alt font-bold text-ink claro:bg-accent-soft claro:text-accent-soft-text"
                     : "text-ink-muted hover:bg-surface-alt hover:text-ink",
                 )}
               >
@@ -385,8 +390,18 @@ export function Sidebar({
               </Link>
             )}
           </div>
+        ) : user?.roles.includes("creator") ? (
+          <div className="mt-5 hidden claro:block">
+            <Link href="/estudio/publicar" className={buttonClasses("primary", "md", true)}>
+              <Plus className="size-4" aria-hidden /> Publicar
+            </Link>
+          </div>
         ) : (
-          !isCreator && <BecomeCreatorCard user={user} />
+          !isCreator && (
+            <div className={cn("mt-5", active === "/inicio" && "claro:hidden")}>
+              <BecomeCreatorCard user={user} />
+            </div>
+          )
         )}
         <div className="mt-4 px-4">
           <AppVersionLink />
@@ -410,22 +425,26 @@ function BottomNav({
 }) {
   const showStudio = user && (user.roles.includes("creator") || user.creatorIntent);
   const nav = navFor(user);
+  const notifications = findNav(nav, "/notificacoes");
   const items: NavItem[] = [
     user ? findNav(nav, "/inicio") : findNav(nav, "/descobrir"),
     findNav(nav, "/explorar"),
     findNav(nav, "/mensagens"),
     showStudio
       ? { href: "/estudio", label: "Estúdio", icon: Sparkles }
-      : findNav(nav, "/notificacoes"),
+      : notifications,
     user
       ? { href: "/conta/perfil", label: "Perfil", icon: UserRound }
       : { href: "/entrar", label: "Entrar", icon: UserRound },
   ];
-  const isOn = (href: string) => (href === "/estudio" ? isStudioPath(active) : active === href);
+  const isOn = (href: string) =>
+    href === "/estudio"
+      ? isStudioPath(active)
+      : active === href;
   return (
     <nav
       aria-label="Navegação"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="grid grid-cols-5">
         {items.map(({ href, label, icon: Icon }) => (
@@ -434,7 +453,7 @@ function BottomNav({
               href={href}
               aria-current={isOn(href) ? "page" : undefined}
               className={cn(
-                "relative flex flex-col items-center gap-1 py-2 type-caption",
+                "relative flex h-14 flex-col items-center justify-center gap-1 type-caption",
                 isOn(href) ? "text-accent-text" : "text-ink-muted",
               )}
             >
@@ -491,19 +510,15 @@ export async function AppShell({
   active?: string;
   children: React.ReactNode;
 }) {
-  let unread = 0;
-  let unreadNotifications = 0;
-  if (user) {
-    [unread, unreadNotifications] = await Promise.all([
-      getUnreadTotal(user.id).catch(() => 0),
-      getUnreadNotifications().catch(() => 0),
-    ]);
-  }
+  const [unread, unreadNotifications] = await Promise.all([
+    user ? getUnreadTotal(user.id).catch(() => 0) : 0,
+    user ? getUnreadNotifications().catch(() => 0) : 0,
+  ]);
   const area = user?.roles.includes("creator") && isStudioPath(active) ? "studio" : "app";
   return (
     <>
       <Topbar user={user} active={active} area={area} unreadNotifications={unreadNotifications} />
-      <div className="flex min-h-[calc(100dvh-73px)]">
+      <div className="flex min-h-[calc(100dvh-73px)] claro:min-h-[calc(100dvh-64px)] claro:bg-surface-alt">
         <Sidebar
           user={user}
           active={active}
@@ -511,7 +526,7 @@ export async function AppShell({
           unread={unread}
           unreadNotifications={unreadNotifications}
         />
-        <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:pb-12">
+        <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
           <div className="mx-auto max-w-[1240px]">{children}</div>
         </main>
       </div>
@@ -547,7 +562,10 @@ export function AuthSplitLayout({
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <section className="relative flex flex-col md:flex-[1_1_520px] justify-between gap-10 overflow-hidden border-b border-border bg-[radial-gradient(60%_70%_at_60%_45%,color-mix(in_srgb,var(--rosa-neon)_30%,transparent),transparent_70%)] px-6 py-8 md:border-r md:border-b-0 md:px-14 md:py-10">
-        <Logo />
+        <div className="flex flex-wrap items-center gap-2">
+          <Logo />
+          <ThemeSwitch inline />
+        </div>
         <div className="hidden max-w-[520px] flex-col gap-5 md:flex">
           <p className="type-tagline text-ink-muted">Conteúdo • Conexão • Liberdade</p>
           <p className="type-hero-italic-fluid text-ink uppercase">
@@ -603,8 +621,9 @@ export function AuthLayout({
 }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <div className="mb-10">
+      <div className="mb-10 flex flex-wrap items-center justify-center gap-2">
         <Logo />
+        <ThemeSwitch inline />
       </div>
       <main
         id="conteudo"

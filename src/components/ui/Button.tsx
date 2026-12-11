@@ -10,16 +10,16 @@ export type ButtonSize = "sm" | "md" | "lg";
  * neon→profundo com glow-lg fica só no tamanho lg, que usa o estilo `cta` (22px/800).
  */
 const variants: Record<ButtonVariant, string> = {
-  primary: "text-on-accent hover:brightness-110 active:brightness-95",
-  secondary: "bg-surface-alt text-ink border border-border hover:border-accent active:bg-surface",
+  primary: "text-on-accent hover:brightness-110 active:brightness-95 claro:hover:bg-accent-hover claro:hover:brightness-100",
+  secondary: "bg-surface-alt text-ink border border-border hover:border-accent active:bg-surface claro:border-border-strong",
   outline:
-    "bg-transparent text-accent-text border border-accent hover:bg-surface-alt active:bg-surface",
+    "bg-transparent text-accent-text border border-accent hover:bg-surface-alt active:bg-surface claro:border-border-strong claro:text-ink",
   ghost: "bg-transparent text-ink hover:bg-surface-alt active:bg-surface",
   danger: "bg-transparent text-danger border border-danger hover:bg-surface-alt active:bg-surface",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-9 px-4 type-label font-bold",
+  sm: "h-9 px-4 type-label font-bold claro:min-h-11",
   md: "h-11 px-6 type-label font-bold",
   lg: "h-14 px-8 type-cta",
 };

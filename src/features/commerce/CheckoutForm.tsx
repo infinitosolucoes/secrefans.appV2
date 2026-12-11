@@ -216,10 +216,10 @@ export function CheckoutForm({
         {notice}
       </div>
 
-      <aside className="flex flex-col gap-4 rounded-lg border border-accent bg-surface-alt p-6 shadow-glow-sm">
+      <aside className="flex flex-col gap-4 rounded-lg border border-accent bg-surface-alt p-6 shadow-glow-sm claro:border-border claro:bg-surface claro:shadow-card">
         <p className="type-label text-ink-muted">Resumo do pedido</p>
         <div className="flex gap-4">
-          <span className="grid size-[100px] shrink-0 place-items-center rounded-md border border-border bg-[radial-gradient(70%_70%_at_50%_40%,color-mix(in_srgb,var(--rosa-neon)_24%,var(--surface)),var(--surface)_88%)]">
+          <span className="grid size-[100px] shrink-0 place-items-center rounded-md border border-border bg-[radial-gradient(70%_70%_at_50%_40%,color-mix(in_srgb,var(--rosa-neon)_24%,var(--surface)),var(--surface)_88%)] claro:bg-surface-sunken claro:bg-none">
             <Lock className="size-6 text-accent" aria-hidden />
           </span>
           <div className="min-w-0">

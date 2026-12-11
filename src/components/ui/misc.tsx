@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-lg border border-border bg-surface-alt p-4 md:p-6", className)}
+      className={cn("rounded-lg border border-border bg-surface-alt p-4 md:p-6 claro:bg-surface claro:shadow-card", className)}
       {...rest}
     />
   );
@@ -18,10 +18,10 @@ export function CardTitle({ className, ...rest }: HTMLAttributes<HTMLHeadingElem
 export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger";
 const tones: Record<BadgeTone, string> = {
   neutral: "border-border text-ink-muted",
-  accent: "border-accent text-accent-text",
-  success: "border-success text-success",
-  warning: "border-warning text-warning",
-  danger: "border-danger text-danger",
+  accent: "border-accent text-accent-text claro:border-transparent claro:bg-accent-soft claro:text-accent-soft-text",
+  success: "border-success text-success claro:border-transparent claro:bg-success-soft",
+  warning: "border-warning text-warning claro:border-transparent claro:bg-warning-soft",
+  danger: "border-danger text-danger claro:border-transparent claro:bg-danger-soft",
 };
 
 export function Badge({
@@ -60,9 +60,9 @@ export function Alert({
       role={tone === "error" ? "alert" : "status"}
       className={cn(
         "rounded-md border border-l-4 bg-surface-alt p-4 type-body",
-        tone === "error" && "border-danger",
-        tone === "success" && "border-success",
-        tone === "warning" && "border-warning",
+        tone === "error" && "border-danger claro:bg-danger-soft",
+        tone === "success" && "border-success claro:bg-success-soft",
+        tone === "warning" && "border-warning claro:bg-warning-soft",
         tone === "info" && "border-border",
       )}
     >
@@ -98,12 +98,14 @@ export function EmptyState({
 export function LinkTabs({
   items,
   active,
+  className,
 }: {
   items: Array<{ href: string; label: string }>;
   active: string;
+  className?: string;
 }) {
   return (
-    <nav aria-label="Seções" className="flex flex-wrap gap-2">
+    <nav aria-label="Seções" className={cn("flex flex-wrap gap-2", className)}>
       {items.map((item) => {
         const isActive = item.href === active;
         return (
@@ -114,7 +116,7 @@ export function LinkTabs({
             className={cn(
               "inline-flex h-11 items-center rounded-pill border px-5 type-label",
               isActive
-                ? "border-accent bg-surface-alt text-accent-text"
+                ? "border-accent bg-surface-alt text-accent-text claro:border-transparent claro:bg-accent-soft claro:text-accent-soft-text"
                 : "border-transparent text-ink-muted hover:text-ink",
             )}
           >

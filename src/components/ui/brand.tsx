@@ -4,7 +4,7 @@
  */
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Crown, Search, type LucideIcon } from "lucide-react";
+import { ArrowRight, BadgeCheck, Crown, ImageIcon, Search, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /** Busca em pílula da topbar: `surface-alt`, `radius-pill`. Envia para /explorar?q=. */
@@ -30,7 +30,7 @@ export function SearchPill({
         type="search"
         defaultValue={defaultValue}
         placeholder="Buscar criadores, categorias ou conteúdos…"
-        className="h-10 w-full rounded-pill border border-transparent bg-surface-alt pr-4 pl-11 type-label text-ink placeholder:text-ink-muted hover:border-border focus:border-accent"
+        className="h-10 w-full rounded-pill border border-transparent bg-surface-alt pr-4 pl-11 type-label text-ink placeholder:text-ink-muted hover:border-border focus:border-accent claro:h-11 claro:border-border-strong claro:bg-surface-sunken"
       />
     </form>
   );
@@ -231,11 +231,12 @@ export function MediaPlaceholder({
     <div
       aria-hidden={children ? undefined : true}
       className={cn(
-        "grid place-items-center overflow-hidden bg-[radial-gradient(70%_70%_at_50%_40%,color-mix(in_srgb,var(--rosa-neon)_24%,var(--surface)),var(--surface)_88%)]",
+        "grid place-items-center overflow-hidden bg-[radial-gradient(70%_70%_at_50%_40%,color-mix(in_srgb,var(--rosa-neon)_24%,var(--surface)),var(--surface)_88%)] claro:bg-surface-sunken claro:bg-none",
         className,
       )}
     >
-      <span className="grid size-14 place-items-center rounded-lg bg-surface/40">
+      <ImageIcon size={24} className="hidden text-ink-muted claro:block" aria-hidden />
+      <span className="grid size-14 place-items-center rounded-lg bg-surface/40 claro:hidden">
         <Image
           src="/brand/simbolo-coracao-cadeado.png"
           alt=""
@@ -267,7 +268,7 @@ export function CreatorCard({
   return (
     <Link
       href={`/${handle}`}
-      className="group relative flex h-[165px] w-[200px] shrink-0 flex-col justify-end overflow-hidden rounded-md border border-border bg-surface-alt hover:border-accent sm:w-[217px]"
+      className="group relative flex h-[165px] w-[200px] shrink-0 flex-col justify-end overflow-hidden rounded-md border border-border bg-surface-alt hover:border-accent sm:w-[217px] claro:snap-start claro:rounded-lg claro:bg-surface claro:shadow-card"
     >
       {coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- banner público do criador
@@ -280,7 +281,7 @@ export function CreatorCard({
       ) : (
         <MediaPlaceholder className="absolute inset-0" />
       )}
-      <span className="relative bg-gradient-to-t from-noite via-noite/80 to-transparent px-3.5 pt-10 pb-3">
+      <span className="relative bg-gradient-to-t from-noite via-noite/80 to-transparent px-3.5 pt-10 pb-3 claro:bg-surface claro:bg-none claro:pt-3">
         <span className="flex items-center gap-1.5 type-label font-bold text-ink">
           <span className="truncate">{name || handle}</span>
           {verified && (

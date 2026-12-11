@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Montserrat, Yellowtail } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { googleAnalyticsId } from "@/lib/google-analytics";
+import { resolveTheme, THEME_COOKIE } from "@/lib/theme";
 import "./globals.css";
 
 const montserrat = Montserrat({
@@ -25,15 +26,27 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#0b0205", width: "device-width", initialScale: 1 };
+async function requestTheme() {
+  return resolveTheme((await cookies()).get(THEME_COOKIE)?.value);
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  return {
+    themeColor: (await requestTheme()) === "claro" ? "#ffffff" : "#0b0205",
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Lê os cabeçalhos para que toda página seja renderizada por requisição: só assim o Next
   // consegue colocar o nonce da CSP nos scripts (páginas estáticas não teriam o nonce).
-  const nonce = (await headers()).get("x-nonce");
+  const [requestHeaders, theme] = await Promise.all([headers(), requestTheme()]);
+  const nonce = requestHeaders.get("x-nonce");
   const measurementId = googleAnalyticsId();
   return (
-    <html lang="pt-BR" className={`${montserrat.variable} ${yellowtail.variable}`}>
+    <html lang="pt-BR" data-theme={theme} className={`${montserrat.variable} ${yellowtail.variable}`}>
       <body className="min-h-dvh">
         <a
           href="#conteudo"
