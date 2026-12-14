@@ -24,8 +24,8 @@ export type Database = {
         },"public": {
           Tables: {
             platform_feed_posts: {
-              Row: { id: string; title: string; body: string; published_at: string }
-              Insert: { id: string; title: string; body: string; published_at?: string }
+              Row: { id: string; title: string; body: string; published_at: string; media: Json }
+              Insert: { id: string; title: string; body: string; published_at?: string; media?: Json }
               Update: Partial<Database["public"]["Tables"]["platform_feed_posts"]["Row"]>
               Relationships: []
             }
@@ -1239,7 +1239,7 @@ isOneToOne: false
 { Args: { "p_attested"?: boolean,"p_audience": Database["public"]['Enums']["package_audience"],"p_category": string,"p_cover_path": string,"p_description": string,"p_items": Json,"p_package_id": string,"p_price_cents": number,"p_publish": boolean,"p_title": string }; Returns: number
                            },
 "publish_platform_feed_post": {
-  Args: { p_id: string; p_title: string; p_body: string; p_reason: string };
+  Args: { p_id: string; p_title: string; p_body: string; p_reason: string; p_media?: Json };
   Returns: undefined;
 },
 "send_support_message": {

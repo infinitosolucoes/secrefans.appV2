@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaffMfa } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
+import { platformMediaSchema } from "./platform-post-media";
 
 const announcementFields = z.object({
   requestId: z.string().uuid(),
@@ -19,7 +20,7 @@ const announcementSchema = announcementFields.extend({
 });
 
 const platformPostSchema = announcementFields.extend({
-  body: z.string().trim().min(1).max(2000),
+  body: z.string().trim().max(2000),
 });
 
 export interface AnnouncementResult {
@@ -77,6 +78,7 @@ export async function sendAnnouncementAction(
 export async function publishPlatformPostAction(
   previous: AnnouncementResult | null,
   formData: FormData,
+  media: unknown,
 ): Promise<AnnouncementResult> {
   await requireStaffMfa("announcements.send");
   const failure = (message: string): AnnouncementResult => ({
@@ -86,16 +88,23 @@ export async function publishPlatformPostAction(
   });
   const parsed = platformPostSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return failure("Confira os campos e a confirmação de publicação.");
+  const attachments = platformMediaSchema.safeParse(media);
+  if (!attachments.success) return failure("Confira os arquivos selecionados.");
 
   const { requestId, title, body, reason } = parsed.data;
+  if (!body && attachments.data.length === 0) {
+    return failure("Escreva uma mensagem ou adicione uma foto ou vídeo.");
+  }
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("publish_platform_feed_post", {
     p_id: requestId,
     p_title: title,
     p_body: body,
     p_reason: reason,
+    ...(attachments.data.length ? { p_media: attachments.data } : {}),
   });
   if (error?.code === "42501") return failure("Acesso negado.");
+  if (error?.code === "22023") return failure("Confira os campos e os arquivos selecionados.");
   if (error?.code === "23505") {
     return failure(
       "Este formulário já publicou no feed. Recarregue a página para publicar novamente.",

@@ -35,7 +35,11 @@ export function mediaKindOf(file: File): MediaKind | null {
 }
 
 /** Validação rápida (tipo e tamanho) antes de aceitar o arquivo na lista. */
-export function quickCheck(file: File, allowVideo = true): string | null {
+export function quickCheck(
+  file: File,
+  allowVideo = true,
+  maxVideoBytes = MAX_VIDEO_BYTES,
+): string | null {
   const kind = mediaKindOf(file);
   if (!kind || (kind === "video" && !allowVideo))
     return allowVideo
@@ -43,13 +47,18 @@ export function quickCheck(file: File, allowVideo = true): string | null {
       : "Use fotos JPG, PNG ou WEBP.";
   if (kind === "image" && file.size > MAX_SOURCE_IMAGE_BYTES)
     return "Cada foto pode ter até 25 MB.";
-  if (kind === "video" && file.size > MAX_VIDEO_BYTES) return "Cada vídeo pode ter até 100 MB.";
+  if (kind === "video" && file.size > maxVideoBytes)
+    return `Cada vídeo pode ter até ${maxVideoBytes / (1024 * 1024)} MB.`;
   return null;
 }
 
 /** Envia um arquivo para `<basePath>/<uuid>.<ext>` no bucket privado. Lança Error com mensagem amigável. */
-export async function uploadMedia(file: File, basePath: string): Promise<UploadedMedia> {
-  const supabase = browserSupabase().storage.from(POST_MEDIA_BUCKET);
+export async function uploadMedia(
+  file: File,
+  basePath: string,
+  bucket = POST_MEDIA_BUCKET,
+): Promise<UploadedMedia> {
+  const supabase = browserSupabase().storage.from(bucket);
   const kind = mediaKindOf(file);
   if (kind === "image") {
     const { blob, width, height } = await reencodeImage(file, MAX_IMAGE_DIMENSION);
@@ -98,7 +107,7 @@ export async function uploadMedia(file: File, basePath: string): Promise<Uploade
   throw new Error("Tipo de arquivo não suportado.");
 }
 
-export async function removeUploaded(items: UploadedMedia[]) {
+export async function removeUploaded(items: UploadedMedia[], bucket = POST_MEDIA_BUCKET) {
   const paths = items.flatMap((i) => (i.poster ? [i.path, i.poster] : [i.path]));
-  if (paths.length) await browserSupabase().storage.from(POST_MEDIA_BUCKET).remove(paths);
+  if (paths.length) await browserSupabase().storage.from(bucket).remove(paths);
 }

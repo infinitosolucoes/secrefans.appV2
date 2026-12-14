@@ -8,7 +8,7 @@ import { requireStaffMfa } from "@/server/auth/session";
 export const metadata: Metadata = { title: "Comunicados · Admin" };
 
 export default async function Page() {
-  await requireStaffMfa("announcements.send");
+  const user = await requireStaffMfa("announcements.send");
 
   return (
     <>
@@ -35,7 +35,7 @@ export default async function Page() {
           <p className="mb-4 text-ink-muted">
             Aparece em Seguindo e Para você para fãs e criadores.
           </p>
-          <AnnouncementForm requestId={randomUUID()} feed />
+          <AnnouncementForm requestId={randomUUID()} feedUserId={user.id} />
         </section>
       </div>
     </>

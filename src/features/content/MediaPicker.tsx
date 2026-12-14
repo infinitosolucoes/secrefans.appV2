@@ -19,6 +19,7 @@ export function MediaPicker({
   onChange,
   max,
   allowVideo = true,
+  maxVideoBytes,
   error,
   onError,
   label = "Adicionar",
@@ -27,6 +28,7 @@ export function MediaPicker({
   onChange: (files: PickedFile[]) => void;
   max: number;
   allowVideo?: boolean;
+  maxVideoBytes?: number;
   error?: string;
   onError: (message: string | null) => void;
   label?: string;
@@ -41,8 +43,9 @@ export function MediaPicker({
     let problem: string | null = null;
     const next: PickedFile[] = [];
     for (const file of Array.from(list)) {
-      const issue = quickCheck(file, allowVideo);
+      const issue = quickCheck(file, allowVideo, maxVideoBytes);
       if (issue) problem = issue;
+      else if (files.length + next.length === max) problem = `No máximo ${max} arquivos.`;
       else
         next.push({
           id: crypto.randomUUID(),
@@ -51,8 +54,7 @@ export function MediaPicker({
           preview: URL.createObjectURL(file),
         });
     }
-    if (files.length + next.length > max) problem = `No máximo ${max} arquivos.`;
-    onChange([...files, ...next].slice(0, max));
+    onChange([...files, ...next]);
     onError(problem);
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -61,6 +63,7 @@ export function MediaPicker({
     const gone = files.find((f) => f.id === id);
     if (gone) URL.revokeObjectURL(gone.preview);
     onChange(files.filter((f) => f.id !== id));
+    onError(null);
   }
 
   return (

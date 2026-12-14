@@ -7,9 +7,10 @@ import { Avatar } from "@/components/domain/Avatar";
 import { Alert, buttonClasses, EmptyState, LinkTabs } from "@/components/ui";
 import { requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
-import { PostCard } from "@/features/content/PostCard";
+import { MediaGallery, PostCard } from "@/features/content/PostCard";
 import { FollowButton } from "@/features/content/interactions";
 import { getFeed } from "@/features/content/queries";
+import { getPlatformFeed } from "@/features/super-admin/platform-feed-queries";
 import { formatRelative } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Feed" };
@@ -29,7 +30,7 @@ export default async function Page({
   const tab = aba === "para-voce" ? "para-voce" : "seguindo";
   const supabase = await createServerSupabase();
 
-  const [{ posts, followingCount }, { data: suggestions }, { data: platformPosts }] =
+  const [{ posts, followingCount }, { data: suggestions }, platformPosts] =
     await Promise.all([
       getFeed({ tab, userId: user.id }),
       supabase
@@ -39,12 +40,7 @@ export default async function Page({
         .neq("id", user.id)
         .order("created_at", { ascending: false })
         .limit(12),
-      supabase
-        .from("platform_feed_posts")
-        .select("id, title, body, published_at")
-        .order("published_at", { ascending: false })
-        .order("id")
-        .limit(20),
+      getPlatformFeed(supabase),
     ]);
   const entries = [
     ...posts.map((post) => ({
@@ -52,7 +48,7 @@ export default async function Page({
       post,
       publishedAt: post.publishedAt ?? "",
     })),
-    ...(platformPosts ?? []).map((post) => ({
+    ...platformPosts.map((post) => ({
       kind: "platform" as const,
       post,
       publishedAt: post.published_at,
@@ -153,9 +149,12 @@ export default async function Page({
                     <h2 className="type-feature-title text-ink [overflow-wrap:anywhere]">
                       {post.title}
                     </h2>
-                    <p className="mt-2 whitespace-pre-wrap type-body text-ink [overflow-wrap:anywhere]">
-                      {post.body}
-                    </p>
+                    {post.body && (
+                      <p className="mt-2 whitespace-pre-wrap type-body text-ink [overflow-wrap:anywhere]">
+                        {post.body}
+                      </p>
+                    )}
+                    <MediaGallery media={post.media} className="mt-3" />
                   </article>
                 ),
               )
