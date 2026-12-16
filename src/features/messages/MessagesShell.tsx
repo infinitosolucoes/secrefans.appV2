@@ -3,6 +3,8 @@ import { Avatar } from "@/components/domain/Avatar";
 import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
 import type { InboxItem } from "./queries";
+import { MessageReceipt } from "./MessageReceipt";
+import { OnlineIndicator } from "./ChatPresence";
 
 /**
  * Casca de duas colunas do canvas "Mensagens": lista de conversas à esquerda e a conversa aberta
@@ -43,7 +45,10 @@ export function MessagesShell({
                 on ? "border-accent bg-surface-alt" : "border-transparent hover:bg-surface-alt",
               )}
             >
-              <Avatar path={c.otherAvatar} name={c.otherName} className="size-[46px]" />
+              <span className="relative shrink-0">
+                <Avatar path={c.otherAvatar} name={c.otherName} className="size-[46px]" />
+                <OnlineIndicator id={c.otherId} />
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="truncate type-label font-bold text-ink">
@@ -63,6 +68,7 @@ export function MessagesShell({
                       c.unread ? "text-ink" : "text-ink-muted",
                     )}
                   >
+                    <MessageReceipt status={c.receipt} />
                     {c.preview}
                   </p>
                   {c.unread > 0 && (

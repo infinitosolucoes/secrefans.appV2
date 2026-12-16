@@ -7,6 +7,7 @@ import { formatBRL } from "@/features/content/constants";
 import { checkoutHref } from "@/features/commerce/constants";
 import { deleteMessageAction } from "./actions";
 import type { ChatMessage } from "./queries";
+import { MessageReceipt } from "./MessageReceipt";
 
 export function MessageBubble({
   message: m,
@@ -86,6 +87,7 @@ export function MessageBubble({
           )}
         >
           <time dateTime={m.createdAt}>{formatRelative(m.createdAt)}</time>
+          <MessageReceipt status={m.receipt} bubble />
           {paid && !m.mine && m.unlocked && <span>· desbloqueada</span>}
           {m.mine && !m.deleted && (
             <form action={deleteMessageAction}>

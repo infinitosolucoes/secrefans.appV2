@@ -1,6 +1,7 @@
 import "server-only";
-import { createServerSupabase } from "@/server/auth/supabase";
-import { authorizedMediaUrls } from "@/server/age-verification/media";
+import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
+import { POST_MEDIA_BUCKET } from "@/features/content/constants";
+import { receiptStatus, type ReceiptStatus } from "./receipts";
 
 /** URLs assinadas curtas (mesmo prazo dos posts). */
 const SIGNED_URL_TTL = 600;
@@ -13,6 +14,7 @@ export interface InboxItem {
   otherAvatar: string | null;
   iAmCreator: boolean;
   preview: string;
+  receipt: ReceiptStatus | null;
   lastAt: string | null;
   unread: number;
 }
@@ -29,6 +31,8 @@ export interface ChatMessage {
   id: string;
   senderId: string;
   mine: boolean;
+  receipt: ReceiptStatus | null;
+  pendingRead: boolean;
   body: string;
   priceCents: number | null;
   deleted: boolean;
@@ -46,6 +50,7 @@ export interface ConversationView {
   iAmCreator: boolean;
   other: { id: string; handle: string; name: string; avatar: string | null };
   messages: ChatMessage[];
+  hasOlder: boolean;
   blockedByMe: boolean;
 }
 
@@ -70,10 +75,13 @@ export async function getInbox(userId: string): Promise<InboxItem[]> {
   const { data } = await supabase
     .from("conversations")
     .select(
-      "id, creator_id, fan_id, last_message_at, last_message_preview, creator_unread, fan_unread",
+      "id, creator_id, fan_id, last_message_at, last_message_preview, creator_unread, fan_unread, messages(sender_id, deleted_at, delivered_at, read_at)",
     )
     .not("last_message_at", "is", null)
     .order("last_message_at", { ascending: false })
+    .order("created_at", { referencedTable: "messages", ascending: false })
+    .order("id", { referencedTable: "messages", ascending: false })
+    .limit(1, { referencedTable: "messages" })
     .limit(200);
   const rows = data ?? [];
   const others = rows.map((c) => (c.creator_id === userId ? c.fan_id : c.creator_id));
@@ -89,7 +97,8 @@ export async function getInbox(userId: string): Promise<InboxItem[]> {
       otherName: p?.name || "Usuário",
       otherAvatar: p?.avatar ?? null,
       iAmCreator,
-      preview: c.last_message_preview,
+      preview: c.messages[0]?.deleted_at ? "Mensagem apagada" : c.last_message_preview,
+      receipt: receiptStatus(c.messages[0], userId),
       lastAt: c.last_message_at,
       unread: iAmCreator ? c.creator_unread : c.fan_unread,
     };
@@ -111,6 +120,7 @@ export async function getUnreadTotal(userId: string): Promise<number> {
 export async function getConversation(
   id: string,
   userId: string,
+  page = 1,
 ): Promise<ConversationView | null> {
   const supabase = await createServerSupabase();
   const { data: conv } = await supabase
@@ -125,10 +135,13 @@ export async function getConversation(
   const [{ data: msgs }, profiles, { data: block }] = await Promise.all([
     supabase
       .from("messages")
-      .select("id, sender_id, body, price_cents, deleted_at, created_at")
+      .select(
+        "id, sender_id, body, price_cents, deleted_at, created_at, delivered_at, read_at, pending_unread",
+      )
       .eq("conversation_id", id)
       .order("created_at", { ascending: false })
-      .limit(100),
+      .order("id", { ascending: false })
+      .range((page - 1) * 100, page * 100),
     profilesById([otherId]),
     supabase
       .from("user_blocks")
@@ -137,7 +150,7 @@ export async function getConversation(
       .eq("blocked_id", otherId)
       .maybeSingle(),
   ]);
-  const rows = (msgs ?? []).reverse();
+  const rows = (msgs ?? []).slice(0, 100).reverse();
 
   // Quais mensagens pagas o leitor já comprou.
   const paidIds = rows
@@ -164,7 +177,13 @@ export async function getConversation(
   const paths = mediaRows.flatMap((r) =>
     r.items.flatMap((i) => (i.poster_path ? [i.storage_path, i.poster_path] : [i.storage_path])),
   );
-  const urlByPath = await authorizedMediaUrls(supabase, paths, SIGNED_URL_TTL);
+  const urlByPath = new Map<string, string>();
+  if (paths.length) {
+    const { data: signed } = await createServiceSupabase()
+      .storage.from(POST_MEDIA_BUCKET)
+      .createSignedUrls(paths, SIGNED_URL_TTL);
+    for (const s of signed ?? []) if (s.path && s.signedUrl) urlByPath.set(s.path, s.signedUrl);
+  }
   const mediaById = new Map(
     mediaRows.map((r) => [
       r.id,
@@ -197,12 +216,15 @@ export async function getConversation(
       avatar: p?.avatar ?? null,
     },
     blockedByMe: Boolean(block),
+    hasOlder: (msgs?.length ?? 0) > 100,
     messages: rows.map((m) => {
       const mine = m.sender_id === userId;
       return {
         id: m.id,
         senderId: m.sender_id,
         mine,
+        receipt: receiptStatus(m, userId),
+        pendingRead: !mine && m.pending_unread,
         body: m.body,
         priceCents: m.price_cents,
         deleted: Boolean(m.deleted_at),

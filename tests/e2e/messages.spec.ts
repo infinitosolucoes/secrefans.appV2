@@ -64,7 +64,8 @@ test.beforeAll(async () => {
   );
 });
 
-test("fã abre conversa pelo perfil e envia mensagem", async ({ page }) => {
+test("fã envia e acompanha entrega e leitura em tempo real", async ({ page, browser }) => {
+  test.setTimeout(180000);
   await login(page, USERS.fan.email);
   await page.goto("/criador_teste");
   await page.getByRole("button", { name: "Mensagem" }).click();
@@ -76,13 +77,64 @@ test("fã abre conversa pelo perfil e envia mensagem", async ({ page }) => {
   await expect(
     page.getByRole("list", { name: "Mensagens da conversa" }).getByText("Oi! Adoro seu conteúdo🔥"),
   ).toBeVisible();
+  const chat = page.getByRole("list", { name: "Mensagens da conversa" });
+  await expect(chat.getByLabel("Enviada")).toBeVisible();
+  const creator = await browser.newPage();
+  try {
+    await login(creator, USERS.creator.email);
+    await creator.goto("/mensagens");
+    await expect(creator.getByLabel(/não lidas/).first()).toBeVisible();
+    await expect(chat.getByLabel("Entregue")).toBeVisible({ timeout: 15000 });
+    const online = page.getByText("Online", { exact: true });
+    await expect(online).toBeVisible({ timeout: 25000 });
+    await expect(
+      creator.getByRole("navigation", { name: "Conversas" }).getByLabel("Online"),
+    ).toBeVisible();
+    const toggle = creator.getByRole("switch", { name: "Mostrar quando estou online" });
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await expect(online).toBeHidden({ timeout: 25000 });
+    await toggle.click();
+    await expect(online).toBeVisible({ timeout: 25000 });
+    await creator.addInitScript(() => {
+      Object.defineProperty(document, "hasFocus", { configurable: true, value: () => false });
+    });
+    await creator.goto(page.url());
+    await expect(creator.getByText("Online", { exact: true })).toBeVisible();
+    await expect(creator.getByRole("list", { name: "Mensagens da conversa" })).toBeVisible();
+    await expect(creator.getByLabel(/não lidas/).first()).toBeAttached();
+    await creator.evaluate(() => {
+      Object.defineProperty(document, "hasFocus", { configurable: true, value: () => true });
+      window.dispatchEvent(new Event("focus"));
+    });
+    await expect(chat.getByLabel("Lida")).toBeVisible({ timeout: 15000 });
+    await expect(chat.getByLabel("Lida")).toHaveClass(/text-green-/);
+    await expect(chat.getByLabel("Lida").locator("svg")).toHaveClass(/lucide-check-check/);
+    await page.reload();
+    await expect(chat.getByLabel("Lida")).toBeVisible();
+    await page.goto("/mensagens");
+    await expect(
+      page.getByRole("navigation", { name: "Conversas" }).getByLabel("Lida"),
+    ).toBeVisible();
+    const reply = creator.getByRole("list", { name: "Mensagens da conversa" });
+    await creator.getByRole("textbox", { name: "Mensagem" }).fill("Obrigado pelo carinho!");
+    await creator.getByRole("button", { name: "Enviar", exact: true }).click();
+    await expect(reply.getByLabel("Entregue")).toBeVisible({ timeout: 15000 });
+    await page.goto(creator.url());
+    await page.bringToFront();
+    await expect(reply.getByLabel("Lida")).toBeVisible({ timeout: 15000 });
+    await expect(reply.getByLabel("Lida")).toHaveClass(/text-green-/);
+    await expect(page.getByText("Online", { exact: true })).toBeVisible();
+    await expect(chat.getByText("Obrigado pelo carinho!")).toBeVisible();
+  } finally {
+    await creator.close();
+  }
 });
 
-test("criador vê a não lida e responde com mensagem paga (foto)", async ({ page }) => {
+test("criador responde com mensagem paga (foto)", async ({ page }) => {
   await login(page, USERS.creator.email);
   await page.goto("/mensagens");
-  await expect(page.getByLabel(/não lidas/).first()).toBeVisible();
-  await page.getByRole("link", { name: /Adoro seu conteúdo/ }).click();
+  await page.getByRole("link", { name: /Obrigado pelo carinho/ }).click();
   await expect(page.getByText("Oi! Adoro seu conteúdo")).toBeVisible();
   await page.getByLabel("Anexar fotos ou vídeos").setInputFiles({
     name: "foto.png",

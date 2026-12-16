@@ -355,14 +355,14 @@ isOneToOne: false
                   ]
                 },"messages": {
                   Row: {
-                    "body": string,"broadcast_id": string | null,"content_attestation_version": string | null,"content_attested_at": string | null,"conversation_id": string,"created_at": string,"deleted_at": string | null,"id": string,"price_cents": number | null,"sender_id": string
+                    "body": string,"broadcast_id": string | null,"content_attestation_version": string | null,"content_attested_at": string | null,"conversation_id": string,"created_at": string,"deleted_at": string | null,"id": string,"price_cents": number | null,"sender_id": string,"delivered_at": string | null,"read_at": string | null,"pending_unread": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id": string,"created_at"?: string,"deleted_at"?: string | null,"id": string,"price_cents"?: number | null,"sender_id": string
+                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id": string,"created_at"?: string,"deleted_at"?: string | null,"id": string,"price_cents"?: number | null,"sender_id": string,"delivered_at"?: string | null,"read_at"?: string | null,"pending_unread"?: boolean
                   }
                   Update: {
-                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"price_cents"?: number | null,"sender_id"?: string
+                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"price_cents"?: number | null,"sender_id"?: string,"delivered_at"?: string | null,"read_at"?: string | null,"pending_unread"?: boolean
                   }
                   Relationships: [
                     {
@@ -1182,6 +1182,9 @@ isOneToOne: false
 "mark_conversation_read":
 { Args: { "p_conversation_id": string }; Returns: undefined
                            },
+"sync_chat_presence": { Args: { p_contacts?: string[]; p_visible?: boolean }; Returns: { show_online: boolean; online_ids: string[] }[] },
+"mark_messages_delivered": { Args: { p_ids: string[] }; Returns: undefined },
+"mark_messages_read": { Args: { p_conversation_id: string; p_ids: string[] }; Returns: undefined },
 "mark_notifications_read":
 { Args: { "p_ids"?: (number)[] }; Returns: undefined
                            },

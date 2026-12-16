@@ -9,7 +9,7 @@ import { requireUser } from "@/server/auth/session";
 import { setDmPolicyAction } from "@/features/messages/actions";
 import { getDmPolicy, getInbox } from "@/features/messages/queries";
 import { MessagesShell } from "@/features/messages/MessagesShell";
-import { RealtimeRefresher } from "@/features/messages/RealtimeRefresher";
+import { PresenceSwitch } from "@/features/messages/ChatPresence";
 import { SUPPORT_PATH } from "@/features/support/constants";
 
 export const metadata: Metadata = { title: "Mensagens" };
@@ -30,8 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   ]);
 
   return (
-    <AppShell user={user} active="/mensagens">
-      <RealtimeRefresher />
+    <AppShell user={user} active="/mensagens" chatContacts={inbox.map((c) => c.otherId)}>
       <PageHeader
         title="Mensagens"
         actions={
@@ -49,6 +48,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
         }
       />
       <div className="mb-5 flex flex-col gap-5">
+        <PresenceSwitch />
         {erro && <Alert tone="error">{ERRORS[erro] ?? ERRORS.P0002}</Alert>}
 
         {isCreator && (

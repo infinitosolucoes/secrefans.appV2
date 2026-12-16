@@ -32,6 +32,8 @@ import { ThemeSwitch } from "./ThemeSwitch";
 import { signOutAction } from "@/features/identity/actions";
 import { switchViewModeAction } from "@/features/identity/view-mode-actions";
 import type { SessionUser } from "@/server/auth/session";
+import { RealtimeRefresher } from "@/features/messages/RealtimeRefresher";
+import { ChatPresence } from "@/features/messages/ChatPresence";
 import { getUnreadTotal } from "@/features/messages/queries";
 import { getUnreadNotifications } from "@/features/notifications/queries";
 
@@ -502,10 +504,12 @@ function UnreadBadge({
  * a topbar ganha a pílula "Studio" e a sidebar troca para o menu do criador.
  */
 export async function AppShell({
+  chatContacts,
   user,
   active,
   children,
 }: {
+  chatContacts?: string[];
   user: SessionUser | null;
   active?: string;
   children: React.ReactNode;
@@ -517,6 +521,7 @@ export async function AppShell({
   const area = user?.roles.includes("creator") && isStudioPath(active) ? "studio" : "app";
   return (
     <>
+      {user && <RealtimeRefresher userId={user.id} inChat={active === "/mensagens"} />}
       <Topbar user={user} active={active} area={area} unreadNotifications={unreadNotifications} />
       <div className="flex min-h-[calc(100dvh-73px)] claro:min-h-[calc(100dvh-64px)] claro:bg-surface-alt">
         <Sidebar
@@ -527,7 +532,7 @@ export async function AppShell({
           unreadNotifications={unreadNotifications}
         />
         <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
-          <div className="mx-auto max-w-[1240px]">{children}</div>
+          <div className="mx-auto max-w-[1240px]">{user ? <ChatPresence key={user.id} contacts={chatContacts}>{children}</ChatPresence> : children}</div>
         </main>
       </div>
       <BottomNav

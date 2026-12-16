@@ -13,29 +13,48 @@ import { MessageBubble } from "@/features/messages/MessageBubble";
 import { MessageComposer } from "@/features/messages/MessageComposer";
 import { MessagesShell } from "@/features/messages/MessagesShell";
 import { getConversation, getInbox } from "@/features/messages/queries";
-import { RealtimeRefresher } from "@/features/messages/RealtimeRefresher";
+import { ReadReceipts } from "@/features/messages/RealtimeRefresher";
+import { OnlineIndicator } from "@/features/messages/ChatPresence";
 
 export const metadata: Metadata = { title: "Conversa", robots: { index: false } };
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ pagina?: string }>;
+}) {
   const { id } = await params;
+  const page = Number((await searchParams).pagina ?? 1);
+  if (!Number.isSafeInteger(page * 100) || page < 1 || !Number.isInteger(page)) notFound();
   if (!UUID_RE.test(id)) notFound();
   const user = await requireUser(`/mensagens/${id}`);
-  const [conv, inbox] = await Promise.all([getConversation(id, user.id), getInbox(user.id)]);
+  const [conv, inbox] = await Promise.all([getConversation(id, user.id, page), getInbox(user.id)]);
   if (!conv) notFound();
   const pill =
     "inline-flex h-10 items-center gap-2 rounded-pill border border-border px-4 type-label text-ink hover:border-accent";
 
   return (
-    <AppShell user={user} active="/mensagens">
-      <RealtimeRefresher conversationId={conv.id} />
+    <AppShell
+      user={user}
+      active="/mensagens"
+      chatContacts={[conv.other.id, ...inbox.map((c) => c.otherId)]}
+    >
+      <ReadReceipts
+        conversationId={conv.id}
+        pendingIds={conv.messages.filter((m) => m.pendingRead).map((m) => m.id)}
+      />
       <h1 className="mb-6 text-[34px] leading-10 font-extrabold text-ink">Mensagens</h1>
       <MessagesShell inbox={inbox} activeId={conv.id}>
         <header className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
           <Link href="/mensagens" className="type-label text-accent-text hover:underline lg:hidden">
             ←
           </Link>
-          <Avatar path={conv.other.avatar} name={conv.other.name} className="size-[46px]" />
+          <span className="relative shrink-0">
+            <Avatar path={conv.other.avatar} name={conv.other.name} className="size-[46px]" />
+            <OnlineIndicator id={conv.other.id} />
+          </span>
           <div className="min-w-0 flex-1">
             {conv.other.handle ? (
               <Link
@@ -47,9 +66,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             ) : (
               <p className="type-body-strong text-ink">{conv.other.name}</p>
             )}
-            {conv.other.handle && (
-              <p className="type-caption text-ink-muted">@{conv.other.handle}</p>
-            )}
+            <p className="flex flex-wrap gap-x-2 type-caption text-ink-muted">
+              {conv.other.handle && <span>@{conv.other.handle}</span>}
+              <OnlineIndicator id={conv.other.id} label />
+            </p>
           </div>
           <form action={toggleBlockAction}>
             <input type="hidden" name="otherId" value={conv.other.id} />
@@ -64,7 +84,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 py-5">
-          {conv.messages.length === 0 ? (
+          {conv.hasOlder && (
+            <Link className={pill} href={`/mensagens/${id}?pagina=${page + 1}`}>
+              Mensagens anteriores
+            </Link>
+          )}
+          {conv.messages.length === 0 && page === 1 ? (
             <p className="py-8 text-center type-body text-ink-muted">
               Diga olá! As mensagens são privadas entre vocês dois.
             </p>
@@ -74,6 +99,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <MessageBubble key={m.id} message={m} conversationId={conv.id} />
               ))}
             </ol>
+          )}
+          {page > 1 && (
+            <Link className={pill} href={`/mensagens/${id}?pagina=${page - 1}`}>
+              Mensagens mais recentes
+            </Link>
           )}
         </div>
 

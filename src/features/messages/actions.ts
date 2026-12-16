@@ -128,12 +128,6 @@ export async function sendBroadcastAction(
   };
 }
 
-export async function markReadAction(conversationId: string): Promise<void> {
-  if (!UUID_RE.test(conversationId)) return;
-  await requireUser("/mensagens");
-  const supabase = await createServerSupabase();
-  await supabase.rpc("mark_conversation_read", { p_conversation_id: conversationId });
-}
 
 export async function deleteMessageAction(fd: FormData): Promise<void> {
   await requireUser("/mensagens");
