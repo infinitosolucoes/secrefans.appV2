@@ -33,6 +33,7 @@ export interface ChatMessage {
   mine: boolean;
   receipt: ReceiptStatus | null;
   pendingRead: boolean;
+  voiceSeconds: number | null;
   body: string;
   priceCents: number | null;
   deleted: boolean;
@@ -136,7 +137,7 @@ export async function getConversation(
     supabase
       .from("messages")
       .select(
-        "id, sender_id, body, price_cents, deleted_at, created_at, delivered_at, read_at, pending_unread",
+        "id, sender_id, body, price_cents, deleted_at, created_at, delivered_at, read_at, pending_unread, voice_seconds",
       )
       .eq("conversation_id", id)
       .order("created_at", { ascending: false })
@@ -225,6 +226,7 @@ export async function getConversation(
         mine,
         receipt: receiptStatus(m, userId),
         pendingRead: !mine && m.pending_unread,
+        voiceSeconds: m.voice_seconds,
         body: m.body,
         priceCents: m.price_cents,
         deleted: Boolean(m.deleted_at),

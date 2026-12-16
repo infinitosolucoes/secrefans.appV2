@@ -355,14 +355,14 @@ isOneToOne: false
                   ]
                 },"messages": {
                   Row: {
-                    "body": string,"broadcast_id": string | null,"content_attestation_version": string | null,"content_attested_at": string | null,"conversation_id": string,"created_at": string,"deleted_at": string | null,"id": string,"price_cents": number | null,"sender_id": string,"delivered_at": string | null,"read_at": string | null,"pending_unread": boolean
+                    "body": string,"broadcast_id": string | null,"content_attestation_version": string | null,"content_attested_at": string | null,"conversation_id": string,"created_at": string,"deleted_at": string | null,"id": string,"price_cents": number | null,"sender_id": string,"delivered_at": string | null,"read_at": string | null,"pending_unread": boolean,"voice_seconds": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id": string,"created_at"?: string,"deleted_at"?: string | null,"id": string,"price_cents"?: number | null,"sender_id": string,"delivered_at"?: string | null,"read_at"?: string | null,"pending_unread"?: boolean
+                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id": string,"created_at"?: string,"deleted_at"?: string | null,"id": string,"price_cents"?: number | null,"sender_id": string,"delivered_at"?: string | null,"read_at"?: string | null,"pending_unread"?: boolean,"voice_seconds"?: number | null
                   }
                   Update: {
-                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"price_cents"?: number | null,"sender_id"?: string,"delivered_at"?: string | null,"read_at"?: string | null,"pending_unread"?: boolean
+                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"price_cents"?: number | null,"sender_id"?: string,"delivered_at"?: string | null,"read_at"?: string | null,"pending_unread"?: boolean,"voice_seconds"?: number | null
                   }
                   Relationships: [
                     {
@@ -1182,6 +1182,7 @@ isOneToOne: false
 "mark_conversation_read":
 { Args: { "p_conversation_id": string }; Returns: undefined
                            },
+"send_voice_message": { Args: { p_conversation_id: string; p_message_id: string }; Returns: string },
 "signal_chat_typing": { Args: { p_conversation_id: string; p_typing: boolean }; Returns: undefined },
 "sync_conversation_presence": { Args: { p_contact: string; p_contacts: string[]; p_visible?: boolean }; Returns: { show_online: boolean; online_ids: string[]; last_seen_at: string | null }[] },
 "sync_chat_presence": { Args: { p_contacts?: string[]; p_visible?: boolean }; Returns: { show_online: boolean; online_ids: string[] }[] },

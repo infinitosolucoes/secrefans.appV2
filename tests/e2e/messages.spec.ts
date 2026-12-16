@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { login, serviceClient, TINY_PNG, USERS } from "./helpers";
+import type { Page } from "@playwright/test";
 
 /**
  * S6: fã abre conversa e manda mensagem; criador responde com mensagem paga (foto);
@@ -235,4 +236,99 @@ test("criador recebe notificações e vê a venda no extrato (com CSV)", async (
   expect(csv.status()).toBe(200);
   expect(csv.headers()["content-type"]).toContain("text/csv");
   expect(await csv.text()).toContain("Mensagem paga;");
+});
+
+test.use({
+  launchOptions: {
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+  },
+});
+
+test.describe("mensagens de voz", () => {
+  test("grava, ouve, descarta e envia áudio nos dois sentidos", async ({
+    page,
+    browser,
+    request,
+  }) => {
+    test.setTimeout(180000);
+    await login(page, USERS.fan.email);
+    await page.goto("/criador_teste");
+    await page.getByRole("button", { name: "Mensagem", exact: true }).click();
+    await page.waitForURL(/\/mensagens\/[0-9a-f-]{36}$/);
+    const creator = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
+    async function record(p: Page) {
+      await button(p, "Gravar áudio").click();
+      await expect(p.getByRole("timer")).toContainText("0:01");
+      await button(p, "Parar gravação").click();
+      const preview = p.getByLabel("Ouvir antes de enviar");
+      await expect(preview).toBeVisible();
+      await preview.evaluate(async (el: HTMLAudioElement) => {
+        el.muted = true;
+        await el.play();
+        el.pause();
+      });
+      expect(await preview.evaluate((el: HTMLAudioElement) => el.duration)).toBeGreaterThan(0.5);
+    }
+    try {
+      await login(creator, USERS.creator.email);
+      await creator.goto(page.url());
+      await page.evaluate(() => {
+        Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+          configurable: true,
+          value: () => Promise.reject(new DOMException("Sem permissão", "NotAllowedError")),
+        });
+      });
+      await button(page, "Gravar áudio").click();
+      await expect(page.getByText(/Microfone bloqueado/)).toBeVisible();
+      await page.reload();
+      await record(page);
+      await button(page, "Descartar áudio").click();
+      await expect(page.getByLabel("Mensagem de voz")).toHaveCount(0);
+      for (const [sender, receiver] of [
+        [page, creator],
+        [creator, page],
+      ] as const) {
+        const count = await sender.getByLabel("Mensagem de voz").count();
+        await record(sender);
+        if (sender === page) {
+          await page.route("**/api/mensagens/audio/**", (route) => route.abort(), { times: 1 });
+          await button(sender, "Enviar áudio").click();
+          await expect(sender.getByText(/Não foi possível enviar o áudio/)).toBeVisible();
+          await expect(sender.getByLabel("Ouvir antes de enviar")).toBeVisible();
+          await expect(receiver.getByLabel("Mensagem de voz")).toHaveCount(0);
+        }
+        const upload = sender.waitForResponse(
+          (r) => r.url().includes("/api/mensagens/audio/") && r.request().method() === "POST",
+        );
+        await button(sender, "Enviar áudio").click();
+        expect((await upload).status()).toBe(204);
+        await expect(receiver.getByLabel("Mensagem de voz")).toHaveCount(count + 1, {
+          timeout: 20000,
+        });
+        const audio = receiver.getByLabel("Mensagem de voz").last();
+        await audio.evaluate(async (el: HTMLAudioElement) => {
+          el.muted = true;
+          await el.play();
+        });
+        await expect
+          .poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime))
+          .toBeGreaterThan(0.1);
+        const path = await audio.getAttribute("src");
+        expect((await request.get(path!, { maxRedirects: 0 })).status()).toBe(404);
+        await expect(sender.getByLabel("Mensagem de voz")).toHaveCount(count + 1);
+        expect(
+          await receiver.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        ).toBe(true);
+      }
+      const url = await creator.getByLabel("Mensagem de voz").last().getAttribute("src");
+      await creator.getByLabel("Apagar mensagem").last().click();
+      await expect(page.getByLabel("Mensagem de voz")).toHaveCount(1);
+      expect((await page.request.get(url!, { maxRedirects: 0 })).status()).toBe(404);
+      await page.reload();
+      await expect(page.getByLabel("Mensagem de voz")).toHaveCount(1);
+    } finally {
+      await creator.close();
+    }
+  });
 });

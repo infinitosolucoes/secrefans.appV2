@@ -31,7 +31,20 @@ export function MessageBubble({
           <p className="type-body italic opacity-70">Mensagem apagada</p>
         ) : (
           <>
-            {m.body && <p className="whitespace-pre-line type-body">{m.body}</p>}
+            {m.voiceSeconds ? (
+              <div className="grid min-w-0 gap-1">
+                <audio
+                  controls
+                  preload="none"
+                  aria-label="Mensagem de voz"
+                  className="h-11 w-72 max-w-full"
+                  src={`/api/mensagens/audio/${m.id}`}
+                />
+                <span className="type-caption">{m.body}</span>
+              </div>
+            ) : (
+              m.body && <p className="whitespace-pre-line type-body">{m.body}</p>
+            )}
             {m.media.length > 0 && (
               <div className={cn("grid gap-2", m.media.length > 1 && "grid-cols-2")}>
                 {m.media.map((x, i) =>
