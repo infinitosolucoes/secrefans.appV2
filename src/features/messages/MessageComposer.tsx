@@ -16,6 +16,7 @@ import {
 } from "@/features/content/upload";
 import { EmojiPicker, insertAt } from "@/components/ui/EmojiPicker";
 import { sendBroadcastAction, sendMessageAction } from "./actions";
+import { useTypingSignal } from "./TypingIndicator";
 
 const MAX_FILES = 10;
 
@@ -35,6 +36,7 @@ export function MessageComposer({
   mode?: "chat" | "broadcast";
 }) {
   const router = useRouter();
+  const signalTyping = useTypingSignal(mode === "chat" ? conversationId : undefined);
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [paid, setPaid] = useState(false);
@@ -55,6 +57,7 @@ export function MessageComposer({
     );
     if (next.value.length > 2000) return;
     setBody(next.value);
+    signalTyping(true);
     requestAnimationFrame(() => {
       el?.focus();
       el?.setSelectionRange(next.cursor, next.cursor);
@@ -78,6 +81,7 @@ export function MessageComposer({
   };
 
   const submit = () => {
+    signalTyping(false);
     setError(null);
     setNotice(null);
     if (!body.trim() && files.length === 0) return;
@@ -182,7 +186,11 @@ export function MessageComposer({
       id="mensagem"
       aria-label="Mensagem"
       value={body}
-      onChange={(e) => setBody(e.target.value)}
+      onChange={(e) => {
+        setBody(e.target.value);
+        signalTyping(Boolean(e.target.value.trim()));
+      }}
+      onBlur={() => signalTyping(false)}
       maxLength={2000}
       placeholder={
         mode === "broadcast" ? "Escreva para todos os seus assinantes…" : "Escreva uma mensagem…"

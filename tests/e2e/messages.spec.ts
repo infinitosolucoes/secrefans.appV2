@@ -117,8 +117,13 @@ test("fã envia e acompanha entrega e leitura em tempo real", async ({ page, bro
       page.getByRole("navigation", { name: "Conversas" }).getByLabel("Lida"),
     ).toBeVisible();
     const reply = creator.getByRole("list", { name: "Mensagens da conversa" });
+    const typingInList = page.getByRole("navigation", { name: "Conversas" }).getByRole("status");
+    await expect(page.getByRole("switch", { name: "Mostrar quando estou online" })).toBeEnabled();
     await creator.getByRole("textbox", { name: "Mensagem" }).fill("Obrigado pelo carinho!");
+    await expect(typingInList).toHaveText("Digitando...");
+    await expect(page.getByText("Obrigado pelo carinho!")).toHaveCount(0);
     await creator.getByRole("button", { name: "Enviar", exact: true }).click();
+    await expect(typingInList).toHaveCount(0);
     await expect(reply.getByLabel("Entregue")).toBeVisible({ timeout: 15000 });
     await page.goto(creator.url());
     await page.bringToFront();
@@ -126,6 +131,24 @@ test("fã envia e acompanha entrega e leitura em tempo real", async ({ page, bro
     await expect(reply.getByLabel("Lida")).toHaveClass(/text-green-/);
     await expect(page.getByText("Online", { exact: true })).toBeVisible();
     await expect(chat.getByText("Obrigado pelo carinho!")).toBeVisible();
+    const fanInput = page.getByRole("textbox", { name: "Mensagem" });
+    const creatorInput = creator.getByRole("textbox", { name: "Mensagem" });
+    const onCreator = creator.locator("section[aria-label='Conversa'] header").getByRole("status");
+    const onFan = page.locator("section[aria-label='Conversa'] header").getByRole("status");
+    await fanInput.fill("Rascunho privado");
+    await expect(onCreator).toHaveText("Digitando...");
+    await expect(onFan).toHaveCount(0);
+    await expect(creator.getByText("Rascunho privado")).toHaveCount(0);
+    await expect(onCreator).toHaveCount(0, { timeout: 6000 });
+    await expect(creator.getByText("Online", { exact: true })).toBeVisible();
+    await creatorInput.fill("Rascunho do criador");
+    await expect(onFan).toHaveText("Digitando...");
+    await creatorInput.clear();
+    await expect(onFan).toHaveCount(0, { timeout: 2500 });
+    await fanInput.fill("Mais uma mensagem");
+    await expect(onCreator).toBeVisible();
+    await fanInput.blur();
+    await expect(onCreator).toHaveCount(0, { timeout: 2500 });
   } finally {
     await creator.close();
   }

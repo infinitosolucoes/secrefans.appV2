@@ -84,7 +84,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
           </form>
         )}
       </div>
-      <MessagesShell inbox={inbox}>
+      <MessagesShell userId={user.id} inbox={inbox}>
         <div className="grid flex-1 place-items-center p-8 text-center">
           <div>
             <p className="type-feature-title text-ink">

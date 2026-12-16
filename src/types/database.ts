@@ -1182,6 +1182,7 @@ isOneToOne: false
 "mark_conversation_read":
 { Args: { "p_conversation_id": string }; Returns: undefined
                            },
+"signal_chat_typing": { Args: { p_conversation_id: string; p_typing: boolean }; Returns: undefined },
 "sync_chat_presence": { Args: { p_contacts?: string[]; p_visible?: boolean }; Returns: { show_online: boolean; online_ids: string[] }[] },
 "mark_messages_delivered": { Args: { p_ids: string[] }; Returns: undefined },
 "mark_messages_read": { Args: { p_conversation_id: string; p_ids: string[] }; Returns: undefined },

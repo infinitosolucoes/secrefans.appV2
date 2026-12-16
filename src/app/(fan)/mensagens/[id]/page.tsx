@@ -15,6 +15,7 @@ import { MessagesShell } from "@/features/messages/MessagesShell";
 import { getConversation, getInbox } from "@/features/messages/queries";
 import { ReadReceipts } from "@/features/messages/RealtimeRefresher";
 import { OnlineIndicator } from "@/features/messages/ChatPresence";
+import { TypingIndicator } from "@/features/messages/TypingIndicator";
 
 export const metadata: Metadata = { title: "Conversa", robots: { index: false } };
 
@@ -46,7 +47,7 @@ export default async function Page({
         pendingIds={conv.messages.filter((m) => m.pendingRead).map((m) => m.id)}
       />
       <h1 className="mb-6 text-[34px] leading-10 font-extrabold text-ink">Mensagens</h1>
-      <MessagesShell inbox={inbox} activeId={conv.id}>
+      <MessagesShell userId={user.id} inbox={inbox} activeId={conv.id}>
         <header className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
           <Link href="/mensagens" className="type-label text-accent-text hover:underline lg:hidden">
             ←
@@ -68,7 +69,9 @@ export default async function Page({
             )}
             <p className="flex flex-wrap gap-x-2 type-caption text-ink-muted">
               {conv.other.handle && <span>@{conv.other.handle}</span>}
-              <OnlineIndicator id={conv.other.id} label />
+              <TypingIndicator conversationId={conv.id}>
+                <OnlineIndicator id={conv.other.id} label />
+              </TypingIndicator>
             </p>
           </div>
           <form action={toggleBlockAction}>
