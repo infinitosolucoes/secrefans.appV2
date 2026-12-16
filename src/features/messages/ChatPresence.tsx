@@ -3,9 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { browserSupabase } from "@/lib/supabase-browser";
 import { cn } from "@/lib/cn";
+import { formatLastSeen } from "@/lib/format";
 
 type Presence = {
   online: Set<string>;
+  lastSeen: { id: string; at: string } | null;
   visible: boolean | null;
   saving: boolean;
   error: boolean;
@@ -16,13 +18,16 @@ const PresenceContext = createContext<Presence | null>(null);
 
 export function ChatPresence({
   contacts,
+  activeContact,
   children,
 }: {
   contacts?: string[];
+  activeContact?: string;
   children: React.ReactNode;
 }) {
   const ids = [...new Set(contacts)].join(",");
   const [online, setOnline] = useState(new Set<string>());
+  const [lastSeen, setLastSeen] = useState<Presence["lastSeen"]>(null);
   const [visible, setVisible] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
@@ -40,18 +45,25 @@ export function ChatPresence({
         setError(false);
       }
       try {
-        const { data, error } = await browserSupabase()
-          .rpc("sync_chat_presence", {
-            p_contacts: ids ? ids.split(",") : [],
-            p_visible: preference,
-          })
-          .single();
+        const db = browserSupabase();
+        const args = { p_contacts: ids ? ids.split(",") : [], p_visible: preference };
+        const { data, error } = activeContact
+          ? await db
+              .rpc("sync_conversation_presence", { ...args, p_contact: activeContact })
+              .single()
+          : await db.rpc("sync_chat_presence", args).single();
         if (token !== request.current.version) return;
         if (error || !data) throw error;
         setVisible(data.show_online);
+        setLastSeen(
+          activeContact && "last_seen_at" in data && typeof data.last_seen_at === "string"
+            ? { id: activeContact, at: data.last_seen_at }
+            : null,
+        );
         if (ids) setOnline(new Set(data.online_ids));
       } catch {
         if (token === request.current.version) {
+          setLastSeen(null);
           setOnline(new Set());
           if (preference !== undefined) setError(true);
         }
@@ -62,7 +74,7 @@ export function ChatPresence({
         }
       }
     },
-    [ids],
+    [ids, activeContact],
   );
 
   useEffect(() => {
@@ -72,6 +84,7 @@ export function ChatPresence({
     }
     function clear() {
       if (!changing.current) requests.version++;
+      setLastSeen(null);
       setOnline(new Set());
     }
     function visibility() {
@@ -94,7 +107,7 @@ export function ChatPresence({
 
   return (
     <PresenceContext.Provider
-      value={{ online, visible, saving, error, toggle: () => void sync(!visible) }}
+      value={{ online, lastSeen, visible, saving, error, toggle: () => void sync(!visible) }}
     >
       {children}
     </PresenceContext.Provider>
@@ -128,7 +141,7 @@ export function PresenceSwitch() {
             )}
           />
         </span>
-        Mostrar quando estou online
+        Mostrar quando estou online e meu último acesso
       </button>
       {error && (
         <span role="alert" className="type-caption text-danger">
@@ -141,7 +154,11 @@ export function PresenceSwitch() {
 
 export function OnlineIndicator({ id, label = false }: { id: string; label?: boolean }) {
   const presence = useContext(PresenceContext);
-  if (!presence?.online.has(id)) return null;
+  if (!presence?.online.has(id)) {
+    if (!label || presence?.lastSeen?.id !== id) return null;
+    const text = formatLastSeen(presence.lastSeen.at);
+    return text ? <time dateTime={presence.lastSeen.at}>{text}</time> : null;
+  }
   if (label)
     return <span className="font-semibold text-green-400 claro:text-green-700">Online</span>;
   return (

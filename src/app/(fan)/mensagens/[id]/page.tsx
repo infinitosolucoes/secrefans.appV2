@@ -40,6 +40,7 @@ export default async function Page({
     <AppShell
       user={user}
       active="/mensagens"
+      activeContact={conv.other.id}
       chatContacts={[conv.other.id, ...inbox.map((c) => c.otherId)]}
     >
       <ReadReceipts

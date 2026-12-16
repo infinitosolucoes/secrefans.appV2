@@ -65,7 +65,7 @@ test.beforeAll(async () => {
 });
 
 test("fã envia e acompanha entrega e leitura em tempo real", async ({ page, browser }) => {
-  test.setTimeout(180000);
+  test.setTimeout(330000);
   await login(page, USERS.fan.email);
   await page.goto("/criador_teste");
   await page.getByRole("button", { name: "Mensagem" }).click();
@@ -89,11 +89,12 @@ test("fã envia e acompanha entrega e leitura em tempo real", async ({ page, bro
     await expect(online).toBeVisible({ timeout: 25000 });
     await expect(
       creator.getByRole("navigation", { name: "Conversas" }).getByLabel("Online"),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 25000 });
     const toggle = creator.getByRole("switch", { name: "Mostrar quando estou online" });
     await toggle.click();
     await expect(toggle).not.toBeChecked();
     await expect(online).toBeHidden({ timeout: 25000 });
+    await expect(page.getByText(/^Visto por último/)).toHaveCount(0);
     await toggle.click();
     await expect(online).toBeVisible({ timeout: 25000 });
     await creator.addInitScript(() => {
@@ -149,6 +150,17 @@ test("fã envia e acompanha entrega e leitura em tempo real", async ({ page, bro
     await expect(onCreator).toBeVisible();
     await fanInput.blur();
     await expect(onCreator).toHaveCount(0, { timeout: 2500 });
+    const conversation = page.url();
+    const offline = /^Visto por último (hoje|ontem) às \d{2}:\d{2}$/;
+    await creator.goto("about:blank");
+    await expect(page.getByText(offline)).toBeVisible({ timeout: 70000 });
+    await expect(online).toHaveCount(0);
+    await creator.goto(conversation);
+    await expect(online).toBeVisible({ timeout: 25000 });
+    await expect(page.getByText(offline)).toHaveCount(0);
+    await page.goto("about:blank");
+    await expect(creator.getByText(offline)).toBeVisible({ timeout: 70000 });
+    await expect(creator.getByText("Online", { exact: true })).toHaveCount(0);
   } finally {
     await creator.close();
   }

@@ -505,11 +505,13 @@ function UnreadBadge({
  */
 export async function AppShell({
   chatContacts,
+  activeContact,
   user,
   active,
   children,
 }: {
   chatContacts?: string[];
+  activeContact?: string;
   user: SessionUser | null;
   active?: string;
   children: React.ReactNode;
@@ -532,7 +534,7 @@ export async function AppShell({
           unreadNotifications={unreadNotifications}
         />
         <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
-          <div className="mx-auto max-w-[1240px]">{user ? <ChatPresence key={user.id} contacts={chatContacts}>{children}</ChatPresence> : children}</div>
+          <div className="mx-auto max-w-[1240px]">{user ? <ChatPresence key={user.id} contacts={chatContacts} activeContact={activeContact}>{children}</ChatPresence> : children}</div>
         </main>
       </div>
       <BottomNav
