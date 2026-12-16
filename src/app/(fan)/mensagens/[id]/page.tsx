@@ -57,11 +57,11 @@ export default async function Page({
             <Avatar path={conv.other.avatar} name={conv.other.name} className="size-[46px]" />
             <OnlineIndicator id={conv.other.id} />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 max-sm:basis-1/2">
             {conv.other.handle ? (
               <Link
                 href={`/${conv.other.handle}`}
-                className="type-body-strong text-ink hover:underline"
+                className="block truncate type-body-strong text-ink hover:underline"
               >
                 {conv.other.name}
               </Link>
@@ -69,7 +69,7 @@ export default async function Page({
               <p className="type-body-strong text-ink">{conv.other.name}</p>
             )}
             <p className="flex flex-wrap gap-x-2 type-caption text-ink-muted">
-              {conv.other.handle && <span>@{conv.other.handle}</span>}
+              {conv.other.handle && <span className="truncate">@{conv.other.handle}</span>}
               <TypingIndicator conversationId={conv.id}>
                 <OnlineIndicator id={conv.other.id} label />
               </TypingIndicator>

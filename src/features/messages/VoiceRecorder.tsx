@@ -170,10 +170,10 @@ export function VoiceRecorder({
               type="button"
               aria-label="Gravar áudio"
               title="Gravar áudio"
-              className="size-12 shrink-0 px-0"
+              className="size-12 shrink-0 px-0!"
               onClick={start}
             >
-              <Mic className="size-5" aria-hidden />
+              <Mic className="size-5 shrink-0" aria-hidden />
             </Button>
           )}
         </div>
@@ -183,11 +183,11 @@ export function VoiceRecorder({
             type="button"
             variant="ghost"
             aria-label="Descartar áudio"
-            className="size-11 shrink-0 px-0"
+            className="size-11 shrink-0 px-0!"
             onClick={() => reset()}
             disabled={phase === "sending"}
           >
-            <Trash2 className="size-5 text-danger" aria-hidden />
+            <Trash2 className="size-5 shrink-0 text-danger" aria-hidden />
           </Button>
           {draft ? (
             <>
@@ -202,11 +202,11 @@ export function VoiceRecorder({
                 type="button"
                 aria-label="Enviar áudio"
                 title="Enviar áudio"
-                className="size-12 shrink-0 px-0"
+                className="size-12 shrink-0 px-0!"
                 onClick={send}
                 loading={phase === "sending"}
               >
-                <Send className="size-5" aria-hidden />
+                <Send className="size-5 shrink-0" aria-hidden />
               </Button>
             </>
           ) : phase === "recording" ? (
@@ -223,9 +223,9 @@ export function VoiceRecorder({
                 aria-label="Parar gravação"
                 title="Parar gravação"
                 onClick={stop}
-                className="size-12 shrink-0 px-0"
+                className="size-12 shrink-0 px-0!"
               >
-                <Square className="size-4 fill-current" aria-hidden />
+                <Square className="size-4 shrink-0 fill-current" aria-hidden />
               </Button>
             </>
           ) : (

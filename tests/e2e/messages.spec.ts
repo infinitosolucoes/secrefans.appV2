@@ -258,9 +258,18 @@ test.describe("mensagens de voz", () => {
     const creator = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
     async function record(p: Page) {
+      const checkIcon = async (name: string) => {
+        const icon = button(p, name).locator("svg");
+        await expect(icon).toBeVisible();
+        expect((await icon.boundingBox())?.width).toBeGreaterThanOrEqual(16);
+      };
+      await checkIcon("Gravar áudio");
       await button(p, "Gravar áudio").click();
       await expect(p.getByRole("timer")).toContainText("0:01");
+      await checkIcon("Parar gravação");
+      await checkIcon("Descartar áudio");
       await button(p, "Parar gravação").click();
+      await checkIcon("Enviar áudio");
       const preview = p.getByLabel("Ouvir antes de enviar");
       await expect(preview).toBeVisible();
       await preview.evaluate(async (el: HTMLAudioElement) => {

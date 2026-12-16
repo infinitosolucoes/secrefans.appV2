@@ -204,9 +204,9 @@ export function MessageComposer({
       onBlur={() => signalTyping(false)}
       maxLength={2000}
       placeholder={
-        mode === "broadcast" ? "Escreva para todos os seus assinantes…" : "Escreva uma mensagem…"
+        mode === "broadcast" ? "Escreva para todos os seus assinantes…" : "Mensagem…"
       }
-      className={chat ? "min-h-12 rounded-3xl px-5 py-3" : "min-h-16"}
+      className={chat ? "min-h-12! rounded-3xl! px-3 py-3" : "min-h-16"}
       rows={chat ? 1 : undefined}
       onKeyDown={(e) => {
         if (e.key === "Enter" && !e.shiftKey && mode === "chat") {
@@ -241,9 +241,9 @@ export function MessageComposer({
               loading={pending}
               disabled={!ready}
               aria-label="Enviar"
-              className="size-12 shrink-0 px-0"
+              className="size-12 shrink-0 px-0!"
             >
-              <Send className="size-5" aria-hidden />
+              <Send className="size-5 shrink-0" aria-hidden />
             </Button>
           )}
         </VoiceRecorder>
