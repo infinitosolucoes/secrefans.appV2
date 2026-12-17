@@ -19,7 +19,7 @@ export default async function Page({
   const { perfil } = await searchParams;
   const ageState = await readAudienceAgeStatus(await createServerSupabase());
   if (ageState !== "off" && !(ageState === "required" && (await approvedSignupProof()))) {
-    redirect(ageGateUrl(perfil === "criador" ? "/criar-conta?perfil=criador" : "/criar-conta"));
+    redirect(ageGateUrl(perfil === "empresa" && process.env.NEXT_PUBLIC_SHOPPING_ENABLED === "true" ? "/criar-conta?perfil=empresa" : perfil === "criador" ? "/criar-conta?perfil=criador" : "/criar-conta"));
   }
   return (
     <AuthSplitLayout mode="criar-conta" title="Crie sua conta">
@@ -31,7 +31,7 @@ export default async function Page({
           </p>
         </Alert>
       )}
-      <SignUpForm defaultIntent={perfil === "criador" ? "creator" : "fan"} />
+      <SignUpForm defaultIntent={perfil === "empresa" && process.env.NEXT_PUBLIC_SHOPPING_ENABLED === "true" ? "business" : perfil === "criador" ? "creator" : "fan"} />
     </AuthSplitLayout>
   );
 }

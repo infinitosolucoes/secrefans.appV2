@@ -1,3 +1,4 @@
+import { reconcileAds } from "@/features/ads/billing";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { serverEnv } from "@/lib/env.server";
@@ -39,7 +40,8 @@ export async function GET(request: Request) {
   if (cleanupError && cleanupError.code !== "PGRST205") {
     reportError("cron.conciliar.maioridade", cleanupError);
   }
-  if (activeProviderName() !== "asaas") return NextResponse.json({ ok: true, skipped: true });
+  await reconcileAds().catch((e)=>reportError("cron.ads",e));
+  if (activeProviderName() !== "asaas") return NextResponse.json({ ok: true, skippedCreatorPayments: true });
 
   const cancellationRun = reconcileSubscriptionCancellations().catch((e) => {
     reportError("cron.conciliar.cancelamentos", e);

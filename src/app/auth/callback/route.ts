@@ -10,8 +10,14 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createServerSupabase();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, url.origin));
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      // This hint only selects a landing page. The business area checks ownership.
+      const business = next === "/inicio" &&
+        process.env.NEXT_PUBLIC_SHOPPING_ENABLED === "true" &&
+        data.user?.user_metadata.business_intent === true;
+      return NextResponse.redirect(new URL(business ? "/empresa" : next, url.origin));
+    }
   }
   return NextResponse.redirect(new URL("/entrar?erro=link-invalido", url.origin));
 }

@@ -14,6 +14,7 @@ import { googleAnalyticsId } from "@/lib/google-analytics";
 import { isPaidPath, PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 const PROTECTED_PREFIXES = [
+  "/empresa",
   "/inicio",
   "/assinaturas",
   "/biblioteca",
@@ -123,11 +124,14 @@ export async function middleware(request: NextRequest) {
   }
 
   // Segue para a página com o nonce no cabeçalho da requisição (cookies renovados preservados).
+  const visit = process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" && !request.cookies.has("sf_visit") ? crypto.randomUUID() : null;
+  if(visit) request.cookies.set("sf_visit",visit);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
   const final = NextResponse.next({ request: { headers: requestHeaders } });
   for (const c of response.cookies.getAll()) final.cookies.set(c);
+  if(visit)final.cookies.set("sf_visit",visit,{httpOnly:true,sameSite:"lax",path:"/",maxAge:86400});
   final.headers.set("Content-Security-Policy", csp);
   return final;
 }

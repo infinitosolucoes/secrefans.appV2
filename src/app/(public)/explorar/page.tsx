@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
+import { Placement } from "@/features/ads/Placement";
 import { AppShell } from "@/components/layout/AppShell";
 import { Package, SlidersHorizontal } from "lucide-react";
 import { Alert, PremiumBanner, SearchPill } from "@/components/ui";
@@ -78,6 +79,8 @@ export default async function Page({
 
   return (
     <AppShell user={user} active="/explorar">
+      {process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true"&& <Link href="/lojas" className="mb-5 block font-bold text-accent-text md:hidden">Lojas e cupons →</Link>}
+      <Placement slot="explore"/>
       <header className="mb-6">
         <h1 className="text-[34px] leading-10 font-extrabold text-ink">Explorar</h1>
         <p className="mt-1 type-body text-ink-muted">

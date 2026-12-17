@@ -87,7 +87,7 @@ export function SignInForm({ next }: { next?: string }) {
   );
 }
 
-export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | "creator" }) {
+export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | "creator" | "business" }) {
   const [state, action] = useActionState(signUpAction, {});
   const intent = state.values?.intent || defaultIntent;
   return (
@@ -95,7 +95,7 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
       <FormMessage state={state} />
       <fieldset>
         <legend className="mb-2 type-label text-ink">Como você quer usar a Secretfans?</legend>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 [&>*:nth-child(3)]:col-span-2">
           {(
             [
               [
@@ -108,6 +108,7 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
                 "Sou criador",
                 PAID_FEATURES_ENABLED ? "Publicar e vender" : "Publicar conteúdo",
               ],
+              ...(process.env.NEXT_PUBLIC_SHOPPING_ENABLED === "true" ? [["business","Loja ou anunciante","Divulgar minha marca"] as const] : []),
             ] as const
           ).map(([value, label, hint]) => (
             <RadioCard

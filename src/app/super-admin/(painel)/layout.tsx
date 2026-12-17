@@ -23,6 +23,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaffMfa();
   const nav = [
+    {href:"/super-admin/publicidade",label:"Publicidade e lojas",icon:Megaphone,show:process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" && user.roles.includes("super_admin")},
     { href: "/super-admin", label: "Visão global", icon: LayoutDashboard, show: true },
     {
       href: "/super-admin/usuarios",
