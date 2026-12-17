@@ -10,6 +10,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   poweredByHeader: false,
   outputFileTracingIncludes: {
     "/api/imagem/**": ["./src/server/age-verification/hero/*.webp"],

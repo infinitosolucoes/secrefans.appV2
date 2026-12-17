@@ -4,15 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireRole, requireUser } from "@/server/auth/session";
-import { createServerSupabase } from "@/server/auth/supabase";
+import sharp from "sharp";
+import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
 import { featureBlockedMessage } from "@/server/feature-flags";
-import type { Database } from "@/types/database";
-import { eventWebUrl } from "./model";
+import { BANNER_LIMIT, BANNER_TYPES, bannerPath, eventWebUrl } from "./model";
 
 const STUDIO = "/estudio/eventos";
-
-type SaveEventArgs = Database["public"]["Functions"]["save_event"]["Args"];
-type NullableEventArgs = "p_event_id" | "p_city" | "p_venue" | "p_online_url" | "p_ticket_url";
 
 export type EventActionState = {
   message: string;
@@ -44,7 +41,7 @@ export async function saveEvent(
   _: EventActionState | null,
   form: FormData,
 ): Promise<EventActionState> {
-  await requireRole(["creator"], STUDIO);
+  const user = await requireRole(["creator"], STUDIO);
   const blocked = await featureBlockedMessage("events_enabled");
   const values = Object.fromEntries(
     [...form.entries()]
@@ -88,10 +85,47 @@ export async function saveEvent(
     p_online_url: onlineUrl,
     p_admission: event.admission,
     p_ticket_url: ticketUrl,
-  } satisfies Omit<SaveEventArgs, NullableEventArgs> & Record<NullableEventArgs, string | null>;
-
-  // O gerador não representa a nulabilidade dos parâmetros de funções PostgreSQL.
-  const { data, error } = await supabase.rpc("save_event", args as SaveEventArgs);
+  };
+  const file = form.get("banner");
+  const bannerId = file instanceof File && file.size ? crypto.randomUUID() : null;
+  if (bannerId && file instanceof File) {
+    const invalid = { message: "Use um banner JPG, PNG ou WebP válido de até 3 MB.", values };
+    if (file.size > BANNER_LIMIT || !BANNER_TYPES.includes(file.type)) return invalid;
+    if (!(await supabase.rpc("can_manage_events")).data)
+      return {
+        message: "A publicação exige uma conta ativa de criador com identidade aprovada.",
+        values,
+      };
+    let bytes: Buffer;
+    try {
+      const image = sharp(await file.arrayBuffer(), { limitInputPixels: 40000000 });
+      const { format } = await image.metadata();
+      if (!BANNER_TYPES.includes(`image/${format}`)) return invalid;
+      bytes = await image
+        .rotate()
+        .resize(1600, 900, { fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 85 })
+        .toBuffer();
+    } catch {
+      return invalid;
+    }
+    const upload = await createServiceSupabase()
+      .storage.from("event-banners")
+      .upload(bannerPath(user.id, bannerId), bytes, { contentType: "image/webp" });
+    if (upload.error)
+      return { message: "Não foi possível enviar o banner. Tente novamente.", values };
+  }
+  const { data, error } =
+    bannerId || form.get("removeBanner") === "1"
+      ? await supabase.rpc("save_event_with_banner", { ...args, p_banner_id: bannerId }).single()
+      : await supabase.rpc("save_event", args);
+  const obsolete =
+    typeof data === "object" && data ? data.previous_banner : error?.code ? bannerId : null;
+  if (obsolete) {
+    await createServiceSupabase()
+      .storage.from("event-banners")
+      .remove([bannerPath(user.id, obsolete)]);
+  }
   if (error || !data) {
     if (error?.code === "22023" || error?.code === "22008" || error?.code === "22007") {
       return { message: "Informe uma data futura e um horário válido no fuso escolhido.", values };
@@ -105,8 +139,9 @@ export async function saveEvent(
     if (error?.code === "P0002") return { message: "Evento indisponível para edição.", values };
     return { message: "Não foi possível salvar o evento. Tente novamente.", values };
   }
-  refreshEvent(data);
-  redirect(`${STUDIO}?evento=${data}`);
+  const savedId = typeof data === "string" ? data : data.event_id;
+  refreshEvent(savedId);
+  redirect(`${STUDIO}?evento=${savedId}`);
 }
 
 export async function cancelEvent(id: string): Promise<EventActionState | null> {

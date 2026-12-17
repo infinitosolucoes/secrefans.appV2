@@ -2,6 +2,12 @@ import type { Database } from "@/types/database";
 
 export type Event = Database["public"]["Tables"]["events"]["Row"];
 
+export const BANNER_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const BANNER_LIMIT = 3 * 1024 * 1024;
+export const bannerPath = (owner: string, id: string) => `${owner}/${id}.webp`;
+export const bannerUrl = (event: Event) =>
+  event.banner_id ? `/api/eventos/banner/${event.organizer_id}/${event.banner_id}` : null;
+
 export const EVENT_MODALITIES = { in_person: "Presencial", online: "Online" } as const;
 export const EVENT_ADMISSIONS = { free: "Gratuita", paid: "Paga" } as const;
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EventBanner } from "@/features/events/EventList";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { Alert, Badge, buttonClasses } from "@/components/ui";
@@ -49,6 +50,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   return (
     <AppShell user={user} active="/eventos">
       <article className="mx-auto grid max-w-3xl gap-6">
+        <EventBanner event={event} />
         <Link href="/eventos" className="w-fit type-label text-accent-text hover:underline">
           ← Eventos
         </Link>

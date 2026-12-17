@@ -108,6 +108,10 @@ async function publishEvent(page: Page, title: string, admission = "paid") {
   await login(page, USERS.creator.email);
   await page.goto("/estudio/eventos");
   await page.getByRole("link", { name: "Novo evento" }).click();
+  if (admission === "paid") {
+    await page.locator("#event-banner").setInputFiles("public/brand/sofia.webp");
+    await expect(page.getByAltText("Prévia do banner")).toBeVisible();
+  }
   await page.getByLabel("Título").fill(title);
   await page.getByLabel("Descrição").fill("Encontro de teste do catálogo.");
   await page.getByLabel("Data e hora de início").fill(futureStart(2));
@@ -140,6 +144,13 @@ test("publica, filtra, confirma, desfaz, edita e cancela", async ({ page, browse
     await fan.getByRole("button", { name: "Tenho 18 anos ou mais" }).click();
     await fan.waitForURL(`**${eventPath}`);
     await expect(fan.getByRole("heading", { name: title })).toBeVisible();
+    await expect
+      .poll(() =>
+        fan
+          .getByAltText(`Banner de ${title}`)
+          .evaluate((img: HTMLImageElement) => img.naturalWidth),
+      )
+      .toBeGreaterThan(0);
     await expect(
       fan.getByRole("link", { name: "Comprar ingresso no site externo" }),
     ).toHaveAttribute("href", "https://example.org/ingressos");
@@ -181,11 +192,13 @@ test("publica, filtra, confirma, desfaz, edita e cancela", async ({ page, browse
     await expect(attendees.getByRole("listitem")).toHaveCount(1);
     await expect(attendees).toContainText("@fa_teste");
     await page.getByLabel("Local ou endereço").fill("Casa Cultural Norte");
+    await page.getByRole("button", { name: "Remover banner" }).click();
     await page.getByLabel("Data e hora de início").fill(futureStart(3));
     await page.getByRole("button", { name: "Salvar alterações" }).click();
     await expect(page.getByRole("button", { name: "Salvar alterações" })).toBeEnabled();
     await fan.goto("/eventos/minha-agenda");
     await expect(fan.getByText(/Casa Cultural Norte/)).toBeVisible();
+    await expect(fan.getByAltText(`Banner de ${title}`)).toHaveCount(0);
     await page.getByText("Cancelar evento", { exact: true }).click();
     await page.getByRole("button", { name: "Confirmar cancelamento do evento" }).click();
     await expect(page.getByText("Presenças antes do cancelamento")).toBeVisible();

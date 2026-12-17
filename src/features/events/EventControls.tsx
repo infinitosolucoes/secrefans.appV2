@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import Image from "next/image";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { BANNER_LIMIT, BANNER_TYPES, bannerUrl } from "./model";
 import { Alert, Button, Field, Label, SelectField, Textarea } from "@/components/ui";
 import { cancelEvent, saveEvent, setEventRsvp } from "./actions";
 import { EVENT_ADMISSIONS, EVENT_MODALITIES, eventLocalStart, type Event } from "./model";
@@ -10,11 +12,86 @@ export function EventForm({ event }: { event?: Event }) {
   const [modality, setModality] = useState(event?.modality ?? "in_person");
   const [admission, setAdmission] = useState(event?.admission ?? "free");
   const values = state?.values;
+  const picker = useRef<HTMLInputElement>(null);
+  const [banner, setBanner] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [removed, setRemoved] = useState(false);
+  const [warning, setWarning] = useState("");
+  useEffect(() => {
+    if (!banner) return;
+    const url = URL.createObjectURL(banner);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [banner]);
+  const src = banner ? preview : event && !removed ? bannerUrl(event) : null;
 
   return (
-    <form action={action} className="grid gap-4 rounded-lg border border-border bg-surface-alt p-5">
+    <form
+      action={(form) => {
+        if (banner) form.set("banner", banner);
+        else if (removed) form.set("removeBanner", "1");
+        action(form);
+      }}
+      className="grid gap-4 rounded-lg border border-border bg-surface-alt p-5"
+    >
       {state && <Alert tone="error">{state.message}</Alert>}
       <fieldset key={JSON.stringify(values)} disabled={pending} className="grid min-w-0 gap-4">
+        <div className="grid gap-2">
+          <Label htmlFor="event-banner">Banner do evento (opcional)</Label>
+          <div className="grid justify-items-center gap-3 rounded-lg border border-dashed border-border bg-surface p-4">
+            {src && (
+              <Image
+                unoptimized
+                src={src}
+                width={1600}
+                height={900}
+                alt="Prévia do banner"
+                className="aspect-video w-full rounded-md object-contain"
+              />
+            )}
+            <input
+              ref={picker}
+              hidden
+              type="file"
+              id="event-banner"
+              accept={BANNER_TYPES.join(",")}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                if (!file.size || file.size > BANNER_LIMIT || !BANNER_TYPES.includes(file.type)) {
+                  setWarning("Selecione um JPG, PNG ou WebP de até 3 MB.");
+                  return;
+                }
+                setWarning("");
+                setRemoved(false);
+                setBanner(file);
+              }}
+            />
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button type="button" variant="secondary" onClick={() => picker.current?.click()}>
+                {src ? "Trocar banner" : "Enviar banner"}
+              </Button>
+              {src && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setBanner(null);
+                    setRemoved(!!event?.banner_id);
+                    setWarning("");
+                  }}
+                >
+                  Remover banner
+                </Button>
+              )}
+            </div>
+            <p className="type-caption text-center text-ink-muted">
+              JPG, PNG ou WebP até 3 MB. Recomendado 1600 × 900 px.
+            </p>
+            {warning && <Alert tone="error">{warning}</Alert>}
+          </div>
+        </div>
         <Field
           name="title"
           label="Título"

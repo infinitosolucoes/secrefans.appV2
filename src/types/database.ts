@@ -223,14 +223,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "admission": string,"city": string | null,"description": string,"id": string,"modality": string,"online_url": string | null,"organizer_id": string,"starts_at": string,"status": string,"ticket_url": string | null,"time_zone": string,"title": string,"venue": string | null
+                    "banner_id": string | null,"admission": string,"city": string | null,"description": string,"id": string,"modality": string,"online_url": string | null,"organizer_id": string,"starts_at": string,"status": string,"ticket_url": string | null,"time_zone": string,"title": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "admission": string,"city"?: string | null,"description": string,"id"?: string,"modality": string,"online_url"?: string | null,"organizer_id": string,"starts_at": string,"status"?: string,"ticket_url"?: string | null,"time_zone": string,"title": string,"venue"?: string | null
+                    "banner_id": string | null,"admission": string,"city"?: string | null,"description": string,"id"?: string,"modality": string,"online_url"?: string | null,"organizer_id": string,"starts_at": string,"status"?: string,"ticket_url"?: string | null,"time_zone": string,"title": string,"venue"?: string | null
                   }
                   Update: {
-                    "admission"?: string,"city"?: string | null,"description"?: string,"id"?: string,"modality"?: string,"online_url"?: string | null,"organizer_id"?: string,"starts_at"?: string,"status"?: string,"ticket_url"?: string | null,"time_zone"?: string,"title"?: string,"venue"?: string | null
+                    "banner_id"?: string | null,"admission"?: string,"city"?: string | null,"description"?: string,"id"?: string,"modality"?: string,"online_url"?: string | null,"organizer_id"?: string,"starts_at"?: string,"status"?: string,"ticket_url"?: string | null,"time_zone"?: string,"title"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     {
@@ -1393,6 +1393,7 @@ isOneToOne: true
                            },
 "events_for_moderation":
 { Args: { "p_event_ids": (string)[] }; Returns: {
+              "banner_id": string | null,
               "admission": string,
 "city": string | null,
 "description": string,
@@ -1514,8 +1515,9 @@ isOneToOne: true
 "save_app_release":
 { Args: { "p_id": string,"p_items": (string)[],"p_publish": boolean,"p_reason": string,"p_title": string,"p_version": string }; Returns: string
                            },
+"save_event_with_banner": { Args: Database["public"]["Functions"]["save_event"]["Args"] & { p_banner_id: string | null }; Returns: { event_id: string; previous_banner: string | null }[] },
 "save_event":
-{ Args: { "p_admission": string,"p_city": string,"p_description": string,"p_event_id": string,"p_local_start": string,"p_modality": string,"p_online_url": string,"p_ticket_url": string,"p_time_zone": string,"p_title": string,"p_venue": string }; Returns: string
+{ Args: { "p_admission": string,"p_city": string | null,"p_description": string,"p_event_id": string | null,"p_local_start": string,"p_modality": string,"p_online_url": string | null,"p_ticket_url": string | null,"p_time_zone": string,"p_title": string,"p_venue": string | null }; Returns: string
                            },
 "save_package":
 { Args: { "p_attested"?: boolean,"p_audience": Database["public"]['Enums']["package_audience"],"p_category": string,"p_cover_path": string,"p_description": string,"p_items": Json,"p_package_id": string,"p_price_cents": number,"p_publish": boolean,"p_title": string }; Returns: number

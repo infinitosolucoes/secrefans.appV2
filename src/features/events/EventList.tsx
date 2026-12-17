@@ -1,6 +1,21 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Badge, buttonClasses } from "@/components/ui";
-import { eventStatus, formatEventDate, isUpcoming, type Event } from "./model";
+import { bannerUrl, eventStatus, formatEventDate, isUpcoming, type Event } from "./model";
+
+export function EventBanner({ event }: { event: Event }) {
+  const src = bannerUrl(event);
+  return src ? (
+    <Image
+      unoptimized
+      src={src}
+      width={1600}
+      height={900}
+      alt={`Banner de ${event.title}`}
+      className="aspect-video w-full rounded-md bg-surface object-contain"
+    />
+  ) : null;
+}
 
 export function EventList({ events, studio = false }: { events: Event[]; studio?: boolean }) {
   return (
@@ -10,6 +25,7 @@ export function EventList({ events, studio = false }: { events: Event[]; studio?
           key={event.id}
           className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface-alt p-5"
         >
+          <EventBanner event={event} />
           <time dateTime={event.starts_at} className="type-label text-accent-text">
             {formatEventDate(event)}
           </time>
