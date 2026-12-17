@@ -31,14 +31,18 @@ export interface FormState {
 const formValues = (fd: FormData, keys: string[]) =>
   Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")]));
 
-async function authCallbackUrl(next: "/inicio" | "/estudio/verificacao" | "/redefinir-senha") {
+async function authCallbackUrl(next: "/empresa" | "/inicio" | "/estudio/verificacao" | "/redefinir-senha") {
   const host = (await headers()).get("host");
   // The PKCE verifier cookie belongs to the host that starts the email flow.
   const origin =
     host === "www.secretfans.app.br"
       ? "https://www.secretfans.app.br"
       : publicEnv().NEXT_PUBLIC_SITE_URL;
-  return `${origin}/auth/callback?next=${next}`;
+  // The official domains allow the existing signup callback with next=/inicio.
+  // After PKCE, the callback routes a business signup to its onboarding screen.
+  const official = origin === "https://www.secretfans.app.br" || origin === "https://secretfans-prd.vercel.app";
+  const destination = official && next === "/empresa" ? "/inicio" : next;
+  return `${origin}/auth/callback?next=${destination}`;
 }
 
 export async function signUpAction(_: FormState, fd: FormData): Promise<FormState> {
@@ -51,6 +55,7 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
   const input = parsed.data;
 
   const supabase = await createServerSupabase();
+  if(input.intent==="business" && process.env.NEXT_PUBLIC_SHOPPING_ENABLED!=="true") return {message:"Cadastro empresarial indisponível.",values};
   const ageState = await readAudienceAgeStatus(supabase);
   const ageProof = ageState === "required" ? await approvedSignupProof() : null;
   if (ageState !== "off" && !ageProof) {
@@ -74,11 +79,12 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
     password: input.password,
     options: {
       emailRedirectTo: await authCallbackUrl(
-        input.intent === "creator" ? "/estudio/verificacao" : "/inicio",
+        input.intent === "business" ? "/empresa" : input.intent === "creator" ? "/estudio/verificacao" : "/inicio",
       ),
       data: {
         handle: input.handle,
         display_name: input.displayName,
+        business_intent: input.intent === "business",
         creator_intent: input.intent === "creator",
         consents,
         ...(ageProof ? { audience_age_proof: ageProof } : {}),

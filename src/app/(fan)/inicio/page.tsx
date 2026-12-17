@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
 import { Megaphone, Package } from "lucide-react";
+import { Placement } from "@/features/ads/Placement";
+import { Fragment } from "react";
 import { AppShell, BecomeCreatorCard } from "@/components/layout/AppShell";
 import { Avatar } from "@/components/domain/Avatar";
 import { Alert, buttonClasses, EmptyState, LinkTabs } from "@/components/ui";
@@ -131,7 +133,7 @@ export default async function Page({
                 }
               />
             ) : (
-              entries.map(({ kind, post, publishedAt }) =>
+              entries.map(({ kind, post, publishedAt },index) => <Fragment key={kind+post.id}>{
                 kind === "creator" ? (
                   <PostCard key={`creator-${post.id}`} post={post} loggedIn viewerId={user.id} />
                 ) : (
@@ -156,13 +158,14 @@ export default async function Page({
                     )}
                     <MediaGallery media={post.media} className="mt-3" />
                   </article>
-                ),
+                )}{tab==="para-voce" && (index+1)%8===0 && <Placement slot="feed"/>}</Fragment>
               )
             )}
           </div>
         </div>
 
         <aside className="flex w-full shrink-0 flex-col gap-4 xl:w-80 claro:mx-auto claro:max-w-[640px]" aria-label="Sugestões">
+          <div className="hidden xl:block"><Placement slot="sidebar"/></div>
           {suggested.length > 0 && (
             <section className="rounded-lg border border-border bg-surface-alt p-5 claro:bg-surface claro:shadow-card">
               <h2 className="mb-5 type-feature-title text-ink">Sugestões para você</h2>

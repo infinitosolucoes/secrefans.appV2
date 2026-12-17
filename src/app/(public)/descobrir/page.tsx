@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
 import { ArrowRight, Flame, Lock, ShieldCheck, Infinity as InfinityIcon } from "lucide-react";
+import { Placement } from "@/features/ads/Placement";
 import { AppShell } from "@/components/layout/AppShell";
 import {
   BrandArt,
@@ -62,6 +63,7 @@ export default async function Descobrir({
 
   return (
     <AppShell user={user} active="/descobrir">
+      <Placement slot="master"/>
       {/* Hero */}
       <section className="relative -mx-4 -mt-6 overflow-hidden border-b border-border/50 md:-mx-8">
         <div

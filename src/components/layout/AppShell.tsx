@@ -1,7 +1,7 @@
-import { SofiaLauncher } from "@/features/sofia/SofiaChat";
-import { sofiaEnabled } from "@/server/sofia/access";
 import Link from "next/link";
 import { AppVersionLink } from "@/features/releases/AppVersionLink";
+import { SofiaLauncher } from "@/features/sofia/SofiaChat";
+import { sofiaEnabled } from "@/server/sofia/access";
 import {
   ArrowRight,
   Bell,
@@ -35,9 +35,9 @@ import { ThemeSwitch } from "./ThemeSwitch";
 import { signOutAction } from "@/features/identity/actions";
 import { switchViewModeAction } from "@/features/identity/view-mode-actions";
 import type { SessionUser } from "@/server/auth/session";
+import { getUnreadTotal } from "@/features/messages/queries";
 import { RealtimeRefresher } from "@/features/messages/RealtimeRefresher";
 import { ChatPresence } from "@/features/messages/ChatPresence";
-import { getUnreadTotal } from "@/features/messages/queries";
 import { getUnreadNotifications } from "@/features/notifications/queries";
 import { isFeatureEnabled } from "@/server/feature-flags";
 
@@ -52,6 +52,7 @@ const eventsNav = (studio: boolean): NavItem => ({
 const visitorNav: NavItem[] = [
   { href: "/descobrir", label: "Início", icon: House },
   { href: "/explorar", label: "Explorar", icon: Compass },
+  ...(process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" ? [{href:"/lojas",label:"Lojas",icon:Package}] : []),
   { href: "/criadores", label: "Criadores", icon: UserRound },
   { href: "/assinaturas", label: "Assinaturas", icon: CalendarCheck },
   { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
@@ -62,6 +63,7 @@ const visitorNav: NavItem[] = [
 const memberNav: NavItem[] = [
   { href: "/descobrir", label: "Início", icon: House },
   { href: "/explorar", label: "Explorar", icon: Compass },
+  ...(process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" ? [{href:"/lojas",label:"Lojas",icon:Package}] : []),
   { href: "/inicio", label: "Feed", icon: Flame },
   { href: "/biblioteca", label: "Biblioteca", icon: Package },
   { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
@@ -161,6 +163,8 @@ function AccountMenu({ user, area }: { user: SessionUser; area: "app" | "studio"
       </summary>
       <div className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-border bg-surface-alt p-2 shadow-glow-sm claro:bg-surface claro:shadow-elevated">
         <p className="truncate px-3 py-2 type-caption text-ink-muted">@{user.handle}</p>
+        {process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" && <Link href="/empresa" className={itemCls}><Package className="size-4"/> Área empresarial</Link>}
+        {process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" && <Link href="/lojas" className={itemCls}><Package className="size-4"/> Lojas e cupons</Link>}
         <Link href="/conta/perfil" className={itemCls}>
           <UserRound className="size-4" aria-hidden /> Meu perfil
         </Link>
@@ -521,16 +525,16 @@ function UnreadBadge({
  * a topbar ganha a pílula "Studio" e a sidebar troca para o menu do criador.
  */
 export async function AppShell({
-  chatContacts,
-  activeContact,
   user,
   active,
+  chatContacts,
+  activeContact,
   children,
 }: {
-  chatContacts?: string[];
-  activeContact?: string;
   user: SessionUser | null;
   active?: string;
+  chatContacts?: string[];
+  activeContact?: string;
   children: React.ReactNode;
 }) {
   const [unread, unreadNotifications, showEvents] = await Promise.all([
@@ -557,10 +561,15 @@ export async function AppShell({
           showEvents={showEvents}
         />
         <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
-          <div className="mx-auto max-w-[1240px]">{user ? <ChatPresence key={user.id} contacts={chatContacts} activeContact={activeContact}>{children}</ChatPresence> : children}</div>
+          <div className="mx-auto max-w-[1240px]">
+            {user ? (
+              <ChatPresence key={user.id} contacts={chatContacts} activeContact={activeContact}>
+                {children}
+              </ChatPresence>
+            ) : children}
+          </div>
         </main>
       </div>
-      {showSofia && <SofiaLauncher fan={area !== "studio"} />}
       <BottomNav
         user={user}
         active={active}
@@ -568,6 +577,7 @@ export async function AppShell({
         unreadNotifications={unreadNotifications}
         showEvents={showEvents}
       />
+      {showSofia && <SofiaLauncher fan={area !== "studio"} />}
     </>
   );
 }
