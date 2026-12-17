@@ -5,7 +5,7 @@ test("o tema muda sem recarregar, persiste e já vem no HTML da próxima visita"
   page,
   context,
 }) => {
-  await context.clearCookies();
+  await context.clearCookies({ name: "sf_theme" });
   await page.goto("/");
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-theme", "neon");
@@ -25,8 +25,8 @@ test("o tema muda sem recarregar, persiste e já vem no HTML da próxima visita"
   expect(await response?.text()).toMatch(/<html[^>]+data-theme="claro"/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
 
-  await context.addCookies([{ name: "sf_maior18", value: "1", url: page.url() }]);
   await page.getByRole("link", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
   await expect(page.getByRole("button", { name: "Claro" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Neon" }).click();
   await expect(html).toHaveAttribute("data-theme", "neon");
