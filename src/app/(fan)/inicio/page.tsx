@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
 import { Megaphone, Package } from "lucide-react";
-import { AppShell } from "@/components/layout/AppShell";
+import { AppShell, BecomeCreatorCard } from "@/components/layout/AppShell";
 import { Avatar } from "@/components/domain/Avatar";
 import { Alert, buttonClasses, EmptyState, LinkTabs } from "@/components/ui";
 import { requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
-import { PostCard } from "@/features/content/PostCard";
+import { MediaGallery, PostCard } from "@/features/content/PostCard";
 import { FollowButton } from "@/features/content/interactions";
 import { getFeed } from "@/features/content/queries";
+import { getPlatformFeed } from "@/features/super-admin/platform-feed-queries";
+import { formatRelative } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Feed" };
 
@@ -28,16 +30,30 @@ export default async function Page({
   const tab = aba === "para-voce" ? "para-voce" : "seguindo";
   const supabase = await createServerSupabase();
 
-  const [{ posts, followingCount }, { data: suggestions }] = await Promise.all([
-    getFeed({ tab, userId: user.id }),
-    supabase
-      .from("public_profiles")
-      .select("id, handle, display_name, avatar_path")
-      .eq("is_creator", true)
-      .neq("id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(12),
-  ]);
+  const [{ posts, followingCount }, { data: suggestions }, platformPosts] =
+    await Promise.all([
+      getFeed({ tab, userId: user.id }),
+      supabase
+        .from("public_profiles")
+        .select("id, handle, display_name, avatar_path")
+        .eq("is_creator", true)
+        .neq("id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(12),
+      getPlatformFeed(supabase),
+    ]);
+  const entries = [
+    ...posts.map((post) => ({
+      kind: "creator" as const,
+      post,
+      publishedAt: post.publishedAt ?? "",
+    })),
+    ...platformPosts.map((post) => ({
+      kind: "platform" as const,
+      post,
+      publishedAt: post.published_at,
+    })),
+  ].sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
   const { data: myFollows } = await supabase
     .from("follows")
     .select("creator_id")
@@ -48,10 +64,10 @@ export default async function Page({
 
   return (
     <AppShell user={user} active="/inicio">
-      <div className="flex flex-col gap-8 xl:flex-row">
-        <div className="min-w-0 flex-1">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-[34px] leading-10 font-extrabold text-ink">Feed</h1>
+      <div className="flex flex-col gap-8 xl:flex-row claro:mx-auto claro:max-w-[984px] claro:gap-6">
+        <div className="min-w-0 flex-1 claro:mx-auto claro:w-full claro:max-w-[640px]">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 claro:mb-4">
+            <h1 className="text-[34px] leading-10 font-extrabold text-ink claro:sr-only">Feed</h1>
             <LinkTabs
               items={TABS.map((t) => ({ href: href(t.tab), label: t.label }))}
               active={href(tab)}
@@ -61,7 +77,7 @@ export default async function Page({
             {!PAID_FEATURES_ENABLED && (
               <section
                 aria-labelledby="aviso-versao-gratuita"
-                className="flex items-start gap-4 rounded-lg border border-accent bg-[linear-gradient(105deg,var(--surface-alt)_35%,color-mix(in_srgb,var(--rosa-neon)_18%,var(--surface-alt)))] p-5 shadow-glow-sm sm:gap-5 sm:p-6"
+                className="flex items-start gap-4 rounded-lg border border-accent bg-[linear-gradient(105deg,var(--surface-alt)_35%,color-mix(in_srgb,var(--rosa-neon)_18%,var(--surface-alt)))] p-5 shadow-glow-sm sm:gap-5 sm:p-6 claro:border-border claro:bg-surface claro:bg-none claro:shadow-card"
               >
                 <div className="grid size-11 shrink-0 place-items-center rounded-full border border-accent bg-surface text-accent-text">
                   <Megaphone className="size-5" aria-hidden="true" />
@@ -96,7 +112,7 @@ export default async function Page({
                 </Link>
               </Alert>
             )}
-            {posts.length === 0 ? (
+            {entries.length === 0 ? (
               <EmptyState
                 title={
                   tab === "seguindo" && followingCount === 0
@@ -115,14 +131,40 @@ export default async function Page({
                 }
               />
             ) : (
-              posts.map((p) => <PostCard key={p.id} post={p} loggedIn viewerId={user.id} />)
+              entries.map(({ kind, post, publishedAt }) =>
+                kind === "creator" ? (
+                  <PostCard key={`creator-${post.id}`} post={post} loggedIn viewerId={user.id} />
+                ) : (
+                  <article
+                    key={`platform-${post.id}`}
+                    className="rounded-lg border border-border bg-surface-alt p-5 claro:bg-surface claro:shadow-card"
+                  >
+                    <header className="mb-3 flex items-center gap-2 type-label text-ink-muted">
+                      <Megaphone className="size-4 text-accent-text" aria-hidden />
+                      <span className="font-semibold text-ink">Equipe SecretFans</span>
+                      <time dateTime={publishedAt} className="ml-auto type-caption">
+                        {formatRelative(publishedAt)}
+                      </time>
+                    </header>
+                    <h2 className="type-feature-title text-ink [overflow-wrap:anywhere]">
+                      {post.title}
+                    </h2>
+                    {post.body && (
+                      <p className="mt-2 whitespace-pre-wrap type-body text-ink [overflow-wrap:anywhere]">
+                        {post.body}
+                      </p>
+                    )}
+                    <MediaGallery media={post.media} className="mt-3" />
+                  </article>
+                ),
+              )
             )}
           </div>
         </div>
 
-        <aside className="flex w-full flex-col gap-4 xl:w-80" aria-label="Sugestões">
+        <aside className="flex w-full shrink-0 flex-col gap-4 xl:w-80 claro:mx-auto claro:max-w-[640px]" aria-label="Sugestões">
           {suggested.length > 0 && (
-            <section className="rounded-lg border border-border bg-surface-alt p-5">
+            <section className="rounded-lg border border-border bg-surface-alt p-5 claro:bg-surface claro:shadow-card">
               <h2 className="mb-5 type-feature-title text-ink">Sugestões para você</h2>
               <ul className="flex flex-col gap-5">
                 {suggested.map((s) => (
@@ -132,7 +174,7 @@ export default async function Page({
                       name={s.display_name || s.handle || ""}
                       size="sm"
                     />
-                    <Link href={`/${s.handle}`} className="min-w-0 flex-1 hover:underline">
+                    <Link href={`/${s.handle}`} className="min-w-0 flex-1 hover:underline claro:flex claro:min-h-11 claro:flex-col claro:justify-center">
                       <span className="block truncate type-label font-semibold text-ink">
                         {s.display_name || s.handle}
                       </span>
@@ -147,7 +189,7 @@ export default async function Page({
             </section>
           )}
           {PAID_FEATURES_ENABLED && (
-            <section className="rounded-lg border border-border bg-surface-alt p-5">
+            <section className="rounded-lg border border-border bg-surface-alt p-5 claro:bg-surface claro:shadow-card">
               <h2 className="type-feature-title text-ink">Sua biblioteca</h2>
               <p className="mt-2 type-label font-normal text-ink-muted">
                 Tudo que você comprou fica salvo, na versão adquirida.
@@ -160,6 +202,9 @@ export default async function Page({
                 Abrir biblioteca
               </Link>
             </section>
+          )}
+          {!user.roles.includes("creator") && (
+            <div className="hidden claro:block"><BecomeCreatorCard user={user} /></div>
           )}
         </aside>
       </div>

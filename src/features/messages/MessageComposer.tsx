@@ -16,6 +16,8 @@ import {
 } from "@/features/content/upload";
 import { EmojiPicker, insertAt } from "@/components/ui/EmojiPicker";
 import { sendBroadcastAction, sendMessageAction } from "./actions";
+import { useTypingSignal } from "./TypingIndicator";
+import { VoiceRecorder } from "./VoiceRecorder";
 
 const MAX_FILES = 10;
 
@@ -35,6 +37,7 @@ export function MessageComposer({
   mode?: "chat" | "broadcast";
 }) {
   const router = useRouter();
+  const signalTyping = useTypingSignal(mode === "chat" ? conversationId : undefined);
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [paid, setPaid] = useState(false);
@@ -55,6 +58,7 @@ export function MessageComposer({
     );
     if (next.value.length > 2000) return;
     setBody(next.value);
+    signalTyping(true);
     requestAnimationFrame(() => {
       el?.focus();
       el?.setSelectionRange(next.cursor, next.cursor);
@@ -78,6 +82,7 @@ export function MessageComposer({
   };
 
   const submit = () => {
+    signalTyping(false);
     setError(null);
     setNotice(null);
     if (!body.trim() && files.length === 0) return;
@@ -139,6 +144,7 @@ export function MessageComposer({
   };
 
   const chat = mode === "chat";
+  const voiceEnabled = ready && !pending && !body.trim() && !files.length && !paid;
   const tools = (
     <>
       <EmojiPicker onPick={addEmoji} />
@@ -156,9 +162,16 @@ export function MessageComposer({
               e.target.value = "";
             }}
           />
-          <Button type="button" variant="ghost" size="sm" onClick={() => inputRef.current?.click()}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label="Foto ou vídeo"
+            className="max-sm:size-10 max-sm:px-0"
+            onClick={() => inputRef.current?.click()}
+          >
             <ImagePlus className="size-4" aria-hidden />
-            Foto ou vídeo
+            <span className="max-sm:hidden">Foto ou vídeo</span>
           </Button>
           {PAID_FEATURES_ENABLED && (
             <Button
@@ -166,10 +179,12 @@ export function MessageComposer({
               variant={paid ? "secondary" : "ghost"}
               size="sm"
               aria-pressed={paid}
+              aria-label={paid ? "Mensagem paga" : "Cobrar para ver"}
+              className="max-sm:size-10 max-sm:px-0"
               onClick={() => setPaid(!paid)}
             >
               <Lock className="size-4" aria-hidden />
-              {paid ? "Mensagem paga" : "Cobrar para ver"}
+              <span className="max-sm:hidden">{paid ? "Mensagem paga" : "Cobrar para ver"}</span>
             </Button>
           )}
         </>
@@ -182,12 +197,16 @@ export function MessageComposer({
       id="mensagem"
       aria-label="Mensagem"
       value={body}
-      onChange={(e) => setBody(e.target.value)}
+      onChange={(e) => {
+        setBody(e.target.value);
+        signalTyping(Boolean(e.target.value.trim()));
+      }}
+      onBlur={() => signalTyping(false)}
       maxLength={2000}
       placeholder={
-        mode === "broadcast" ? "Escreva para todos os seus assinantes…" : "Escreva uma mensagem…"
+        mode === "broadcast" ? "Escreva para todos os seus assinantes…" : "Mensagem…"
       }
-      className={chat ? "min-h-12 rounded-3xl px-5 py-3" : "min-h-16"}
+      className={chat ? "min-h-12! rounded-3xl! px-3 py-3" : "min-h-16"}
       rows={chat ? 1 : undefined}
       onKeyDown={(e) => {
         if (e.key === "Enter" && !e.shiftKey && mode === "chat") {
@@ -212,20 +231,22 @@ export function MessageComposer({
     >
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
-      {chat ? (
-        <div className="flex items-center gap-3">
+      {chat && conversationId ? (
+        <VoiceRecorder key={conversationId} conversationId={conversationId} enabled={voiceEnabled}>
           <div className="flex shrink-0 items-center gap-1">{tools}</div>
           <div className="min-w-0 flex-1">{textarea}</div>
-          <Button
-            type="submit"
-            loading={pending}
-            disabled={!ready}
-            aria-label="Enviar"
-            className="size-12 shrink-0 px-0"
-          >
-            <Send className="size-5" aria-hidden />
-          </Button>
-        </div>
+          {!voiceEnabled && (
+            <Button
+              type="submit"
+              loading={pending}
+              disabled={!ready}
+              aria-label="Enviar"
+              className="size-12 shrink-0 px-0!"
+            >
+              <Send className="size-5 shrink-0" aria-hidden />
+            </Button>
+          )}
+        </VoiceRecorder>
       ) : (
         textarea
       )}

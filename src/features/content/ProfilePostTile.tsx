@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Crown, Image as ImageIcon, Lock, Video } from "lucide-react";
 import { MediaPlaceholder } from "@/components/ui";
+import { cn } from "@/lib/cn";
 import { formatBRL, formatDuration } from "./constants";
 import type { FeedPost } from "./queries";
 
@@ -21,7 +22,10 @@ export function ProfilePostTile({ post }: { post: FeedPost }) {
     <li>
       <Link
         href={`/p/${post.id}`}
-        className="relative grid aspect-[203/254] place-items-center overflow-hidden rounded-md border border-border bg-surface hover:border-accent"
+        className={cn(
+          "relative grid aspect-[203/254] place-items-center overflow-hidden rounded-md border border-border bg-surface hover:border-accent claro:aspect-square",
+          !post.unlocked && "claro:locked-preview",
+        )}
       >
         {post.unlocked ? (
           <>
@@ -63,10 +67,12 @@ export function ProfilePostTile({ post }: { post: FeedPost }) {
             ) : (
               <Crown className="size-6 text-accent" aria-hidden />
             )}
-            <span className="type-label font-bold text-ink">
+            <span className="type-label font-bold text-ink claro:sr-only">
               {ppv ? `PPV · ${formatBRL(post.priceCents)}` : "Para assinantes"}
             </span>
-            {ppv && <span className="type-caption text-ink-muted">Desbloqueio avulso</span>}
+            {ppv && (
+              <span className="type-caption text-ink-muted claro:sr-only">Desbloqueio avulso</span>
+            )}
           </span>
         )}
       </Link>

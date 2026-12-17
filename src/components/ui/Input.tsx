@@ -9,9 +9,9 @@ import { cn } from "@/lib/cn";
 
 /** Campo do DS: `surface-alt`, contorno `border`, raio `radius-sm`; erro em `danger`. */
 const field =
-  "w-full rounded-sm border border-border bg-surface-alt px-4 text-ink placeholder:text-ink-muted " +
+  "w-full rounded-sm border border-border bg-surface-alt px-4 text-ink placeholder:text-ink-muted claro:rounded-md claro:border-border-strong claro:bg-surface-sunken " +
   "transition hover:border-ink-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-50 " +
-  "aria-[invalid=true]:border-danger";
+  "aria-[invalid=true]:border-danger claro:aria-[invalid=true]:border-danger";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...rest }, ref) {
@@ -142,11 +142,11 @@ export function Checkbox({
   const errId = `${name}-erro`;
   return (
     <div>
-      <label className="flex cursor-pointer items-start gap-2 type-caption text-ink-muted">
+      <label className="flex cursor-pointer items-start gap-2 type-caption text-ink-muted claro:min-h-11">
         <input
           type="checkbox"
           name={name}
-          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[var(--rosa-neon)]"
+          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[var(--rosa-neon)] claro:accent-[var(--accent)]"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errId : undefined}
           {...rest}
@@ -175,7 +175,7 @@ export function RadioCard({
     <label
       className={cn(
         "flex cursor-pointer flex-col rounded-md border border-border p-4 transition hover:border-ink-muted",
-        "has-[:checked]:border-accent has-[:checked]:shadow-glow-sm",
+        "has-[:checked]:border-accent has-[:checked]:shadow-glow-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus claro:border-border-strong claro:has-[:checked]:border-accent",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
       )}
     >

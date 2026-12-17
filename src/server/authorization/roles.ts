@@ -58,6 +58,7 @@ const ROLE_PERMISSIONS: Record<AppRole, readonly string[]> = {
     "settings.read",
     "settings.manage",
     "announcements.send",
+    "support.manage",
     "reports.read",
     "reports.decide",
     "content.moderate",

@@ -64,7 +64,7 @@ export function LockedMedia({ post }: { post: FeedPost }) {
   const ppv = post.visibility === "ppv";
   const photos = post.mediaCount - post.videoCount;
   return (
-    <div className="relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-border bg-[radial-gradient(70%_80%_at_50%_30%,color-mix(in_srgb,var(--rosa-neon)_22%,var(--surface)),var(--surface)_88%)] p-6 text-center">
+    <div className="relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-border bg-[radial-gradient(70%_80%_at_50%_30%,color-mix(in_srgb,var(--rosa-neon)_22%,var(--surface)),var(--surface)_88%)] p-6 text-center claro:locked-preview">
       {ppv ? (
         <Lock className="size-6 text-accent" aria-hidden />
       ) : (
@@ -109,7 +109,7 @@ export function PostCard({
   const name = post.displayName || post.handle;
   const badgeTone = post.visibility === "free" ? "neutral" : "accent";
   return (
-    <article className="flex flex-col gap-3.5 rounded-lg border border-border bg-surface-alt p-4 md:p-5">
+    <article className="flex flex-col gap-3.5 rounded-lg border border-border bg-surface-alt p-4 md:p-5 claro:bg-surface claro:shadow-card">
       <header className="flex items-center gap-3">
         <Link href={`/${post.handle}`} aria-hidden tabIndex={-1}>
           <Avatar path={post.avatarPath} name={name} />

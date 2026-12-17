@@ -28,13 +28,13 @@ export function Logo({
         width={160}
         height={44}
         priority
-        className="h-9 w-auto"
+        className="h-9 w-auto max-[360px]:h-7 claro:h-7"
       />
     );
   return (
     <Link
       href={href}
-      className="inline-flex shrink-0 items-center rounded-md"
+      className="inline-flex shrink-0 items-center rounded-md claro:bg-noite claro:px-2 claro:py-1"
       aria-label="Secretfans, página inicial"
     >
       {img}

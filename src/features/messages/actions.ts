@@ -7,7 +7,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import { dispatchPendingEmails } from "@/server/email";
 import { requireRole, requireUser } from "@/server/auth/session";
-import { createServerSupabase } from "@/server/auth/supabase";
+import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
+import { VOICE_BUCKET, voicePath } from "./voice";
 import { UUID_RE } from "@/features/content/constants";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 
@@ -128,20 +129,26 @@ export async function sendBroadcastAction(
   };
 }
 
-export async function markReadAction(conversationId: string): Promise<void> {
-  if (!UUID_RE.test(conversationId)) return;
-  await requireUser("/mensagens");
-  const supabase = await createServerSupabase();
-  await supabase.rpc("mark_conversation_read", { p_conversation_id: conversationId });
-}
-
 export async function deleteMessageAction(fd: FormData): Promise<void> {
-  await requireUser("/mensagens");
+  const me = await requireUser("/mensagens");
   const id = String(fd.get("messageId") ?? "");
   const conversationId = String(fd.get("conversationId") ?? "");
   if (!UUID_RE.test(id)) return;
   const supabase = await createServerSupabase();
-  await supabase.rpc("delete_message", { p_message_id: id });
+  const { error } = await supabase.rpc("delete_message", { p_message_id: id });
+  if (!error) {
+    const { data } = await supabase
+      .from("messages")
+      .select("conversation_id, voice_seconds")
+      .eq("id", id)
+      .eq("sender_id", me.id)
+      .maybeSingle();
+    if (data?.voice_seconds) {
+      await createServiceSupabase()
+        .storage.from(VOICE_BUCKET)
+        .remove([voicePath(me.id, data.conversation_id, id)]);
+    }
+  }
   if (UUID_RE.test(conversationId)) revalidatePath(`/mensagens/${conversationId}`);
 }
 

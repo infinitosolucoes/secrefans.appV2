@@ -6,9 +6,13 @@ import { z } from "zod";
 import { requireRole, requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { featureBlockedMessage } from "@/server/feature-flags";
+import type { Database } from "@/types/database";
 import { eventWebUrl } from "./model";
 
 const STUDIO = "/estudio/eventos";
+
+type SaveEventArgs = Database["public"]["Functions"]["save_event"]["Args"];
+type NullableEventArgs = "p_event_id" | "p_city" | "p_venue" | "p_online_url" | "p_ticket_url";
 
 export type EventActionState = {
   message: string;
@@ -72,7 +76,7 @@ export async function saveEvent(
   }
 
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase.rpc("save_event", {
+  const args = {
     p_event_id: id,
     p_title: event.title,
     p_description: event.description,
@@ -84,7 +88,10 @@ export async function saveEvent(
     p_online_url: onlineUrl,
     p_admission: event.admission,
     p_ticket_url: ticketUrl,
-  });
+  } satisfies Omit<SaveEventArgs, NullableEventArgs> & Record<NullableEventArgs, string | null>;
+
+  // O gerador não representa a nulabilidade dos parâmetros de funções PostgreSQL.
+  const { data, error } = await supabase.rpc("save_event", args as SaveEventArgs);
   if (error || !data) {
     if (error?.code === "22023" || error?.code === "22008" || error?.code === "22007") {
       return { message: "Informe uma data futura e um horário válido no fuso escolhido.", values };

@@ -19,6 +19,7 @@ import {
   Crown,
   Flame,
   Heart,
+  ImageIcon,
   Lock,
   MessageCircle,
   ShieldCheck,
@@ -29,7 +30,10 @@ import {
 } from "lucide-react";
 import { AppVersionLink } from "@/features/releases/AppVersionLink";
 import { Logo } from "@/components/layout/Logo";
+import { ThemeSwitch } from "@/components/layout/ThemeSwitch";
+import { CATEGORIES, explorarHref } from "@/features/discovery/categories";
 import { buttonClasses, CreatorCard, CtaPill, HeroReel, SectionHeader } from "@/components/ui";
+import { resolveTheme, THEME_COOKIE } from "@/lib/theme";
 import { createServerSupabase } from "@/server/auth/supabase";
 
 const siteStructuredData = JSON.stringify({
@@ -155,14 +159,26 @@ export default async function Landing() {
   const ageState = await readAudienceAgeStatus(supabase);
   const ageConfirmed = ageState === "off" && cookieStore.has(AGE_COOKIE);
   const featured = ageConfirmed ? await getFeaturedCreators() : [];
+  const structuredData = (
+    <script
+      type="application/ld+json"
+      nonce={requestHeaders.get("x-nonce") ?? undefined}
+      dangerouslySetInnerHTML={{ __html: siteStructuredData }}
+    />
+  );
+
+  if (resolveTheme(cookieStore.get(THEME_COOKIE)?.value) === "claro") {
+    return (
+      <>
+        {structuredData}
+        <ClaroLanding featured={featured} ageConfirmed={ageConfirmed} />
+      </>
+    );
+  }
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        nonce={requestHeaders.get("x-nonce") ?? undefined}
-        dangerouslySetInnerHTML={{ __html: siteStructuredData }}
-      />
+      {structuredData}
       <header className="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-noite/90 via-noite/50 to-transparent">
         <div className="mx-auto flex max-w-[1240px] items-center gap-x-3 px-4 py-4 sm:gap-x-8 md:px-6">
           <Logo />
@@ -178,6 +194,7 @@ export default async function Landing() {
             ))}
           </nav>
           <div className="ml-auto flex shrink-0 gap-1 sm:gap-3 lg:ml-0">
+            <ThemeSwitch />
             <Link
               href="/entrar"
               className="inline-flex h-11 items-center rounded-pill border border-transparent px-3 type-label font-semibold text-ink hover:border-accent sm:border-border sm:bg-surface-alt sm:px-5"
@@ -186,7 +203,7 @@ export default async function Landing() {
             </Link>
             <Link
               href="/criar-conta"
-              className="inline-flex h-11 items-center rounded-pill bg-rosa-profundo px-4 type-label sm:px-5 font-bold whitespace-nowrap text-on-accent shadow-glow-sm hover:brightness-110"
+              className="inline-flex h-11 items-center rounded-pill bg-rosa-profundo px-3 type-label sm:px-5 font-bold whitespace-nowrap text-on-accent shadow-glow-sm hover:brightness-110"
             >
               Criar conta
             </Link>
@@ -466,6 +483,314 @@ export default async function Landing() {
           <p className="basis-full type-caption text-ink-muted">
             © {new Date().getFullYear()} Secretfans. Conteúdo destinado exclusivamente a maiores de
             18 anos.
+          </p>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+const claroContainer = "mx-auto w-full max-w-[1120px] px-4 sm:px-6";
+
+function ClaroLanding({
+  featured,
+  ageConfirmed,
+}: {
+  featured: Awaited<ReturnType<typeof getFeaturedCreators>>;
+  ageConfirmed: boolean;
+}) {
+  const creatorBenefits = [
+    AUDIENCES[0]!.pillars[0]!,
+    {
+      icon: MessageCircle,
+      title: "Converse",
+      text: "Mantenha contato com seus fãs por mensagens diretas.",
+    },
+    AUDIENCES[0]!.pillars[1]!,
+    AUDIENCES[0]!.pillars[2]!,
+  ];
+  const highlights = [
+    "Veja publicações de quem você acompanha.",
+    "Converse diretamente com os criadores.",
+    "Controle a visibilidade do seu conteúdo.",
+    "Decida o que publicar e para quem.",
+  ];
+
+  return (
+    <>
+      <header className="border-b border-border bg-surface">
+        <div
+          className={`${claroContainer} flex min-h-16 flex-wrap items-center gap-1 py-2 sm:gap-4`}
+        >
+          <Logo />
+          <nav aria-label="Seções" className="hidden items-center gap-6 lg:flex">
+            <a className="type-label hover:text-accent-text" href="#como">
+              Como funciona
+            </a>
+            <a className="type-label hover:text-accent-text" href="#criadores">
+              Para criadores
+            </a>
+            <Link className="type-label hover:text-accent-text" href="/explorar">
+              Explorar
+            </Link>
+            <a className="type-label hover:text-accent-text" href="#faq">
+              Ajuda
+            </a>
+          </nav>
+          <div className="ml-auto flex items-center gap-1 max-[380px]:[&_a]:px-2 sm:gap-2">
+            <ThemeSwitch />
+            <Link href="/entrar" className={buttonClasses("outline", "sm")}>
+              Entrar
+            </Link>
+            <Link href="/criar-conta" className={buttonClasses("primary", "sm")}>
+              Criar conta
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main id="conteudo">
+        <section className="bg-gradient-to-b from-surface to-surface-alt">
+          <div
+            className={`${claroContainer} grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-20`}
+          >
+            <div>
+              <p className="type-caption font-bold tracking-[0.16em] text-accent-text uppercase">
+                Conteúdo • Conexão • Liberdade
+              </p>
+              <h1 className="mt-4 text-[clamp(2.25rem,5.2vw,3.5rem)] leading-[1.05] font-extrabold tracking-[-0.02em]">
+                Seu conteúdo.
+                <br />
+                Seus fãs.{" "}
+                <span className="text-accent-text">
+                  {PAID_FEATURES_ENABLED ? "Seu preço." : "Do seu jeito."}
+                </span>
+              </h1>
+              <p className="mt-5 max-w-[430px] type-body text-ink-muted">
+                {PAID_FEATURES_ENABLED
+                  ? "Crie seu perfil, publique conteúdo exclusivo e receba com assinaturas, compras avulsas e mimos."
+                  : "Crie seu perfil, publique fotos e vídeos e converse com quem acompanha você."}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/criar-conta"
+                  className={`${buttonClasses("primary", "lg")} landing-claro-cta claro:shadow-accent`}
+                >
+                  Criar conta grátis <ArrowRight size={18} aria-hidden />
+                </Link>
+                <Link href="/criar-conta?perfil=criador" className={buttonClasses("outline")}>
+                  Seja um criador
+                </Link>
+              </div>
+              <p className="mt-5 flex items-center gap-2 type-caption text-ink-muted">
+                <ShieldCheck size={16} className="text-accent-text" aria-hidden />
+                Somente +18 · Criadores verificados
+              </p>
+            </div>
+            <div
+              className="mx-auto grid w-full max-w-[420px] grid-cols-2 gap-3 pb-4 sm:gap-5"
+              aria-hidden
+            >
+              {["Foto do criador", "Só para assinantes"].map((label, index) => {
+                const locked = index === 1 && PAID_FEATURES_ENABLED;
+                const Icon = locked ? Lock : ImageIcon;
+                return (
+                  <div
+                    key={label}
+                    className={`overflow-hidden rounded-lg border border-border bg-surface shadow-elevated ${index === 0 ? "mt-8" : "mb-8"}`}
+                  >
+                    <div
+                      className={`flex aspect-[4/5] flex-col items-center justify-center gap-2 px-2 text-center type-caption ${locked ? "locked-preview text-ink" : "bg-surface-sunken text-ink-muted"}`}
+                    >
+                      <Icon size={22} />
+                      {locked ? label : index === 0 ? label : "Publicação do criador"}
+                    </div>
+                    <div className="flex items-center gap-2 p-3">
+                      <span className="size-8 shrink-0 rounded-full border border-accent bg-accent-soft" />
+                      <span className="h-2 w-1/2 rounded-pill bg-surface-sunken" />
+                    </div>
+                  </div>
+                );
+              })}
+              <p className="col-span-2 -mt-6 -rotate-2 text-right font-ds-script text-[32px] text-accent-text">
+                Aqui tem mais.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="Benefícios" className="border-y border-border">
+          <ul className={`${claroContainer} grid gap-5 py-7 sm:grid-cols-2 lg:grid-cols-4`}>
+            {SEALS.map(({ icon: Icon, label }, index) => (
+              <li key={label} className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-soft-text">
+                  <Icon size={18} aria-hidden />
+                </span>
+                <div>
+                  <p className="type-label font-bold">{label}</p>
+                  <p className="type-caption text-ink-muted">{highlights[index]}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {featured.length > 0 && (
+          <section className="bg-surface-alt">
+            <div className={`${claroContainer} py-12`}>
+              <p className="type-caption font-bold tracking-[0.16em] text-accent-text uppercase">
+                Explore
+              </p>
+              <SectionHeader title="Criadores em destaque" href="/criadores" />
+              <nav aria-label="Categorias de criadores" className="flex gap-2 overflow-x-auto p-1">
+                <Link
+                  href="/explorar"
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-pill bg-noite px-4 type-caption font-semibold text-white"
+                >
+                  Todas
+                </Link>
+                {CATEGORIES.slice(0, 7).map((category) => (
+                  <Link
+                    key={category.slug}
+                    href={explorarHref({ categoria: category.slug })}
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-pill border border-border bg-surface px-4 type-caption font-semibold hover:border-accent"
+                  >
+                    {category.label}
+                  </Link>
+                ))}
+              </nav>
+              <div className="flex snap-x gap-4 overflow-x-auto px-1 py-2">
+                {featured.map((creator) => (
+                  <CreatorCard
+                    key={creator.handle}
+                    handle={creator.handle ?? ""}
+                    name={creator.display_name ?? ""}
+                    verified={Boolean(creator.is_verified)}
+                  />
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section id="como" className={`${claroContainer} py-12 md:py-16`}>
+          <p className="type-caption font-bold tracking-[0.16em] text-accent-text uppercase">
+            Para fãs
+          </p>
+          <h2 className="mt-1 text-[26px] font-extrabold">Como funciona</h2>
+          <ol className="mt-5 grid gap-4 md:grid-cols-3">
+            {STEPS.map((step, index) => (
+              <li key={step.title} className="rounded-lg border border-border p-5 shadow-card">
+                <span className="grid size-8 place-items-center rounded-full bg-accent type-label text-on-accent">
+                  {index + 1}
+                </span>
+                <h3 className="mt-3 type-feature-title">{step.title}</h3>
+                <p className="mt-1 type-body text-ink-muted">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="criadores" className="bg-surface-alt">
+          <div
+            className={`${claroContainer} grid items-center gap-8 py-12 md:grid-cols-[0.9fr_1fr] md:py-16`}
+          >
+            <div>
+              <p className="type-caption font-bold tracking-[0.16em] text-accent-text uppercase">
+                Para criadores
+              </p>
+              <h2 className="mt-2 max-w-[440px] text-[clamp(1.75rem,4vw,2.5rem)] leading-none font-black uppercase italic">
+                Sua imagem é sua marca.{" "}
+                <span className="text-accent-text">Seu conteúdo tem valor.</span>
+              </h2>
+              <Link
+                href="/criar-conta?perfil=criador"
+                className={`${buttonClasses("primary")} mt-5`}
+              >
+                Quero ser criador <ArrowRight size={16} aria-hidden />
+              </Link>
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {creatorBenefits.map(({ icon: Icon, title, text }) => (
+                <li
+                  key={title}
+                  className="rounded-lg border border-border bg-surface p-4 shadow-card"
+                >
+                  <Icon size={20} className="mb-2 text-accent-text" aria-hidden />
+                  <h3 className="type-label font-bold">{title}</h3>
+                  <p className="mt-1 type-caption text-ink-muted">{text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="faq" className="mx-auto max-w-[720px] px-4 py-12 sm:px-6 md:py-16">
+          <h2 className="mb-4 text-[26px] font-extrabold">Perguntas frequentes</h2>
+          {QUESTIONS.map(({ question, answer }) => (
+            <details key={question} className="border-b border-border">
+              <summary className="min-h-11 cursor-pointer py-3 type-label font-semibold">
+                {question}
+              </summary>
+              <p className="pb-4 type-body text-ink-muted">{answer}</p>
+            </details>
+          ))}
+          <Link
+            href={GETTING_STARTED_PATH}
+            className="mt-3 inline-flex min-h-11 items-center type-label text-accent-text underline"
+          >
+            Guia de cadastro e primeira publicação
+          </Link>
+        </section>
+
+        <section className={`${claroContainer} pb-12`}>
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-accent-soft p-6 md:p-8">
+            <h2 className="text-[24px] leading-tight font-extrabold">
+              Mais que conteúdo. <span className="text-accent-soft-text">É conexão.</span>
+            </h2>
+            <Link href="/criar-conta" className={buttonClasses("primary")}>
+              Criar conta grátis
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      <footer className="bg-noite text-white [--focus:#fff]">
+        <div className={`${claroContainer} flex flex-wrap items-start gap-6 py-10`}>
+          <div>
+            <Logo />
+            <p className="mt-2 type-caption text-[#e6cbd8]">
+              Secretfans · Somente para maiores de 18 anos.
+            </p>
+          </div>
+          <nav aria-label="Rodapé" className="flex flex-wrap gap-x-6 sm:ml-auto">
+            <Link
+              href="/explorar"
+              className="inline-flex min-h-11 items-center type-label hover:underline"
+            >
+              Explorar
+            </Link>
+            <a href="#faq" className="inline-flex min-h-11 items-center type-label hover:underline">
+              Ajuda
+            </a>
+            <Link
+              href="/termos"
+              className="inline-flex min-h-11 items-center type-label hover:underline"
+            >
+              Termos de uso
+            </Link>
+            <Link
+              href="/privacidade"
+              className="inline-flex min-h-11 items-center type-label hover:underline"
+            >
+              Privacidade
+            </Link>
+            {ageConfirmed && (
+              <AppVersionLink className="inline-flex min-h-11 items-center type-label text-white" />
+            )}
+          </nav>
+          <p className="basis-full type-caption text-[#e6cbd8]">
+            © {new Date().getFullYear()} Secretfans
           </p>
         </div>
       </footer>

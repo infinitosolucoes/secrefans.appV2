@@ -1,25 +1,6 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
-type EventRow = {
-  id: string
-  organizer_id: string
-  title: string
-  description: string
-  starts_at: string
-  time_zone: string
-  modality: string
-  city: string | null
-  venue: string | null
-  online_url: string | null
-  admission: string
-  ticket_url: string | null
-  status: string
-}
-
-type EventRsvpRow = { event_id: string; participant_id: string }
-type EventPerson = { display_name: string; handle: string }
-
 export type Database = {
   
   "graphql_public": {
@@ -42,43 +23,6 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "events": {
-              Row: EventRow
-              ComputedFields: never
-              Insert: Omit<EventRow, "id" | "status"> & { id?: string; status?: string }
-              Update: Partial<EventRow>
-              Relationships: [
-                {
-                  foreignKeyName: "events_organizer_id_fkey"
-                  columns: ["organizer_id"]
-                  isOneToOne: false
-                  referencedRelation: "profiles"
-                  referencedColumns: ["id"]
-                },
-              ]
-            }
-            "event_rsvps": {
-              Row: EventRsvpRow
-              ComputedFields: never
-              Insert: EventRsvpRow
-              Update: Partial<EventRsvpRow>
-              Relationships: [
-                {
-                  foreignKeyName: "event_rsvps_event_id_fkey"
-                  columns: ["event_id"]
-                  isOneToOne: false
-                  referencedRelation: "events"
-                  referencedColumns: ["id"]
-                },
-                {
-                  foreignKeyName: "event_rsvps_participant_id_fkey"
-                  columns: ["participant_id"]
-                  isOneToOne: false
-                  referencedRelation: "profiles"
-                  referencedColumns: ["id"]
-                },
-              ]
-            }
             "admin_audit_logs": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"id": number,"metadata": NonNullable<Json>,"reason": string | null,"target_id": string | null,"target_type": string
@@ -245,6 +189,64 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"event_rsvps": {
+                  Row: {
+                    "event_id": string,"participant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"participant_id": string
+                  }
+                  Update: {
+                    "event_id"?: string,"participant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_rsvps_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_rsvps_participant_id_fkey"
+      columns: ["participant_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_rsvps_participant_id_fkey"
+      columns: ["participant_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "admission": string,"city": string | null,"description": string,"id": string,"modality": string,"online_url": string | null,"organizer_id": string,"starts_at": string,"status": string,"ticket_url": string | null,"time_zone": string,"title": string,"venue": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admission": string,"city"?: string | null,"description": string,"id"?: string,"modality": string,"online_url"?: string | null,"organizer_id": string,"starts_at": string,"status"?: string,"ticket_url"?: string | null,"time_zone": string,"title": string,"venue"?: string | null
+                  }
+                  Update: {
+                    "admission"?: string,"city"?: string | null,"description"?: string,"id"?: string,"modality"?: string,"online_url"?: string | null,"organizer_id"?: string,"starts_at"?: string,"status"?: string,"ticket_url"?: string | null,"time_zone"?: string,"title"?: string,"venue"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_organizer_id_fkey"
+      columns: ["organizer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_organizer_id_fkey"
+      columns: ["organizer_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"feature_flags": {
                   Row: {
                     "description": string,"enabled": boolean,"key": string,"updated_at": string,"updated_by": string | null
@@ -381,14 +383,14 @@ isOneToOne: false
                   ]
                 },"messages": {
                   Row: {
-                    "body": string,"broadcast_id": string | null,"content_attestation_version": string | null,"content_attested_at": string | null,"conversation_id": string,"created_at": string,"deleted_at": string | null,"id": string,"price_cents": number | null,"sender_id": string
+                    "body": string,"broadcast_id": string | null,"content_attestation_version": string | null,"content_attested_at": string | null,"conversation_id": string,"created_at": string,"deleted_at": string | null,"delivered_at": string | null,"id": string,"pending_unread": boolean,"price_cents": number | null,"read_at": string | null,"sender_id": string,"voice_seconds": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id": string,"created_at"?: string,"deleted_at"?: string | null,"id": string,"price_cents"?: number | null,"sender_id": string
+                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id": string,"created_at"?: string,"deleted_at"?: string | null,"delivered_at"?: string | null,"id": string,"pending_unread"?: boolean,"price_cents"?: number | null,"read_at"?: string | null,"sender_id": string,"voice_seconds"?: number | null
                   }
                   Update: {
-                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"price_cents"?: number | null,"sender_id"?: string
+                    "body"?: string,"broadcast_id"?: string | null,"content_attestation_version"?: string | null,"content_attested_at"?: string | null,"conversation_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"delivered_at"?: string | null,"id"?: string,"pending_unread"?: boolean,"price_cents"?: number | null,"read_at"?: string | null,"sender_id"?: string,"voice_seconds"?: number | null
                   }
                   Relationships: [
                     {
@@ -601,6 +603,20 @@ isOneToOne: false
                   }
                   Update: {
                     "description"?: string,"key"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"platform_feed_posts": {
+                  Row: {
+                    "body": string,"id": string,"media": NonNullable<Json>,"published_at": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"id": string,"media"?: NonNullable<Json>,"published_at"?: string,"title": string
+                  }
+                  Update: {
+                    "body"?: string,"id"?: string,"media"?: NonNullable<Json>,"published_at"?: string,"title"?: string
                   }
                   Relationships: [
                     
@@ -835,6 +851,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"support_messages": {
+                  Row: {
+                    "body": string,"created_at": string,"from_staff": boolean,"id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"from_staff": boolean,"id": string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"from_staff"?: boolean,"id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_messages_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "support_threads"
+      referencedColumns: ["user_id"]
+    }
+                  ]
+                },"support_threads": {
+                  Row: {
+                    "awaiting_reply": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "awaiting_reply"?: boolean,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "awaiting_reply"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_threads_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_threads_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"telegram_link_codes": {
                   Row: {
                     "code": string,"expires_at": string,"used_at": string | null,"user_id": string
@@ -1033,31 +1095,6 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "can_manage_events": { Args: Record<PropertyKey, never>; Returns: boolean }
-            "cancel_event": { Args: { p_event_id: string }; Returns: boolean }
-            "event_attendees": { Args: { p_event_id: string }; Returns: EventPerson[] }
-            "event_organizer": { Args: { p_event_id: string }; Returns: EventPerson[] }
-            "events_for_moderation": { Args: { p_event_ids: string[] }; Returns: EventRow[] }
-            "save_event": {
-              Args: {
-                p_event_id: string | null
-                p_title: string
-                p_description: string
-                p_local_start: string
-                p_time_zone: string
-                p_modality: string
-                p_city: string | null
-                p_venue: string | null
-                p_online_url: string | null
-                p_admission: string
-                p_ticket_url: string | null
-              }
-              Returns: string
-            }
-            "set_event_rsvp": {
-              Args: { p_event_id: string; p_confirmed: boolean }
-              Returns: undefined
-            }
             "accept_commission_rule":
 { Args: { "p_rule_id": string }; Returns: undefined
                            },
@@ -1091,8 +1128,14 @@ isOneToOne: false
 "can_follow":
 { Args: { "p_creator_id": string }; Returns: boolean
                            },
+"can_manage_events":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "can_view_post_media":
 { Args: { "p_post_id": string }; Returns: boolean
+                           },
+"cancel_event":
+{ Args: { "p_event_id": string }; Returns: boolean
                            },
 "cancel_subscription":
 { Args: { "p_creator_id": string }; Returns: string
@@ -1194,6 +1237,38 @@ isOneToOne: false
 "end_subscription_promotion":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"event_attendees":
+{ Args: { "p_event_id": string }; Returns: {
+              "display_name": string,"handle": string
+            }[]
+                           },
+"event_organizer":
+{ Args: { "p_event_id": string }; Returns: {
+              "display_name": string,"handle": string
+            }[]
+                           },
+"events_for_moderation":
+{ Args: { "p_event_ids": (string)[] }; Returns: {
+              "admission": string,
+"city": string | null,
+"description": string,
+"id": string,
+"modality": string,
+"online_url": string | null,
+"organizer_id": string,
+"starts_at": string,
+"status": string,
+"ticket_url": string | null,
+"time_zone": string,
+"title": string,
+"venue": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "events"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "get_feature_flags":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1233,6 +1308,12 @@ isOneToOne: false
 "mark_conversation_read":
 { Args: { "p_conversation_id": string }; Returns: undefined
                            },
+"mark_messages_delivered":
+{ Args: { "p_ids": (string)[] }; Returns: undefined
+                           },
+"mark_messages_read":
+{ Args: { "p_conversation_id": string,"p_ids": (string)[] }; Returns: undefined
+                           },
 "mark_notifications_read":
 { Args: { "p_ids"?: (number)[] }; Returns: undefined
                            },
@@ -1271,6 +1352,9 @@ isOneToOne: false
 "propose_commission_rule":
 { Args: { "p_applies_to_tips": boolean,"p_effective_from": string,"p_rate_bps": number,"p_reason": string }; Returns: number
                            },
+"publish_platform_feed_post":
+{ Args: { "p_body": string,"p_id": string,"p_media"?: Json,"p_reason": string,"p_title": string }; Returns: undefined
+                           },
 "record_split_settlement":
 { Args: { "p_order_id": string,"p_split_cents": number }; Returns: string
                            },
@@ -1286,20 +1370,32 @@ isOneToOne: false
 "save_app_release":
 { Args: { "p_id": string,"p_items": (string)[],"p_publish": boolean,"p_reason": string,"p_title": string,"p_version": string }; Returns: string
                            },
+"save_event":
+{ Args: { "p_admission": string,"p_city": string,"p_description": string,"p_event_id": string,"p_local_start": string,"p_modality": string,"p_online_url": string,"p_ticket_url": string,"p_time_zone": string,"p_title": string,"p_venue": string }; Returns: string
+                           },
 "save_package":
 { Args: { "p_attested"?: boolean,"p_audience": Database["public"]['Enums']["package_audience"],"p_category": string,"p_cover_path": string,"p_description": string,"p_items": Json,"p_package_id": string,"p_price_cents": number,"p_publish": boolean,"p_title": string }; Returns: number
                            },
 "send_admin_announcement":
 { Args: { "p_audience": string,"p_body": string,"p_reason": string,"p_request_id": string,"p_title": string }; Returns: number
-      },
+                           },
 "send_broadcast":
 { Args: { "p_attested"?: boolean,"p_body": string,"p_broadcast_id": string,"p_media"?: Json,"p_price_cents"?: number }; Returns: number
                            },
 "send_message":
 { Args: { "p_attested"?: boolean,"p_body": string,"p_conversation_id": string,"p_media"?: Json,"p_message_id": string,"p_price_cents"?: number }; Returns: string
                            },
+"send_support_message":
+{ Args: { "p_body": string,"p_id": string,"p_user_id"?: string }; Returns: undefined
+                           },
+"send_voice_message":
+{ Args: { "p_conversation_id": string,"p_message_id": string }; Returns: string
+                           },
 "set_account_status":
 { Args: { "p_reason": string,"p_status": Database["public"]['Enums']["account_status"],"p_user_id": string }; Returns: undefined
+                           },
+"set_event_rsvp":
+{ Args: { "p_confirmed": boolean,"p_event_id": string }; Returns: undefined
                            },
 "set_feature_flag":
 { Args: { "p_enabled": boolean,"p_key": string,"p_reason": string }; Returns: undefined
@@ -1325,6 +1421,9 @@ isOneToOne: false
 "settle_withdrawal":
 { Args: { "p_fee_cents"?: number,"p_id": string,"p_reason"?: string,"p_status": string }; Returns: string
                            },
+"signal_chat_typing":
+{ Args: { "p_conversation_id": string,"p_typing": boolean }; Returns: undefined
+                           },
 "staff_can":
 { Args: { "permission": string }; Returns: boolean
                            },
@@ -1340,6 +1439,16 @@ isOneToOne: false
 "subscription_renewal_terms":
 { Args: { "p_order_id": string }; Returns: {
               "creator_net_cents": number,"renewal_cents": number
+            }[]
+                           },
+"sync_chat_presence":
+{ Args: { "p_contacts"?: (string)[],"p_visible"?: boolean }; Returns: {
+              "online_ids": (string)[],"show_online": boolean
+            }[]
+                           },
+"sync_conversation_presence":
+{ Args: { "p_contact": string,"p_contacts": (string)[],"p_visible"?: boolean }; Returns: {
+              "last_seen_at": string,"online_ids": (string)[],"show_online": boolean
             }[]
                            },
 "telegram_consume_link_code":
