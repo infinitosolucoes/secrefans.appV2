@@ -88,6 +88,12 @@ export async function SupportConversation({
           <p className="text-ink-muted">Envie uma mensagem para iniciar o atendimento.</p>
         )
       )}
+      {!staff && page === 1 && messages.at(-1)?.from_staff === false && (
+        <p role="status" className="type-caption text-ink-muted">
+          Sua mensagem está na fila da equipe. Você receberá uma notificação quando alguém
+          responder.
+        </p>
+      )}
       {page === 1 && canSend && (
         <SupportComposer key={userId} requestId={randomUUID()} recipient={staff ? userId : null} />
       )}

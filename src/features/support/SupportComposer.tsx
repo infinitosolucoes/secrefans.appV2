@@ -33,6 +33,18 @@ export function SupportComposer({
             Falar diretamente com a equipe, sem resposta automática
           </label>
         )}
+        {!recipient && (
+          <p className="type-caption text-ink-muted">
+            A Sofia usa a Destiny AI para responder a dúvidas gerais. A Destiny recebe uma pergunta
+            padrão sobre o assunto, sem o texto da sua conversa. Não inclua dados pessoais ou
+            senhas. Para atendimento exclusivamente humano, marque a opção acima.
+          </p>
+        )}
+        {pending && !recipient && (
+          <p role="status" className="type-caption text-ink-muted">
+            Processando sua mensagem…
+          </p>
+        )}
         <Button type="submit" loading={pending} className="self-end">
           {recipient ? "Enviar resposta" : "Enviar mensagem"}
         </Button>

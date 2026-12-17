@@ -30,3 +30,11 @@ O servidor consulta /v1/models por até seis segundos e mantém a escolha por ci
 Verifique o modelo ativo nos registros do servidor pelo evento sofia.destiny.model. Teste uma pergunta aberta em /mensagens/sofia e confira se a resposta volta no histórico. As respostas oficiais para perguntas frequentes passam pela moderação de entrada. Respostas geradas também passam pela moderação de saída. Uma falha do provedor interrompe a tentativa sem encaminhar a conversa a outro serviço. Para retornar ao provedor anterior, retire a chave da Destiny e publique novamente.
 
 O painel soma os tokens reportados pela Destiny sem atribuir tarifas de outro provedor. Consulte o painel de consumo do serviço para conferir os custos.
+
+## Atendimento em /mensagens/suporte
+
+O servidor salva o chamado pendente antes da análise. A função send_support_question só autoriza a primeira tentativa da mensagem, respeita a desativação da Sofia e prioriza a equipe quando já há uma pergunta pendente ou resposta automática nas últimas 24 horas.
+
+A seleção de assuntos ocorre localmente em support-topics.ts. Para dúvidas reconhecidas, a Destiny recebe apenas as perguntas padronizadas e os fatos públicos desse catálogo. A segunda chamada revisa o rascunho com a mesma base. O texto original do cliente, os dados da conta e o histórico ficam fora dessas chamadas. As duas chamadas de suporte não usam a cota do chat pessoal. Consulte o consumo no provedor.
+
+Se faltar informação ou ocorrer falha, o chamado permanece em Aguardando resposta no painel de suporte. A resposta automática só é gravada se a mensagem ainda for a última pendente. Para atendimento direto, marque a caixa de atendimento humano. Teste com uma dúvida sobre perfil e depois uma mensagem de retorno.

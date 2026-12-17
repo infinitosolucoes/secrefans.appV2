@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaffMfa, requireUser } from "@/server/auth/session";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
-import { publicationSupportReply } from "@/server/sofia/publication-help";
-import { reportError } from "@/server/monitoring";
-import { createServiceSupabase, createServerSupabase } from "@/server/auth/supabase";
+import { supportTopics } from "@/server/sofia/support-topics";
+import { answerSupport } from "@/server/sofia/support";
+import { createServerSupabase } from "@/server/auth/supabase";
 import { SUPPORT_INBOX_PATH, SUPPORT_PATH } from "./constants";
 
 interface MessageResult {
@@ -39,11 +39,24 @@ export async function sendSupportMessageAction(
   if (!parsed.success) return failure("Escreva uma mensagem de até 2.000 caracteres.");
 
   const supabase = await createServerSupabase();
-  const { error } = await supabase.rpc("send_support_message", {
-    p_id: parsed.data.requestId,
-    p_body: parsed.data.body,
-    p_user_id: recipient ?? undefined,
-  });
+  const { requestId, body } = parsed.data;
+  const selected =
+    recipient === null && !formData.has("humanOnly")
+      ? supportTopics(body, PAID_FEATURES_ENABLED)
+      : [];
+  const automatic = selected.length > 0;
+  const { data, error } =
+    recipient === null
+      ? await supabase.rpc("send_support_question", {
+          p_id: requestId,
+          p_body: body,
+          p_automatic: automatic,
+        })
+      : await supabase.rpc("send_support_message", {
+          p_id: requestId,
+          p_body: body,
+          p_user_id: recipient,
+        });
   if (error?.code === "42501") return failure("A conversa está indisponível para esta conta.");
   if (error?.code === "P0002") return failure("Conversa não encontrada.");
   if (error?.code === "23505") {
@@ -53,21 +66,9 @@ export async function sendSupportMessageAction(
   }
   if (error) return failure("Não foi possível confirmar o envio. Tente com a mesma mensagem.");
 
-  // The user's ticket is already saved. On any failure it stays in the team's queue.
-  if (recipient === null && !formData.has("humanOnly")) {
-    const answer = publicationSupportReply(parsed.data.body, PAID_FEATURES_ENABLED);
-    if (answer) {
-      try {
-        const result = await createServiceSupabase().rpc("sofia_support_reply", {
-          p_message: parsed.data.requestId,
-          p_answer: answer,
-        });
-        if (result.error) throw result.error;
-      } catch {
-        reportError("sofia.support", new Error("Automatic reply unavailable"));
-      }
-    }
-  }
-  revalidatePath(recipient === null ? SUPPORT_PATH : SUPPORT_INBOX_PATH);
+  // A mensagem permanece na fila até que uma resposta validada seja gravada.
+  if (automatic && data === true) await answerSupport(requestId, selected);
+  revalidatePath(SUPPORT_INBOX_PATH);
+  revalidatePath(SUPPORT_PATH);
   return { nextId: randomUUID() };
 }
