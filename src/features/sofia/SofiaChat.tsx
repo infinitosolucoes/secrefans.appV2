@@ -50,7 +50,7 @@ function Avatar() {
     <Image
       alt=""
       unoptimized
-      src={originalFailed ? "/brand/simbolo-coracao-cadeado.png" : "/brand/sofia.png"}
+      src={originalFailed ? "/brand/simbolo-coracao-cadeado.png" : "/brand/sofia.webp"}
       onError={() => setOriginalFailed(true)}
       width={44}
       height={44}

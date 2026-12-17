@@ -2,7 +2,7 @@
 
 A migração cria a configuração com a Sofia desligada. Use as credenciais do Supabase de homologação e uma chave de AI Gateway exclusiva desse ambiente em `AI_GATEWAY_API_KEY`. Configure o orçamento mensal dessa chave no Gateway antes de habilitar a Sofia. A credencial fica no servidor.
 
-Coloque o PNG original aprovado em `public/brand/sofia.png`. A interface usa o símbolo do SecretFans enquanto o arquivo estiver ausente.
+Coloque o WebP original aprovado em `public/brand/sofia.webp`. A interface usa o símbolo do SecretFans enquanto o arquivo estiver ausente.
 
 No projeto `secretfans-hml`, defina `SOFIA_PREVIEW_MODEL=google/gemini-2.5-flash-lite` somente no ambiente Preview com `APP_STAGE=hml`.
 
