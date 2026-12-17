@@ -27,6 +27,12 @@ export function SupportComposer({
           {recipient ? "Resposta" : "Mensagem para o suporte"}
         </Label>
         <MessageInput key={id} />
+        {!recipient && (
+          <label className="flex items-center gap-2 type-caption text-ink">
+            <input type="checkbox" name="humanOnly" />
+            Falar diretamente com a equipe, sem resposta automática
+          </label>
+        )}
         <Button type="submit" loading={pending} className="self-end">
           {recipient ? "Enviar resposta" : "Enviar mensagem"}
         </Button>

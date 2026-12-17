@@ -25,7 +25,7 @@ export async function SupportConversation({
   const start = (page - 1) * SUPPORT_PAGE_SIZE;
   const { data, error } = await supabase
     .from("support_messages")
-    .select("id, from_staff, body, created_at")
+    .select("id, from_staff, from_sofia, body, created_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -57,7 +57,13 @@ export async function SupportConversation({
         <ul className="flex flex-col gap-3">
           {messages.map((message) => {
             const mine = staff === message.from_staff;
-            const author = mine ? "Você" : staff ? "Usuário" : "Equipe SecretFans";
+            const author = message.from_sofia
+              ? "Sofia IA · Resposta automática"
+              : mine
+                ? "Você"
+                : staff
+                  ? "Usuário"
+                  : "Equipe SecretFans";
             return (
               <li
                 key={message.id}
@@ -71,7 +77,7 @@ export async function SupportConversation({
                   <time dateTime={message.created_at}>{formatRelative(message.created_at)}</time>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
-                  {message.body}
+                  {message.from_sofia ? message.body.replace(/^Sofia IA: /, "") : message.body}
                 </p>
               </li>
             );

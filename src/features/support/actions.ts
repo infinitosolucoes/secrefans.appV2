@@ -4,7 +4,10 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireStaffMfa, requireUser } from "@/server/auth/session";
-import { createServerSupabase } from "@/server/auth/supabase";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
+import { publicationSupportReply } from "@/server/sofia/publication-help";
+import { reportError } from "@/server/monitoring";
+import { createServiceSupabase, createServerSupabase } from "@/server/auth/supabase";
 import { SUPPORT_INBOX_PATH, SUPPORT_PATH } from "./constants";
 
 interface MessageResult {
@@ -50,6 +53,21 @@ export async function sendSupportMessageAction(
   }
   if (error) return failure("Não foi possível confirmar o envio. Tente com a mesma mensagem.");
 
+  // The user's ticket is already saved. On any failure it stays in the team's queue.
+  if (recipient === null && !formData.has("humanOnly")) {
+    const answer = publicationSupportReply(parsed.data.body, PAID_FEATURES_ENABLED);
+    if (answer) {
+      try {
+        const result = await createServiceSupabase().rpc("sofia_support_reply", {
+          p_message: parsed.data.requestId,
+          p_answer: answer,
+        });
+        if (result.error) throw result.error;
+      } catch {
+        reportError("sofia.support", new Error("Automatic reply unavailable"));
+      }
+    }
+  }
   revalidatePath(recipient === null ? SUPPORT_PATH : SUPPORT_INBOX_PATH);
   return { nextId: randomUUID() };
 }

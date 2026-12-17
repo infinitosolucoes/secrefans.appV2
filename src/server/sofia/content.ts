@@ -1,3 +1,4 @@
+import { publicationHelp } from "./publication-help";
 import type { ModelMessage } from "ai";
 
 export const sofiaRules = [
@@ -55,6 +56,8 @@ export function blockBoundary(buffer: string) {
 // Respostas fixas revisadas. Nunca incluem texto enviado pela pessoa.
 export function supportAnswer(message: string, paid: boolean): string | undefined {
   const question = message.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const publishing = publicationHelp(message, paid);
+  if (publishing) return publishing;
   if (question.length > 220) return;
   if (/\bnotificac(ao|oes)\b/.test(question) && /\b(onde|como|ver|encontro|abrir|acesso)\b/.test(question) &&
       !/\b(desativar|ativar|cancelar|recebo|receber|problema|parar)\b/.test(question)) {
@@ -62,10 +65,6 @@ export function supportAnswer(message: string, paid: boolean): string | undefine
       ? "Para editar o perfil, abra o menu da conta e toque em [Meu perfil](/conta/perfil).\n\n"
       : "";
     return profile + "Abra [Notificações](/notificacoes) pelo ícone do sino. No celular, essa opção também pode aparecer como **Alertas**.";
-  }
-  if (!paid && /\b(vend(er|a|as)|cobrar|monetizar|assinaturas? pagas?)\b/.test(question) &&
-      /\b(fotos?|conteudos?|assinaturas?|videos?|publicacoes|posts?)\b/.test(question)) {
-    return "Ainda não é possível vender conteúdo nem cobrar assinaturas no SecretFans. A aprovação permite publicar gratuitamente. As publicações gratuitas são públicas, então guarde o material que deseja vender até que as vendas estejam disponíveis.";
   }
   if (/\b(como|onde|quero|preciso)\b/.test(question) &&
       /\b(falo|falar|contato|entrar em contato|envio|enviar|chamar|chamo|acessar)\b/.test(question) &&

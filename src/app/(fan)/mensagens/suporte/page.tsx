@@ -34,7 +34,8 @@ export default async function Page({
             Perguntar à Sofia IA
           </Link>
           <p className="type-caption text-ink-muted">
-            Tire dúvidas sobre o site em um chat separado. Abaixo, você fala com a equipe.
+            A Sofia também responde aqui a dúvidas sobre anexos e publicações pagas. Se precisar de
+            ajuda da equipe, marque a opção abaixo.
           </p>
         </div>
       )}
