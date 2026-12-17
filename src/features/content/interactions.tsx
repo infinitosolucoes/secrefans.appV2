@@ -202,7 +202,10 @@ export function ReportButton({
         <Flag className="size-4" aria-hidden />
         {label}
       </summary>
-      <div className="absolute right-0 z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-md border border-border bg-surface-alt p-4 shadow-glow-sm">
+      <div className={cn(
+        "mt-2 rounded-md border border-border bg-surface-alt p-4 shadow-glow-sm",
+        targetType === "event" ? "w-full max-w-[22rem]" : "absolute right-0 z-20 w-[min(22rem,calc(100vw-2rem))]",
+      )}>
         {state?.ok ? (
           <Alert tone="success">{state.message}</Alert>
         ) : (

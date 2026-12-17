@@ -89,7 +89,7 @@ export const commentSchema = z.object({
 });
 
 export const reportSchema = z.object({
-  targetType: z.enum(["post", "comment", "profile"]),
+  targetType: z.enum(["post", "comment", "profile", "event"]),
   targetId: z.string().regex(UUID_RE),
   reason: z.enum(REPORT_REASONS.map((r) => r.value) as [string, ...string[]]),
   details: z.string().trim().max(1000, "Máximo de 1000 caracteres."),

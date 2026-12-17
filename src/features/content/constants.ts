@@ -77,7 +77,7 @@ export const REPORT_REASONS = [
 ] as const;
 
 export type ReportReason = (typeof REPORT_REASONS)[number]["value"];
-export type ReportTarget = "post" | "comment" | "profile";
+export type ReportTarget = "post" | "comment" | "profile" | "event";
 
 export const REPORT_REASON_LABEL = Object.fromEntries(
   REPORT_REASONS.map((r) => [r.value, r.label]),

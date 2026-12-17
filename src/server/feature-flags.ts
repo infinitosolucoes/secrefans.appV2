@@ -5,6 +5,10 @@ import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 /** Chaves de `feature_flags` que o código consulta. */
 export const FEATURE_FLAGS = {
+  events_enabled: {
+    label: "Eventos",
+    off: "Os eventos estão temporariamente indisponíveis.",
+  },
   audience_age_verification: {
     label: "Verificação de idade do público",
     off: "A verificação de idade está temporariamente indisponível.",

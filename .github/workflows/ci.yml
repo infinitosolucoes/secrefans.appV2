@@ -37,6 +37,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Use isolated Supabase ports on the runner
+        run: sed -i 's/5432/5942/g' supabase/config.toml
       - name: Start local Supabase
         run: npx supabase start -x studio,edge-runtime,logflare,vector,imgproxy,supavisor
       - name: Migrations + seed apply cleanly
@@ -52,6 +54,7 @@ jobs:
             --override-name auth.anon_key=NEXT_PUBLIC_SUPABASE_ANON_KEY \
             --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY \
             | grep -E '^(NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY)=' | tr -d '"' >> "$GITHUB_ENV"
+          echo "MAILPIT_URL=http://127.0.0.1:59424" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SITE_URL=http://localhost:3000" >> "$GITHUB_ENV"
           # O build de CI roda como produção; o E2E de compra usa o provedor simulado.
           echo "ALLOW_SIMULATED_PAYMENTS=true" >> "$GITHUB_ENV"

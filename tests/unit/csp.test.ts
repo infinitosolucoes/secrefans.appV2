@@ -30,6 +30,16 @@ describe("CSP com nonce", () => {
       "'unsafe-eval'",
     );
   });
+  it("permite mídia HTTP local em um build de produção", () => {
+    const csp = buildCsp("n", {
+      dev: false,
+      localHttp: true,
+      supabaseUrl: "http://127.0.0.1:59421",
+    });
+    expect(csp).toContain("media-src 'self' blob: http://127.0.0.1:59421");
+    expect(csp).not.toContain("upgrade-insecure-requests");
+    expect(csp).not.toContain("'unsafe-eval'");
+  });
   it("nonce novo a cada chamada", () => {
     const a = createNonce();
     expect(a).toMatch(/^[A-Za-z0-9+/]{22}==$/);

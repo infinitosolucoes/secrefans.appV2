@@ -204,6 +204,11 @@ export async function reportAction(_: ActionResult | null, fd: FormData): Promis
     details: fd.get("details") ?? "",
   });
   if (!parsed.success) return { ok: false, errors: flattenErrors(parsed.error) };
+  if (parsed.data.targetType === "event") {
+    await requireUser(`/eventos/${parsed.data.targetId}`);
+    const blocked = await featureBlockedMessage("events_enabled");
+    if (blocked) return fail(blocked);
+  }
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("reports").insert({
     reporter_id: user.id,
