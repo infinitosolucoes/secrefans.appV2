@@ -23,6 +23,7 @@
     "db:types": "supabase gen types typescript --local > src/types/database.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.124",
     "@sentry/nextjs": "^11.23.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",

@@ -1,3 +1,4 @@
+import { destinyModel } from "@/server/sofia/destiny";
 import { after } from "next/server";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { z } from "zod";
@@ -99,9 +100,6 @@ export async function POST(request: Request) {
       { status: preflightCodes[code.data.code] ?? 503 },
     );
   const message = "message" in input.data ? input.data.message : (setup.data.retryMessage ?? "");
-  const modelOverride = sofiaModelOverride();
-  const moderationModel = modelOverride ?? MODERATION_MODEL;
-  const generationModel = modelOverride ?? setup.data.model;
 
   const abort = new AbortController();
   const clientAbort = () => abort.abort();
@@ -118,13 +116,17 @@ export async function POST(request: Request) {
         controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       };
       execution = (async () => {
-        const gateway = createSofiaGateway(moderationModel);
         const usage = new TurnUsage();
         let status: Extract<ChatEvent, { type: "end" }>["status"] = "failed";
         let approvedText = "";
         let operation: string | null = null;
         try {
           signal.throwIfAborted();
+          const destiny = await destinyModel(signal);
+          const modelOverride = destiny ?? sofiaModelOverride();
+          const moderationModel = modelOverride ?? MODERATION_MODEL;
+          const generationModel = modelOverride ?? setup.data.model;
+          const gateway = createSofiaGateway(moderationModel);
           operation = moderationModel;
           const check = await gateway.approve({ text: message }, signal);
           usage.add(operation, check.usage);
@@ -181,13 +183,17 @@ export async function POST(request: Request) {
               {
                 title: "Ajuda para fãs",
                 source_path: "/mensagens/suporte",
-                content: "Explore perfis em /explorar. Veja conversas em /mensagens e Notificações (ícone do sino, também chamado Alertas no celular) em /notificacoes, fora do menu da conta. No menu da conta, Meu perfil permite editar o perfil e Segurança abre /conta/seguranca. Para suporte humano, escreva em /mensagens/suporte e toque em Enviar mensagem. A conversa com Sofia é separada.",
+                content:
+                  "Explore perfis em /explorar. Veja conversas em /mensagens e Notificações (ícone do sino, também chamado Alertas no celular) em /notificacoes, fora do menu da conta. No menu da conta, Meu perfil permite editar o perfil e Segurança abre /conta/seguranca. Para suporte humano, escreva em /mensagens/suporte e toque em Enviar mensagem. A conversa com Sofia é separada.",
               },
               {
                 title: "Como publicar",
                 source_path: "/estudio/verificacao",
-                content: "Fãs podem usar a mesma conta. No menu, escolha Quero ser criador ou Creator Studio > Iniciar verificação. Envie documentos só no formulário de verificação. Após aprovação, em /estudio/publicar, use Fotos e vídeos > Adicionar para JPG, PNG, WebP ou MP4." +
-                  (PAID_FEATURES_ENABLED ? "" : " Publicações são gratuitas e públicas. Vendas de conteúdo e assinaturas pagas estão indisponíveis."),
+                content:
+                  "Fãs podem usar a mesma conta. No menu, escolha Quero ser criador ou Creator Studio > Iniciar verificação. Envie documentos só no formulário de verificação. Após aprovação, em /estudio/publicar, use Fotos e vídeos > Adicionar para JPG, PNG, WebP ou MP4." +
+                  (PAID_FEATURES_ENABLED
+                    ? ""
+                    : " Publicações são gratuitas e públicas. Vendas de conteúdo e assinaturas pagas estão indisponíveis."),
               },
             ]),
             setup.data.maxOutputTokens,

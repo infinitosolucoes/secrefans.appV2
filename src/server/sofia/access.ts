@@ -4,7 +4,11 @@ import { getSessionUser } from "@/server/auth/session";
 import { createServiceSupabase } from "@/server/auth/supabase";
 
 export const sofiaConfigured = () =>
-  Boolean(process.env.AI_GATEWAY_API_KEY?.trim() || process.env.VERCEL_OIDC_TOKEN) ||
+  Boolean(
+    process.env.DESTINY_AI_API_KEY?.trim() ||
+    process.env.AI_GATEWAY_API_KEY?.trim() ||
+    process.env.VERCEL_OIDC_TOKEN,
+  ) ||
   (process.env.VERCEL === "1" && process.env.VERCEL_ENV === "production");
 
 export const sofiaEnabled = cache(async () => {

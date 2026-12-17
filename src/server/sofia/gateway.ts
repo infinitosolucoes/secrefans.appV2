@@ -7,6 +7,7 @@ import {
   type LanguageModelUsage,
   type ModelMessage,
 } from "ai";
+import { destinyProvider } from "./destiny";
 import { z } from "zod";
 import { GEMINI_FLASH_LITE } from "./models";
 
@@ -20,6 +21,43 @@ const prices: Record<string, [number, number]> = {
 };
 
 export function createSofiaGateway(moderationModel = MODERATION_MODEL) {
+  if (process.env.DESTINY_AI_API_KEY?.trim()) {
+    const model = destinyProvider()(moderationModel);
+    return {
+      async approve(input: { before?: string; text: string }, signal: AbortSignal) {
+        const result = await generateText({
+          model,
+          system:
+            moderation + " Responda exclusivamente com ALLOW se permitido ou BLOCK se proibido.",
+          prompt: JSON.stringify(input),
+          maxOutputTokens: 256,
+          maxRetries: 1,
+          abortSignal: signal,
+        });
+        const decision = result.text.trim();
+        if (decision !== "ALLOW" && decision !== "BLOCK")
+          throw new Error("Invalid moderation response");
+        return { approved: decision === "ALLOW", usage: result.totalUsage };
+      },
+      generate(
+        _id: string,
+        system: string,
+        messages: ModelMessage[],
+        maxOutputTokens: number,
+        signal: AbortSignal,
+      ) {
+        return streamText({
+          model,
+          system,
+          messages,
+          maxOutputTokens,
+          maxRetries: 1,
+          abortSignal: signal,
+          onError: () => {},
+        });
+      },
+    };
+  }
   const provider = createGateway({ apiKey: process.env.AI_GATEWAY_API_KEY?.trim() });
   const providerOptions: NonNullable<Parameters<typeof streamText>[0]["providerOptions"]> =
     moderationModel === GEMINI_FLASH_LITE
@@ -67,21 +105,30 @@ export class TurnUsage {
   private output = 0;
   private cost = 0;
   private known = true;
+  private priced = true;
 
   add(model: string, usage: LanguageModelUsage | undefined) {
-    if (usage?.inputTokens == null || usage.outputTokens == null || !prices[model]) {
+    if (usage?.inputTokens == null || usage.outputTokens == null) {
       this.known = false;
       return;
     }
     this.input += usage.inputTokens;
     this.output += usage.outputTokens;
+    if (!prices[model]) {
+      this.priced = false;
+      return;
+    }
     this.cost +=
       (usage.inputTokens * prices[model][0] + usage.outputTokens * prices[model][1]) / 1e6;
   }
 
   snapshot() {
     return this.known
-      ? { p_input_tokens: this.input, p_output_tokens: this.output, p_cost: this.cost }
+      ? {
+          p_input_tokens: this.input,
+          p_output_tokens: this.output,
+          p_cost: this.priced ? this.cost : undefined,
+        }
       : { p_input_tokens: undefined, p_output_tokens: undefined, p_cost: undefined };
   }
 }

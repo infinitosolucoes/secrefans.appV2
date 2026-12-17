@@ -63,10 +63,17 @@ export default async function SofiaAdminPage() {
   return (
     <div className="space-y-6">
       <h1 className="type-feature-title text-ink">Sofia AI</h1>
-      {sofiaModelOverride() && (
+      {process.env.DESTINY_AI_API_KEY?.trim() ? (
         <p className="text-sm text-ink-muted">
-          Neste ambiente, o Gemini 2.5 Flash Lite é usado para respostas e moderação.
+          Destiny AI para respostas e moderação. Modelo{" "}
+          {process.env.DESTINY_AI_MODEL?.trim() || "automático conforme o catálogo da conta"}.
         </p>
+      ) : (
+        sofiaModelOverride() && (
+          <p className="text-sm text-ink-muted">
+            Neste ambiente, o Gemini 2.5 Flash Lite é usado para respostas e moderação.
+          </p>
+        )
       )}
       <SofiaSettings key={JSON.stringify(config)} config={config} configured={sofiaConfigured()} />
       <section aria-label="Uso nos últimos 30 dias">

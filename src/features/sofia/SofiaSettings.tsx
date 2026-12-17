@@ -27,16 +27,16 @@ export function SofiaSettings({
     <form action={action} className="space-y-4 rounded-xl border border-border bg-surface p-5">
       <label className="flex items-center gap-2 font-semibold">
         <input name="enabled" type="checkbox" defaultChecked={config.enabled} /> Habilitar a Sofia
-        no Studio
+        para fãs e criadores
       </label>
       {!configured && (
         <p className="text-sm text-ink-muted">
-          A credencial do AI Gateway está ausente neste ambiente.
+          A credencial da IA está ausente neste ambiente.
         </p>
       )}
       <div className="grid gap-4 md:grid-cols-3">
         <label className="space-y-1 text-sm">
-          Modelo
+          Modelo padrão do AI Gateway
           <select name="model" defaultValue={config.model} className={field}>
             {SOFIA_MODELS.map(([value, label]) => (
               <option key={value} value={value}>

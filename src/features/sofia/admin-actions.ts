@@ -40,7 +40,7 @@ export async function saveSofiaSettings(
   if (config.enabled && !sofiaConfigured()) {
     return {
       ok: false,
-      message: "Configure a credencial do AI Gateway neste ambiente antes de ativar a Sofia.",
+      message: "Configure a credencial da IA neste ambiente antes de ativar a Sofia.",
     };
   }
   const db = await createServerSupabase();

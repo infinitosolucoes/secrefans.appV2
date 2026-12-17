@@ -20,3 +20,13 @@ O Cron da Vercel usa o `CRON_SECRET` existente para executar `/api/cron/sofia` d
 A base inicial usa o guia oficial, os termos e a política de privacidade publicados pelo SecretFans. Quando essas páginas mudarem, atualize os trechos de `sofia_knowledge` por migração. Inclua apenas informações conferidas na fonte indicada.
 
 A configuração de produção depende da aprovação da publicação, do orçamento, dos limites finais e das condições aplicáveis ao processamento e à retenção de dados pelo provedor. Confirme o aviso de privacidade aos criadores antes da ativação. Para suspender novas gerações, desative a Sofia no Super Admin.
+
+## Destiny AI
+
+No projeto secretfans-prd, cadastre DESTINY_AI_API_KEY como segredo de Production e faça um novo deploy. Essa variável tem prioridade sobre o modelo do AI Gateway. Nunca a exponha em NEXT_PUBLIC_*. Sem a chave, a configuração anterior continua valendo.
+
+O servidor consulta /v1/models por até seis segundos e mantém a escolha por cinco minutos. Prefere Gemini Flash, depois Flash Lite, Flash Preview, Haiku e Sonnet. Para fixar uma opção disponível na conta, defina DESTINY_AI_MODEL com o ID exato. A autenticação do catálogo usa Bearer. As mensagens usam /v1/messages com x-api-key. O painel /consumo serve para consultar limites.
+
+Verifique o modelo ativo nos registros do servidor pelo evento sofia.destiny.model. Teste uma pergunta aberta em /mensagens/sofia e confira se a resposta volta no histórico. As respostas oficiais para perguntas frequentes passam pela moderação de entrada. Respostas geradas também passam pela moderação de saída. Uma falha do provedor interrompe a tentativa sem encaminhar a conversa a outro serviço. Para retornar ao provedor anterior, retire a chave da Destiny e publique novamente.
+
+O painel soma os tokens reportados pela Destiny sem atribuir tarifas de outro provedor. Consulte o painel de consumo do serviço para conferir os custos.
