@@ -46,13 +46,26 @@ describe("Destiny AI", () => {
       }
       expect(String(url)).toBe("https://api.destinyai.com.br/v1/messages");
       expect(headers.get("x-api-key")).toBe("fake");
+      expect(JSON.parse(String(init.body)).stream).not.toBe(true);
       expect(JSON.parse(String(init.body)).model).toBe("gemini-3-flash");
       return Response.json({
         id: "msg_test",
         type: "message",
         role: "assistant",
         model: "gemini-3-flash",
-        content: [{ type: "text", text: calls === 2 ? "ALLOW" : calls === 3 ? "BLOCK" : "talvez" }],
+        content: [
+          {
+            type: "text",
+            text:
+              calls === 2
+                ? "ALLOW"
+                : calls === 3
+                  ? "BLOCK"
+                  : calls === 4
+                    ? "talvez"
+                    : "Veja Explorar.",
+          },
+        ],
         stop_reason: "end_turn",
         stop_sequence: null,
         usage: { input_tokens: 4, output_tokens: 1 },
@@ -66,7 +79,18 @@ describe("Destiny AI", () => {
     await expect(client.approve({ text: "teste" }, signal)).rejects.toThrow(
       "Invalid moderation response",
     );
-    expect(calls).toBe(4);
+    const answer = await client.generate(
+      model!,
+      "Ajude",
+      [{ role: "user", content: "Onde?" }],
+      1024,
+      signal,
+    );
+    let text = "";
+    for await (const part of answer.textStream) text += part;
+    expect(text).toBe("Veja Explorar.");
+    expect((await answer.totalUsage).outputTokens).toBe(1);
+    expect(calls).toBe(5);
   });
 
   it("conta tokens da Destiny sem atribuir a tarifa de outro fornecedor", () => {

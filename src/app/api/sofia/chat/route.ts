@@ -120,6 +120,7 @@ export async function POST(request: Request) {
         let status: Extract<ChatEvent, { type: "end" }>["status"] = "failed";
         let approvedText = "";
         let operation: string | null = null;
+        let phase = "catalog";
         try {
           signal.throwIfAborted();
           const destiny = await destinyModel(signal);
@@ -128,6 +129,7 @@ export async function POST(request: Request) {
           const generationModel = modelOverride ?? setup.data.model;
           const gateway = createSofiaGateway(moderationModel);
           operation = moderationModel;
+          phase = "input_review";
           const check = await gateway.approve({ text: message }, signal);
           usage.add(operation, check.usage);
           operation = null;
@@ -135,6 +137,7 @@ export async function POST(request: Request) {
             status = "blocked";
             return;
           }
+          phase = "history";
           const { data: started, error: startError } = await db.rpc("sofia_begin", {
             ...args,
             p_message: message,
@@ -145,6 +148,7 @@ export async function POST(request: Request) {
 
           const persist = async (delta: string) => {
             signal.throwIfAborted();
+            phase = "persist";
             const next = approvedText + delta;
             // Persistir antes de entregar: o histórico contém todos os blocos exibidos.
             const { data: saved, error: saveError } = await db
@@ -174,8 +178,9 @@ export async function POST(request: Request) {
             .limit(6);
           if (knowledgeError) throw knowledgeError;
           const generationAbort = new AbortController();
+          phase = "generation";
           operation = generationModel;
-          const result = gateway.generate(
+          const result = await gateway.generate(
             operation,
             sofiaRules + "\n" + setup.data.prompt,
             gatewayMessages(turn.history, [
@@ -204,6 +209,7 @@ export async function POST(request: Request) {
               if (!delta.trim() && !approvedText) return true;
               let reviewed;
               try {
+                phase = "output_review";
                 reviewed = await gateway.approve(
                   { before: approvedText.slice(-800), text: delta },
                   signal,
@@ -254,6 +260,9 @@ export async function POST(request: Request) {
             reportError("sofia.chat", new Error("Generation failed"), {
               requestId: args.p_request,
               model: operation,
+              phase,
+              invalidDecision: detail === "Invalid moderation response" || undefined,
+              emptyResponse: detail === "empty response" || undefined,
               gatewayStatus: failure?.statusCode,
               gatewayType: upstream?.type ?? failure?.type,
               gatewayCode: upstream?.code,

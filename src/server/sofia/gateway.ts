@@ -30,31 +30,37 @@ export function createSofiaGateway(moderationModel = MODERATION_MODEL) {
           system:
             moderation + " Responda exclusivamente com ALLOW se permitido ou BLOCK se proibido.",
           prompt: JSON.stringify(input),
-          maxOutputTokens: 256,
+          maxOutputTokens: 1024,
+          temperature: 0,
           maxRetries: 1,
           abortSignal: signal,
         });
-        const decision = result.text.trim();
+        const decision = result.text.trim().toUpperCase();
         if (decision !== "ALLOW" && decision !== "BLOCK")
           throw new Error("Invalid moderation response");
         return { approved: decision === "ALLOW", usage: result.totalUsage };
       },
-      generate(
+      async generate(
         _id: string,
         system: string,
         messages: ModelMessage[],
         maxOutputTokens: number,
         signal: AbortSignal,
       ) {
-        return streamText({
+        // Destiny exposes complete Messages responses reliably across its models.
+        const response = await generateText({
           model,
           system,
           messages,
           maxOutputTokens,
           maxRetries: 1,
           abortSignal: signal,
-          onError: () => {},
         });
+        if (!response.text.trim()) throw new Error("empty response");
+        return {
+          textStream: [response.text],
+          totalUsage: response.totalUsage,
+        };
       },
     };
   }
