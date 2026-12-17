@@ -107,37 +107,37 @@ export function Composer({ userId }: { userId: string }) {
         <FieldError id="body-erro" message={e.body} />
       </div>
 
-      {PAID_FEATURES_ENABLED && (
-        <fieldset>
-          <legend className="mb-2 type-label text-ink">Fotos e vídeos</legend>
-          <p className="mb-3 type-caption text-ink-muted">
-            Até {MAX_POST_IMAGES} arquivos. Fotos JPG, PNG ou WEBP (removemos localização e outros
-            dados do arquivo). Vídeos MP4 de até 100 MB e 10 minutos, enviados como estão.
-          </p>
-          <MediaPicker
-            files={files}
-            onChange={setFiles}
-            max={MAX_POST_IMAGES}
-            error={pickError ?? e.media}
-            onError={setPickError}
-          />
-        </fieldset>
-      )}
+      <fieldset>
+        <legend className="mb-2 type-label text-ink">Fotos e vídeos</legend>
+        <p className="mb-3 type-caption text-ink-muted">
+          Até {MAX_POST_IMAGES} arquivos. Fotos JPG, PNG ou WEBP (removemos localização e outros
+          dados do arquivo). Vídeos MP4 de até 100 MB e 10 minutos, enviados como estão.
+        </p>
+        <MediaPicker
+          files={files}
+          onChange={setFiles}
+          max={MAX_POST_IMAGES}
+          error={pickError ?? e.media}
+          onError={setPickError}
+        />
+      </fieldset>
 
       <fieldset>
         <legend className="mb-2 type-label text-ink">Quem pode ver</legend>
         <div className="grid gap-3 sm:grid-cols-3">
-          {VISIBILITY_OPTIONS.map((o) => (
-            <RadioCard
-              key={o.value}
-              name="visibility"
-              value={o.value}
-              title={o.label}
-              description={o.description}
-              checked={visibility === o.value}
-              onChange={() => setVisibility(o.value)}
-            />
-          ))}
+          {VISIBILITY_OPTIONS.filter((o) => PAID_FEATURES_ENABLED || o.value === "free").map(
+            (o) => (
+              <RadioCard
+                key={o.value}
+                name="visibility"
+                value={o.value}
+                title={o.label}
+                description={o.description}
+                checked={visibility === o.value}
+                onChange={() => setVisibility(o.value)}
+              />
+            ),
+          )}
         </div>
         {visibility !== "free" && (
           <p className="mt-3 type-caption text-ink-muted">

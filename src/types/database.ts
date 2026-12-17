@@ -789,6 +789,150 @@ isOneToOne: false
       referencedColumns: ["key"]
     }
                   ]
+                },"sofia_config": {
+                  Row: {
+                    "daily_limit": number,"enabled": boolean,"id": boolean,"max_output_tokens": number,"model": string,"prompt_version": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "daily_limit"?: number,"enabled"?: boolean,"id"?: boolean,"max_output_tokens"?: number,"model"?: string,"prompt_version": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "daily_limit"?: number,"enabled"?: boolean,"id"?: boolean,"max_output_tokens"?: number,"model"?: string,"prompt_version"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sofia_config_prompt_version_fkey"
+      columns: ["prompt_version"]
+isOneToOne: false
+      referencedRelation: "sofia_prompt_versions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sofia_conversations": {
+                  Row: {
+                    "created_at": string,"creator_id": string,"id": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"creator_id": string,"id"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"creator_id"?: string,"id"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sofia_conversations_creator_id_fkey"
+      columns: ["creator_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sofia_conversations_creator_id_fkey"
+      columns: ["creator_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sofia_knowledge": {
+                  Row: {
+                    "content": string,"id": number,"published": boolean,"source_path": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": string,"id"?: never,"published"?: boolean,"source_path": string,"title": string
+                  }
+                  Update: {
+                    "content"?: string,"id"?: never,"published"?: boolean,"source_path"?: string,"title"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"sofia_messages": {
+                  Row: {
+                    "content": string,"conversation_id": string,"created_at": string,"id": string,"request_id": string,"role": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content"?: string,"conversation_id": string,"created_at"?: string,"id"?: string,"request_id": string,"role": string,"status": string
+                  }
+                  Update: {
+                    "content"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: string,"request_id"?: string,"role"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sofia_messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "sofia_conversations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sofia_prompt_versions": {
+                  Row: {
+                    "content": string,"created_at": string,"created_by": string | null,"id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": string,"created_at"?: string,"created_by"?: string | null,"id"?: never
+                  }
+                  Update: {
+                    "content"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: never
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sofia_prompt_versions_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sofia_prompt_versions_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sofia_usage": {
+                  Row: {
+                    "conversation_id": string | null,"created_at": string,"creator_id": string,"estimated_cost": number | null,"input_tokens": number | null,"output_tokens": number | null,"request_id": string,"status": string,"user_message_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conversation_id"?: string | null,"created_at"?: string,"creator_id": string,"estimated_cost"?: number | null,"input_tokens"?: number | null,"output_tokens"?: number | null,"request_id": string,"status"?: string,"user_message_id"?: string | null
+                  }
+                  Update: {
+                    "conversation_id"?: string | null,"created_at"?: string,"creator_id"?: string,"estimated_cost"?: number | null,"input_tokens"?: number | null,"output_tokens"?: number | null,"request_id"?: string,"status"?: string,"user_message_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sofia_usage_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "sofia_conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sofia_usage_creator_id_fkey"
+      columns: ["creator_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sofia_usage_creator_id_fkey"
+      columns: ["creator_id"]
+isOneToOne: false
+      referencedRelation: "public_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sofia_usage_user_message_id_fkey"
+      columns: ["user_message_id"]
+isOneToOne: false
+      referencedRelation: "sofia_messages"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"subscription_cancellations": {
                   Row: {
                     "next_attempt_at": string,"provider_subscription_id": string
@@ -1423,6 +1567,30 @@ isOneToOne: true
                            },
 "signal_chat_typing":
 { Args: { "p_conversation_id": string,"p_typing": boolean }; Returns: undefined
+                           },
+"sofia_admin_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"sofia_admin_update":
+{ Args: { "p_daily_limit": number,"p_enabled": boolean,"p_max_tokens": number,"p_model": string,"p_prompt": string,"p_reason": string }; Returns: undefined
+                           },
+"sofia_begin":
+{ Args: { "p_creator": string,"p_message": string,"p_request": string }; Returns: Json
+                           },
+"sofia_cleanup":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"sofia_delete":
+{ Args: { "p_conversation": string,"p_creator": string }; Returns: string
+                           },
+"sofia_finish":
+{ Args: { "p_cost"?: number,"p_creator": string,"p_input_tokens"?: number,"p_output_tokens"?: number,"p_request": string,"p_status": string }; Returns: undefined
+                           },
+"sofia_reconcile":
+{ Args: { "p_creator"?: string }; Returns: undefined
+                           },
+"sofia_reserve":
+{ Args: { "p_conversation"?: string,"p_creator": string,"p_request": string,"p_retry"?: string }; Returns: Json
                            },
 "staff_can":
 { Args: { "permission": string }; Returns: boolean

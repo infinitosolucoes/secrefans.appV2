@@ -5,6 +5,7 @@ import { buttonClasses, PageHeader } from "@/components/ui";
 import { SUPPORT_PATH, supportPage } from "@/features/support/constants";
 import { SupportConversation } from "@/features/support/SupportConversation";
 import { requireUser } from "@/server/auth/session";
+import { sofiaEnabled } from "@/server/sofia/access";
 
 export const metadata: Metadata = { title: "Chat com o suporte" };
 
@@ -27,6 +28,16 @@ export default async function Page({
           </Link>
         }
       />
+      {(await sofiaEnabled()) && (
+        <div className="mb-5 flex max-w-3xl flex-wrap items-center gap-3">
+          <Link href="/mensagens/sofia" className={buttonClasses("secondary", "sm")}>
+            Perguntar à Sofia IA
+          </Link>
+          <p className="type-caption text-ink-muted">
+            Tire dúvidas sobre o site em um chat separado. Abaixo, você fala com a equipe.
+          </p>
+        </div>
+      )}
       <SupportConversation
         userId={user.id}
         page={page}

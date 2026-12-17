@@ -1,3 +1,5 @@
+import { SofiaLauncher } from "@/features/sofia/SofiaChat";
+import { sofiaEnabled } from "@/server/sofia/access";
 import Link from "next/link";
 import { AppVersionLink } from "@/features/releases/AppVersionLink";
 import {
@@ -165,9 +167,10 @@ function AccountMenu({ user, area }: { user: SessionUser; area: "app" | "studio"
         <Link href="/conta/seguranca" className={itemCls}>
           <ShieldCheck className="size-4" aria-hidden /> Segurança
         </Link>
-        {isCreator && area !== "studio" && (
-          <Link href="/estudio" className={itemCls}>
-            <Sparkles className="size-4" aria-hidden /> Creator Studio
+        {area !== "studio" && (
+          <Link href={isCreator ? "/estudio" : "/estudio/verificacao"} className={itemCls}>
+            <Sparkles className="size-4" aria-hidden />
+            {isCreator ? "Creator Studio" : "Quero ser criador"}
           </Link>
         )}
         {user.isStaff && area !== "admin" && (
@@ -536,6 +539,10 @@ export async function AppShell({
     isFeatureEnabled("events_enabled"),
   ]);
   const area = user?.roles.includes("creator") && isStudioPath(active) ? "studio" : "app";
+  const showSofia = user?.status === "active" &&
+    user.roles.some((role) => role === "fan" || role === "creator") &&
+    (!user.hasMfaFactor || user.aal === "aal2") &&
+    active !== "/estudio/sofia" && !active?.startsWith("/mensagens") && await sofiaEnabled();
   return (
     <>
       {user && <RealtimeRefresher userId={user.id} inChat={active === "/mensagens"} />}
@@ -553,6 +560,7 @@ export async function AppShell({
           <div className="mx-auto max-w-[1240px]">{user ? <ChatPresence key={user.id} contacts={chatContacts} activeContact={activeContact}>{children}</ChatPresence> : children}</div>
         </main>
       </div>
+      {showSofia && <SofiaLauncher fan={area !== "studio"} />}
       <BottomNav
         user={user}
         active={active}

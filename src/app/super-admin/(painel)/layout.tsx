@@ -84,6 +84,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       icon: Settings,
       show: hasPermission(user.roles, "settings.read"),
     },
+    {
+      href: "/super-admin/sofia",
+      label: "Sofia AI",
+      icon: Settings,
+      show: user.roles.includes("super_admin"),
+    },
   ].filter((i) => i.show);
 
   return (
