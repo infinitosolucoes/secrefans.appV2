@@ -65,6 +65,21 @@ describe("Asaas Ads em produção", () => {
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ charge: "pay_1",
       subscription: recurring ? "sub_1" : null }));
   });
+  it("reserva campanhas sem Asaas na fase gratuita", async () => {
+    vi.stubEnv("ADS_BILLING_ENABLED", "false");
+    vi.stubEnv("ADS_ASAAS_API_KEY", "");
+    rpc.mockResolvedValue({ data: { amount: 0, status: "paid" } });
+    await book(business, "shopping", id, "free");
+    expect(rpc).toHaveBeenCalledWith("ad_book_free", { bid: business.id, placement: "shopping", campaign: id });
+    await expect(book(business, "business", null, "free")).rejects.toThrow();
+    await expect(book(business, "shopping", id, "pix")).rejects.toThrow();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("recusa reservas gratuitas na fase paga", async () => {
+    await expect(book(business, "shopping", id, "free")).rejects.toThrow();
+    expect(rpc).not.toHaveBeenCalled();
+  });
   it("rejeita webhook sem autenticação antes de consultar a API", async () => {
     expect((await webhook("wrong")).status).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();

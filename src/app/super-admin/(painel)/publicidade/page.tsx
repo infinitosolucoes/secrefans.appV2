@@ -162,7 +162,12 @@ export default async function Admin({
       {orders?.map((o) => (
         <div key={o.id} className={panel}>
           {name(o.business_id)} · {o.rate} · {money(o.amount)} ·{" "}
-          {o.status === "pending" ? "Aguardando pagamento" : labels[o.status]} · {o.charge}
+          {o.method === "free"
+            ? "Reserva gratuita"
+            : o.status === "pending"
+              ? "Aguardando pagamento"
+              : labels[o.status]}{" "}
+          · {o.charge}
           {canManagePayments() && o.charge && ["paid", "review"].includes(o.status) && (
             <form action={moderate} className={row}>
               <Hidden op="refund" id={o.id} />

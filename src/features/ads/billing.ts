@@ -13,10 +13,19 @@ export function adsProvider() {
 export function canManagePayments() {
   return !!adsPaymentConfig(serverEnv(), process.env);
 }
+export function freeAds() {
+  return process.env.ADS_BILLING_ENABLED !== "true";
+}
 export function billing() {
-  return live() && process.env.ADS_BILLING_ENABLED === "true" && canManagePayments();
+  return live() && !freeAds() && canManagePayments();
 }
 export async function book(b: Business, placement: string, campaign: string | null, pay: string) {
+  if (pay === "free" && freeAds() && live() && campaign) {
+    const { data, error } = await ads().rpc("ad_book_free", { bid: b.id, placement, campaign });
+    if (error || !data || data.amount !== 0 || data.status !== "paid")
+      throw Error("Reserva gratuita indisponível");
+    return;
+  }
   if (!billing() || !["pix", "card"].includes(pay)) throw Error("Cobranças indisponíveis");
   const db = ads(),
     provider = adsProvider();

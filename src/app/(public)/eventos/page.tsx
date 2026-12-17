@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Placement } from "@/features/ads/Placement";
 import { AppShell } from "@/components/layout/AppShell";
 import {
   Alert,
@@ -59,8 +60,10 @@ export default async function EventsPage({
 
   return (
     <AppShell user={user} active="/eventos">
+      <Placement slot="event"/>
       <PageHeader
         title="Eventos"
+        description="O cadastro de eventos é gratuito nesta primeira fase. O organizador define se a entrada é paga ou gratuita."
         actions={
           <div className="flex flex-wrap gap-2">
             <Link href="/eventos/minha-agenda" className={buttonClasses("secondary", "md")}>

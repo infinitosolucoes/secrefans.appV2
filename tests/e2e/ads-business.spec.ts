@@ -45,6 +45,12 @@ test("empresa prepara catálogo, aguarda aprovação e inicia campanha", async (
     .context()
     .addCookies([{ name: "sf_maior18", value: "1", domain: "localhost", path: "/" }]);
   try {
+    const { count } = await db
+      .from("ad_orders")
+      .select("id", { count: "exact", head: true })
+      .eq("business_id", b!.id)
+      .throwOnError();
+    expect(count).toBe(0);
     await visitor.goto("/lojas");
     await expect(visitor.getByText("Violeta", { exact: true })).toHaveCount(0);
     await page.goto("/empresa/produtos");
@@ -87,23 +93,37 @@ test("empresa prepara catálogo, aguarda aprovação e inicia campanha", async (
         .select("id,slot")
         .single()
         .throwOnError();
-      const { data: order } = await db
-        .rpc("ad_book", {
-          bid: b!.id,
-          placement: c!.slot,
-          campaign: c!.id,
-          pay: "pix",
-        })
-        .throwOnError();
-      await db
-        .rpc("ad_settle", {
-          ref: order.id,
-          payment: "e2e-" + order.id,
-          sub: null,
-          gross: order.amount,
-          result: "paid",
-        })
-        .throwOnError();
+      if (process.env.ADS_BILLING_ENABLED !== "true") {
+        await page.reload();
+        await page.getByRole("button", { name: "Reservar gratuitamente" }).click();
+        await expect(page.getByRole("button", { name: "Pausar" })).toBeVisible();
+        const { data } = await db.from("ad_orders").select().eq("campaign_id", c!.id).single();
+        expect(data).toMatchObject({
+          method: "free",
+          status: "paid",
+          amount: 0,
+          credit: 0,
+          charge: null,
+        });
+      } else {
+        const { data: order } = await db
+          .rpc("ad_book", {
+            bid: b!.id,
+            placement: c!.slot,
+            campaign: c!.id,
+            pay: "pix",
+          })
+          .throwOnError();
+        await db
+          .rpc("ad_settle", {
+            ref: order.id,
+            payment: "e2e-" + order.id,
+            sub: null,
+            gross: order.amount,
+            result: "paid",
+          })
+          .throwOnError();
+      }
       await visitor.goto("/lojas");
       const ad = visitor.getByText(/Patrocinado · Violeta/);
       await ad.scrollIntoViewIfNeeded();

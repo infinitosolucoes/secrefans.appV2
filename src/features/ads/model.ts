@@ -166,6 +166,10 @@ export type AdsDB = {
     Views: Record<never, never>;
     Functions: {
       ad_plan: { Args: { bid: string }; Returns: Rate };
+      ad_book_free: {
+        Args: { bid: string; placement: string; campaign: string };
+        Returns: Order;
+      };
       ad_book: {
         Args: { bid: string; placement: string; campaign: string | null; pay: string };
         Returns: Order;

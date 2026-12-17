@@ -5,6 +5,7 @@ import { Button, buttonClasses } from "@/components/ui";
 import { owner, ads, rates, media } from "@/features/ads/server";
 import { Profile, ItemForm } from "@/features/ads/BusinessForms";
 import { CampaignForm } from "@/features/ads/CampaignForm";
+import { freeAds } from "@/features/ads/billing";
 import { Plans, Buy, calendar } from "@/features/ads/plans";
 import { Reports } from "@/features/ads/Reports";
 import { manage, respond } from "@/features/ads/actions";
@@ -27,6 +28,7 @@ type Props = {
   searchParams: Promise<{ erro?: string; ok?: string; produto?: string; origem?: string }>;
 };
 export default async function Company({ params, searchParams }: Props) {
+  const free = freeAds();
   const page = (await params).section?.join("/") ?? "",
     { erro, ok, produto, origem } = await searchParams;
   if (!Object.hasOwn(links, page)) notFound();
@@ -91,6 +93,8 @@ export default async function Company({ params, searchParams }: Props) {
     if (page === "relatorios") return <Reports full id={b.id} />;
     const list = await rates();
     const { data: plan } = await db.rpc("ad_plan", { bid: b.id });
+    if (page === "planos" && free)
+      return <p>Sua vitrine comporta {plan?.products} produtos e {plan?.coupons} cupons.</p>;
     if (page === "planos")
       return (
         <>
@@ -148,6 +152,7 @@ export default async function Company({ params, searchParams }: Props) {
         : null;
       return (
         <CampaignForm
+          free={free}
           rates={list}
           bookings={await calendar()}
           discount={plan?.discount}
@@ -166,15 +171,16 @@ export default async function Company({ params, searchParams }: Props) {
       .select()
       .eq("business_id", b.id)
       .order("created_at", { ascending: false });
+    const history = orders?.filter((o) => o.method !== "free");
     if (page === "financeiro")
       return (
         <>
           <p>
-            Histórico comercial · {plan?.label}. O cancelamento da recorrência mantém o ciclo já
-            pago.
+            Histórico comercial · {plan?.label}.
+            {!free && " O cancelamento da recorrência mantém o ciclo já pago."}
           </p>
-          {!orders?.length && <p>Nenhuma cobrança registrada.</p>}
-          {orders?.map((o) => {
+          {!history?.length && <p>Nenhuma cobrança registrada.</p>}
+          {history?.map((o) => {
             const expired = Date.parse(o.expires) <= Date.now();
             return (
               <section key={o.id} className={panel}>
@@ -191,7 +197,7 @@ export default async function Company({ params, searchParams }: Props) {
                   {money(o.credit)}{" "}
                   {o.valid_until && " · Vigência até " + today(new Date(o.valid_until))}
                 </p>
-                {o.status === "pending" && !expired && (
+                {!free && o.status === "pending" && !expired && (
                   <>
                     {o.pix && <Field readOnly label="Pix copia e cola" value={o.pix} />}
                     {o.invoice && (
@@ -236,7 +242,7 @@ export default async function Company({ params, searchParams }: Props) {
               {c.title} · {labels[c.status]} {c.note} · Último dia {end(c.starts, c.days - 1)}
             </p>
           ))}
-          {orders?.map((o) => (
+          {history?.map((o) => (
             <p key={o.id}>
               {today(new Date(o.created_at))} · {o.rate} · {money(o.amount)} ·{" "}
               {o.status === "pending"
@@ -283,20 +289,25 @@ export default async function Company({ params, searchParams }: Props) {
                       : labels[c.status]}{" "}
                   {c.note}
                 </p>
-                {pending && <Link href="/empresa/financeiro">Concluir pagamento</Link>}
+                {!free && pending && <Link href="/empresa/financeiro">Concluir pagamento</Link>}
                 {b.status === "approved" &&
                   !pending &&
                   !paid &&
                   c.status === "approved" &&
                   c.starts >= today() && (
                     <>
-                      <p>
-                        Preço de tabela ·{" "}
-                        {money(
-                          list.find((r) => r.id === c.slot)!.prices[[1, 3, 7, 30].indexOf(c.days)]!,
-                        )}
-                        . Desconto de {plan?.discount}% e créditos disponíveis aplicados na reserva.
-                      </p>
+                      {!free && (
+                        <p>
+                          Preço de tabela ·{" "}
+                          {money(
+                            list.find((r) => r.id === c.slot)!.prices[
+                              [1, 3, 7, 30].indexOf(c.days)
+                            ]!,
+                          )}
+                          . Desconto de {plan?.discount}% e créditos disponíveis aplicados na
+                          reserva.
+                        </p>
+                      )}
                       <Buy rate={c.slot} id={c.id} />
                     </>
                   )}
@@ -342,6 +353,7 @@ export default async function Company({ params, searchParams }: Props) {
         </header>
         <nav className={row}>
           {Object.entries(links)
+            .filter(([k]) => !free || k !== "planos")
             .filter(([k]) => b || ["perfil", "parcerias"].includes(k))
             .map(([k, v]) => (
               <Link
@@ -355,10 +367,11 @@ export default async function Company({ params, searchParams }: Props) {
           <Link href="/mensagens/suporte">Suporte</Link>
           <Link href="/inicio">Voltar ao feed</Link>
         </nav>
+        {free && <p>Nesta primeira fase, o cadastro da loja e os anúncios são gratuitos.</p>}
         {erro && (
           <p role="alert" className={panel}>
             Não foi possível concluir. Confira os dados, CNPJ, domínio, limites do plano e
-            disponibilidade. Para cobranças, consulte o financeiro antes de repetir.
+            disponibilidade.{!free && " Para cobranças, consulte o financeiro antes de repetir."}
           </p>
         )}
         {ok && <p role="status">Alterações registradas.</p>}

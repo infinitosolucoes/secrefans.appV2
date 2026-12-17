@@ -97,7 +97,14 @@ function futureStart(days: number) {
   return new Date(Date.now() + days * 86400000).toISOString().slice(0, 16);
 }
 
-async function publishEvent(page: Page, title: string) {
+async function publishEvent(page: Page, title: string, admission = "paid") {
+  const orders = () =>
+    serviceClient()
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("buyer_id", USERS.creator.id)
+      .throwOnError();
+  const before = await orders();
   await login(page, USERS.creator.email);
   await page.goto("/estudio/eventos");
   await page.getByRole("link", { name: "Novo evento" }).click();
@@ -107,10 +114,12 @@ async function publishEvent(page: Page, title: string) {
   await page.getByLabel("Fuso horário").fill("UTC");
   await page.getByLabel("Cidade").fill("Curitiba");
   await page.getByLabel("Local ou endereço").fill("Casa Cultural");
-  await page.getByLabel("Tipo de entrada").selectOption("paid");
-  await page.getByLabel("Link externo de ingressos").fill("https://example.org/ingressos");
+  await page.getByLabel("Tipo de entrada").selectOption(admission);
+  if (admission === "paid")
+    await page.getByLabel("Link externo de ingressos").fill("https://example.org/ingressos");
   await page.getByRole("button", { name: "Publicar evento" }).click();
   await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  expect((await orders()).count).toBe(before.count);
   const manageUrl = page.url();
   const eventPath = await page
     .getByRole("link", { name: "Abrir página pública" })
@@ -193,7 +202,7 @@ test("publica, filtra, confirma, desfaz, edita e cancela", async ({ page, browse
 
 test("retira evento denunciado e esconde a aba com a flag desligada", async ({ page, browser }) => {
   const title = `${titlePrefix} Moderação`;
-  const { eventPath } = await publishEvent(page, title);
+  const { eventPath } = await publishEvent(page, title, "free");
   const fanContext = await browser.newContext({
     storageState: await page.context().storageState(),
   });

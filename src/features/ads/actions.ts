@@ -195,8 +195,9 @@ export async function manage(f: FormData) {
           .throwOnError();
         page = "/empresa/campanhas";
       } else if (op === "book" && b.status === "approved") {
-        await book(b, req("rate"), id || null, req("method"));
-        page = "/empresa/financeiro";
+        const method = req("method");
+        await book(b, req("rate"), id || null, method);
+        page = method === "free" ? "/empresa/campanhas" : "/empresa/financeiro";
       } else if (op === "cancel" && canManagePayments()) {
         const { data: o } = await db
           .from("ad_orders")

@@ -2,6 +2,17 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "ignoreCommand": "test \"$APP_STAGE\" = hml || test \"$VERCEL_PROJECT_PRODUCTION_URL\" = secretfans-hml.vercel.app",
   "regions": ["gru1"],
+  "env": {
+    "ADS_ENABLED": "true",
+    "ADS_BILLING_ENABLED": "false"
+  },
+  "build": {
+    "env": {
+      "NEXT_PUBLIC_SHOPPING_ENABLED": "true",
+      "ADS_ENABLED": "true",
+      "ADS_BILLING_ENABLED": "false"
+    }
+  },
   "functions": {
     "src/app/api/sofia/chat/route.ts": { "supportsCancellation": true }
   },

@@ -11,12 +11,14 @@ export function CampaignForm({
   bookings,
   discount = 0,
   initial,
+  free,
   simulate = false,
 }: {
   rates: Rate[];
   bookings: Reservation[];
   discount?: number;
   initial?: { title: string; url: string; slot: string };
+  free: boolean;
   simulate?: boolean;
 }) {
   const slots = rates.filter((r) => !r.products && r.enabled);
@@ -41,7 +43,9 @@ export function CampaignForm({
       className={panel}
     >
       <Hidden op="campaign" />
-      <h2 className={title}>{simulate ? "Simule seu investimento" : "Criar campanha"}</h2>
+      <h2 className={title}>
+        {simulate ? (free ? "Consulte as vagas" : "Simule seu investimento") : "Criar campanha"}
+      </h2>
       <div className="grid gap-4 md:grid-cols-3">
         <Select label="Espaço" name="slot" value={rate.id} onChange={select}>
           {slots.map((s) => (
@@ -83,7 +87,9 @@ export function CampaignForm({
         ))}
       </div>
       <p className={title}>
-        {money(Math.round((rate.prices[durations.indexOf(days)]! * (100 - discount)) / 100))}
+        {free
+          ? "Anúncio gratuito"
+          : money(Math.round((rate.prices[durations.indexOf(days)]! * (100 - discount)) / 100))}
       </p>
       {full && <p role="alert">Período lotado. Escolha outra data.</p>}
       {simulate ? (
@@ -93,8 +99,10 @@ export function CampaignForm({
       ) : (
         <>
           <p>
-            Preço antes dos créditos. A reserva vale por 30 minutos no checkout, após aprovação. A
-            campanha termina à meia-noite após o último dia, inclusive em caso de pausa.
+            {free
+              ? "Após a aprovação, reserve sua vaga em Campanhas antes do início do anúncio."
+              : "Preço antes dos créditos. A reserva vale por 30 minutos no checkout, após aprovação."}{" "}
+            A campanha termina à meia-noite após o último dia, inclusive em caso de pausa.
           </p>
           <Select
             name="season"

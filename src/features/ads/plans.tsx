@@ -1,9 +1,9 @@
-import { billing } from "./billing";
+import { billing, freeAds } from "./billing";
 import { manage } from "./actions";
 import { Button } from "@/components/ui";
 import { money, type Rate } from "./model";
 import { grid, panel, title, row, Hidden } from "./ui";
-import { ads } from "./server";
+import { ads, live } from "./server";
 export async function calendar() {
   const db = ads();
   const [{ data: orders }, { data: cs }] = await Promise.all([
@@ -24,14 +24,25 @@ export async function calendar() {
     .map(({ slot, starts, days }) => ({ slot, starts, days }));
 }
 export function Buy({ rate, id }: { rate: string; id?: string }) {
+  if (freeAds() && id)
+    return live() ? (
+      <form action={manage}>
+        <Hidden op="book" id={id} />
+        <input name="rate" type="hidden" value={rate} />
+        <input name="method" type="hidden" value="free" />
+        <Button type="submit">Reservar gratuitamente</Button>
+      </form>
+    ) : (
+      <small>Reservas indisponíveis no momento.</small>
+    );
   return billing() ? (
     <form action={manage} className={row}>
       <Hidden op="book" id={id} />
       <input name="rate" type="hidden" value={rate} />
       {!id && (
         <p className="w-full text-sm">
-          Pix paga um mês sem renovação. No cartão, a assinatura se renova mensalmente
-          até o cancelamento em Financeiro. O ciclo já pago permanece válido.
+          Pix paga um mês sem renovação. No cartão, a assinatura se renova mensalmente até o
+          cancelamento em Financeiro. O ciclo já pago permanece válido.
         </p>
       )}
       <select
@@ -54,6 +65,7 @@ export function Buy({ rate, id }: { rate: string; id?: string }) {
   );
 }
 export function Plans({ rates, buy }: { rates: Rate[]; buy?: boolean }) {
+  if (freeAds()) return null;
   return (
     <div className={grid}>
       {rates

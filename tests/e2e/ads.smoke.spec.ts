@@ -6,10 +6,14 @@ test("cadastro empresarial, shopping e simulador", async ({ page }) => {
   await page.goto("/lojas");
   await expect(page.getByRole("heading", { name: "SecretFans Shopping" })).toBeVisible();
   await page.getByRole("link", { name: "Anuncie aqui" }).first().click();
-  await expect(page.getByText("Simule seu investimento")).toBeVisible();
+  const free = process.env.ADS_BILLING_ENABLED !== "true";
+  await expect(page.getByText(free ? "Consulte as vagas" : "Simule seu investimento")).toBeVisible();
   await page.locator('select[name="slot"]').selectOption("feed");
   await page.locator('select[name="days"]').selectOption("30");
-  await expect(page.getByText(/449,00/)).toBeVisible();
+  if (free) {
+    await expect(page.getByText("Anúncio gratuito")).toBeVisible();
+    await expect(page.getByText(/449,00/)).toHaveCount(0);
+  } else await expect(page.getByText(/449,00/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
