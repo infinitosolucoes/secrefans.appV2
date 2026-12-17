@@ -6,7 +6,7 @@
  */
 export function buildCsp(
   nonce: string,
-  opts: { dev: boolean; supabaseUrl: string; googleAnalytics?: boolean },
+  opts: { dev: boolean; supabaseUrl: string; googleAnalytics?: boolean; localHttp?: boolean },
 ) {
   const supabase = opts.supabaseUrl.replace(/\/$/, "");
   const supabaseWs = supabase.replace(/^http/, "ws");
@@ -25,7 +25,7 @@ export function buildCsp(
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",
-    ...(opts.dev ? [] : ["upgrade-insecure-requests"]),
+    ...(opts.dev || opts.localHttp ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 }
 

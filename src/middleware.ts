@@ -44,6 +44,9 @@ export async function middleware(request: NextRequest) {
   const nonce = createNonce();
   const csp = buildCsp(nonce, {
     dev: process.env.NODE_ENV !== "production",
+    localHttp:
+      request.nextUrl.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(request.nextUrl.hostname),
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
     googleAnalytics: Boolean(googleAnalyticsId()),
   });
