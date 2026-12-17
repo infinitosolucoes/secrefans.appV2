@@ -1,3 +1,4 @@
+import { routeLabel } from "./inbox";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { Alert, buttonClasses } from "@/components/ui";
@@ -25,7 +26,7 @@ export async function SupportConversation({
   const start = (page - 1) * SUPPORT_PAGE_SIZE;
   const { data, error } = await supabase
     .from("support_messages")
-    .select("id, from_staff, from_sofia, body, created_at")
+    .select("id, from_staff, from_sofia, support_route, body, created_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -56,6 +57,7 @@ export async function SupportConversation({
       {messages.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {messages.map((message) => {
+            const routing = staff ? routeLabel(message.support_route) : null;
             const mine = staff === message.from_staff;
             const author = message.from_sofia
               ? "Sofia IA · Resposta automática"
@@ -76,6 +78,9 @@ export async function SupportConversation({
                   <span className="font-semibold">{author}</span>
                   <time dateTime={message.created_at}>{formatRelative(message.created_at)}</time>
                 </div>
+                {routing && (
+                  <p className="mt-1 type-caption font-semibold text-accent-text">{routing}</p>
+                )}
                 <p className="mt-1 whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
                   {message.from_sofia ? message.body.replace(/^Sofia IA: /, "") : message.body}
                 </p>

@@ -7,7 +7,8 @@ import { requireStaffMfa, requireUser } from "@/server/auth/session";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { supportTopics } from "@/server/sofia/support-topics";
 import { answerSupport } from "@/server/sofia/support";
-import { createServerSupabase } from "@/server/auth/supabase";
+import { reportError } from "@/server/monitoring";
+import { createServiceSupabase, createServerSupabase } from "@/server/auth/supabase";
 import { SUPPORT_INBOX_PATH, SUPPORT_PATH } from "./constants";
 
 interface MessageResult {
@@ -47,10 +48,11 @@ export async function sendSupportMessageAction(
   const automatic = selected.length > 0;
   const { data, error } =
     recipient === null
-      ? await supabase.rpc("send_support_question", {
+      ? await supabase.rpc("route_support_question", {
           p_id: requestId,
           p_body: body,
           p_automatic: automatic,
+          p_human_only: formData.has("humanOnly"),
         })
       : await supabase.rpc("send_support_message", {
           p_id: requestId,
@@ -67,7 +69,20 @@ export async function sendSupportMessageAction(
   if (error) return failure("Não foi possível confirmar o envio. Tente com a mesma mensagem.");
 
   // A mensagem permanece na fila até que uma resposta validada seja gravada.
-  if (automatic && data === true) await answerSupport(requestId, selected);
+  if (automatic && data === true && !(await answerSupport(requestId, selected))) {
+    // The ticket remains pending even if marking its history fails.
+    try {
+      const { error: markError } = await createServiceSupabase()
+        .from("support_messages")
+        .update({ support_route: "unresolved" })
+        .eq("id", requestId)
+        .eq("from_staff", false)
+        .is("support_route", null);
+      if (markError) throw markError;
+    } catch {
+      reportError("sofia.handoff", new Error("Failed to mark support handoff"));
+    }
+  }
   revalidatePath(SUPPORT_INBOX_PATH);
   revalidatePath(SUPPORT_PATH);
   return { nextId: randomUUID() };

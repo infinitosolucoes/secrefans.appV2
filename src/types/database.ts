@@ -997,14 +997,14 @@ isOneToOne: false
                   ]
                 },"support_messages": {
                   Row: {
-                    "body": string,"created_at": string,"from_staff": boolean,"from_sofia": boolean,"id": string,"user_id": string
+                    "body": string,"created_at": string,"from_staff": boolean,"from_sofia": boolean,"support_route": string | null,"id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"created_at"?: string,"from_staff": boolean,"from_sofia"?: boolean,"id": string,"user_id": string
+                    "body": string,"created_at"?: string,"from_staff": boolean,"from_sofia"?: boolean,"support_route"?: string | null,"id": string,"user_id": string
                   }
                   Update: {
-                    "body"?: string,"created_at"?: string,"from_staff"?: boolean,"from_sofia"?: boolean,"id"?: string,"user_id"?: string
+                    "body"?: string,"created_at"?: string,"from_staff"?: boolean,"from_sofia"?: boolean,"support_route"?: string | null,"id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1529,6 +1529,8 @@ isOneToOne: true
 "send_message":
 { Args: { "p_attested"?: boolean,"p_body": string,"p_conversation_id": string,"p_media"?: Json,"p_message_id": string,"p_price_cents"?: number }; Returns: string
                            },
+"admin_support_inbox": { Args: { p_filter:string; p_page:number; p_size:number }; Returns: Json },
+"route_support_question": { Args: { p_id:string; p_body:string; p_automatic:boolean; p_human_only:boolean }; Returns: boolean },
 "send_support_question": { Args: { p_id: string; p_body: string; p_automatic: boolean }; Returns: boolean },
 "sofia_support_reply": { Args: { p_message: string; p_answer: string }; Returns: boolean },
 "send_support_message":

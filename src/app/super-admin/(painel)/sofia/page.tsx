@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { inboxUrl } from "@/features/support/inbox";
+import { buttonClasses } from "@/components/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -63,6 +66,14 @@ export default async function SofiaAdminPage() {
   return (
     <div className="space-y-6">
       <h1 className="type-feature-title text-ink">Sofia AI</h1>
+      <nav className="flex flex-wrap gap-2" aria-label="Conversas de suporte">
+        <Link href={inboxUrl("sofia")} className={buttonClasses("secondary", "sm")}>
+          Respondidas pela Sofia
+        </Link>
+        <Link href={inboxUrl("equipe")} className={buttonClasses("secondary", "sm")}>
+          Encaminhadas à equipe
+        </Link>
+      </nav>
       {process.env.DESTINY_AI_API_KEY?.trim() ? (
         <p className="text-sm text-ink-muted">
           Destiny AI para respostas e moderação. Modelo{" "}

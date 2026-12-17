@@ -6,6 +6,7 @@ import {
   Landmark,
   LayoutDashboard,
   Megaphone,
+  MessagesSquare,
   Percent,
   ScrollText,
   Rocket,
@@ -30,6 +31,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Usuários",
       icon: Users,
       show: hasPermission(user.roles, "users.read"),
+    },
+    {
+      href: "/super-admin/comunicados/suporte",
+      label: "Suporte",
+      icon: MessagesSquare,
+      show: hasPermission(user.roles, "support.manage"),
     },
     {
       href: "/super-admin/comunicados",

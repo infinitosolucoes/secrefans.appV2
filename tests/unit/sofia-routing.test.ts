@@ -2,14 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { supportTopics } from "@/server/sofia/support-topics";
 import { sendSupportMessageAction } from "@/features/support/actions";
 
-const mocks = vi.hoisted(() => ({ generate: vi.fn(), save: vi.fn(), send: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  generate: vi.fn(),
+  save: vi.fn(),
+  send: vi.fn(),
+  mark: vi.fn(),
+}));
 vi.mock("ai", () => ({ generateText: mocks.generate }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/launch", () => ({ PAID_FEATURES_ENABLED: false }));
 vi.mock("@/server/auth/session", () => ({ requireUser: vi.fn(), requireStaffMfa: vi.fn() }));
 vi.mock("@/server/monitoring", () => ({ reportError: vi.fn() }));
 vi.mock("@/server/auth/supabase", () => ({
-  createServiceSupabase: () => ({ rpc: mocks.send }),
+  createServiceSupabase: () => ({
+    rpc: mocks.send,
+    from: () => ({ update: () => ({ eq: () => ({ eq: () => ({ is: mocks.mark }) }) }) }),
+  }),
   createServerSupabase: () => ({ rpc: mocks.save }),
 }));
 vi.mock("@/server/sofia/destiny", () => ({
@@ -31,6 +39,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("DESTINY_AI_API_KEY", "fake");
   mocks.save.mockResolvedValue({ data: true, error: null });
+  mocks.mark.mockResolvedValue({ error: null });
   mocks.send.mockResolvedValue({ data: true, error: null });
 });
 describe("Atendimento da Sofia", () => {
@@ -71,13 +80,17 @@ describe("Atendimento da Sofia", () => {
   ])("mantém na equipe: %s", async (q) => {
     await ask(q);
     expect(mocks.save).toHaveBeenCalledWith(
-      "send_support_question",
+      "route_support_question",
       expect.objectContaining({ p_automatic: false }),
     );
     expect(mocks.generate).not.toHaveBeenCalled();
   });
   it("respeita a opção humana, mensagens de atendentes e reenvios", async () => {
     await ask("Como editar o perfil?", true);
+    expect(mocks.save).toHaveBeenCalledWith(
+      "route_support_question",
+      expect.objectContaining({ p_human_only: true, p_automatic: false }),
+    );
     await ask("Como editar o perfil?", false, id);
     mocks.save.mockResolvedValueOnce({ data: false, error: null });
     await ask("Como editar o perfil?");
@@ -92,6 +105,7 @@ describe("Atendimento da Sofia", () => {
       .mockResolvedValueOnce({ text: answer, finishReason: "length" });
     for (let i = 0; i < 4; i++)
       expect(await ask("Como editar meu perfil?")).toHaveProperty("nextId");
+    expect(mocks.mark).toHaveBeenCalledTimes(4);
     expect(mocks.send).not.toHaveBeenCalled();
   });
 });
