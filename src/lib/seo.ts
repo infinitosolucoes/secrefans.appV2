@@ -2,6 +2,23 @@ import type { Metadata } from "next";
 
 export const SITE_ORIGIN = "https://www.secretfans.app.br";
 export const SITE_HOST = new URL(SITE_ORIGIN).host;
+const LEGACY_HOST = "secretfans-prd.vercel.app";
+
+export function publicSiteUrl(value: string): string {
+  return new URL(value).hostname === LEGACY_HOST ? SITE_ORIGIN : value;
+}
+
+export function legacyPageRedirect(url: URL): URL | null {
+  // Existing callbacks need the cookies set on the original host.
+  if (
+    url.hostname !== LEGACY_HOST ||
+    /^\/(api|auth|_next|aviso-18\/retorno)(\/|$)/.test(url.pathname)
+  ) return null;
+  const target = new URL(SITE_ORIGIN);
+  target.pathname = url.pathname;
+  target.search = url.search;
+  return target;
+}
 export const SITE_NAME = "SecretFans";
 export const SITE_TITLE = "SecretFans | Plataforma para criadores de conteúdo e fãs";
 export const SITE_DESCRIPTION =

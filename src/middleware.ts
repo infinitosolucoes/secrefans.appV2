@@ -11,6 +11,7 @@ import {
 import type { Database } from "@/types/database";
 import { buildCsp, createNonce } from "@/lib/csp";
 import { googleAnalyticsId } from "@/lib/google-analytics";
+import { legacyPageRedirect } from "@/lib/seo";
 import { isPaidPath, PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 const PROTECTED_PREFIXES = [
@@ -37,6 +38,10 @@ const isProtected = (path: string) =>
  * (papéis, MFA) é repetida no servidor (requireUser/requireStaffMfa) e no banco (RLS).
  */
 export async function middleware(request: NextRequest) {
+  if (request.method === "GET" || request.method === "HEAD") {
+    const target = legacyPageRedirect(new URL(request.url));
+    if (target) return NextResponse.redirect(target);
+  }
   const path = request.nextUrl.pathname;
   if (path === "/robots.txt" || path === "/sitemap.xml") return NextResponse.next();
 

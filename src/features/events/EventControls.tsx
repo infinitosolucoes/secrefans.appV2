@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { SITE_ORIGIN } from "@/lib/seo";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { BANNER_LIMIT, BANNER_TYPES, bannerUrl } from "./model";
 import { Alert, Button, Field, Label, SelectField, Textarea } from "@/components/ui";
@@ -255,7 +256,8 @@ export function ShareEventButton() {
   const [message, setMessage] = useState("");
   async function share() {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      const { pathname, search, hash } = window.location;
+      await navigator.clipboard.writeText(`${SITE_ORIGIN}${pathname}${search}${hash}`);
       setMessage("Link copiado.");
     } catch {
       setMessage("Copie o link na barra de endereços.");

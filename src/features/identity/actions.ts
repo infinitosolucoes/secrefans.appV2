@@ -8,6 +8,7 @@ import { createServerSupabase } from "@/server/auth/supabase";
 import { getSessionUser } from "@/server/auth/session";
 import { checkAuthRateLimit } from "@/server/security/rateLimit";
 import { publicEnv } from "@/lib/env";
+import { SITE_HOST, SITE_ORIGIN } from "@/lib/seo";
 import { approvedSignupProof } from "@/server/age-verification/proof";
 import {
   CONSENT_VERSION,
@@ -34,13 +35,10 @@ const formValues = (fd: FormData, keys: string[]) =>
 async function authCallbackUrl(next: "/empresa" | "/inicio" | "/estudio/verificacao" | "/redefinir-senha") {
   const host = (await headers()).get("host");
   // The PKCE verifier cookie belongs to the host that starts the email flow.
-  const origin =
-    host === "www.secretfans.app.br"
-      ? "https://www.secretfans.app.br"
-      : publicEnv().NEXT_PUBLIC_SITE_URL;
+  const origin = host === SITE_HOST ? SITE_ORIGIN : publicEnv().NEXT_PUBLIC_SITE_URL;
   // The official domains allow the existing signup callback with next=/inicio.
   // After PKCE, the callback routes a business signup to its onboarding screen.
-  const official = origin === "https://www.secretfans.app.br" || origin === "https://secretfans-prd.vercel.app";
+  const official = origin === SITE_ORIGIN;
   const destination = official && next === "/empresa" ? "/inicio" : next;
   return `${origin}/auth/callback?next=${destination}`;
 }
