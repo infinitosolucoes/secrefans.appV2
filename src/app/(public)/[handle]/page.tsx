@@ -16,7 +16,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Avatar } from "@/components/domain/Avatar";
 import { buttonClasses, EmptyState, LinkTabs, MediaPlaceholder } from "@/components/ui";
 import { UrlField } from "@/components/ui/UrlField";
-import { publicEnv } from "@/lib/env";
+import { SITE_ORIGIN } from "@/lib/seo";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { resolveTheme, THEME_COOKIE } from "@/lib/theme";
 import { createServerSupabase } from "@/server/auth/supabase";
@@ -113,7 +113,7 @@ export default async function PublicProfile({
 
   const name = profile.display_name || profile.handle;
   const bannerUrl = publicImageUrl(BANNER_BUCKET, profile.banner_path);
-  const profileUrl = `${publicEnv().NEXT_PUBLIC_SITE_URL.replace(/^https?:\/\//, "")}/${profile.handle}`;
+  const profileUrl = `${SITE_ORIGIN}/${profile.handle}`;
   const base = `/${profile.handle}`;
   const categories = (profile.categories ?? [])
     .map((slug) => CATEGORIES.find((c) => c.slug === slug))

@@ -19,7 +19,9 @@ export function UrlField({ url, label = "Link do seu perfil" }: { url: string; l
     <div className="flex h-12 max-w-full items-center gap-3 rounded-pill border border-accent px-4">
       <Lock aria-hidden className="size-4 shrink-0 text-accent-text" />
       <span className="sr-only">{label}:</span>
-      <span className="min-w-0 flex-1 truncate type-label text-accent-text">{url}</span>
+      <span className="min-w-0 flex-1 truncate type-label text-accent-text">
+        {url.replace(/^https?:\/\//, "")}
+      </span>
       <button
         type="button"
         onClick={copy}
