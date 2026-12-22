@@ -4,6 +4,7 @@ import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { emailDomainStatus } from "@/server/security/emailDomain";
 import { isDisposableEmail } from "./disposable";
 import { serverEnv } from "@/lib/env.server";
 import { signupSignature } from "@/server/security/signupCaptcha";
@@ -72,6 +73,14 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
   }
   const { data: available } = await supabase.rpc("handle_available", { p_handle: input.handle });
   if (!available) return { errors: { handle: "Este nome de usuário já está em uso." }, values };
+
+  const domain = await emailDomainStatus(input.email);
+  if (domain === "invalid") {
+    return { errors: { email: "Este domínio não recebe e-mails. Confira o endereço digitado." }, values };
+  }
+  if (domain === "retry") {
+    return { message: "Não foi possível verificar o domínio do e-mail agora. Tente novamente em instantes.", values };
+  }
 
   const consents = [
     { type: "terms", version: input.termsVersion },
