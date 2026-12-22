@@ -35,12 +35,17 @@ export const RESERVED_HANDLES = new Set([
   "privacidade",
 ]);
 
+function allowsName(value: string) {
+  const name = value.normalize("NFKD").toLowerCase().replace(/[^a-z]/g, "");
+  return !/(atendimento|suporte|support|admin|equipe)secretfans|secretfans(atendimento|suporte|support|admin|equipe|oficial)/.test(name);
+}
+
 export const handleSchema = z
   .string()
   .trim()
   .toLowerCase()
   .regex(/^[a-z0-9_.]{3,30}$/, "Use 3 a 30 caracteres: letras minúsculas, números, ponto ou _.")
-  .refine((h) => !RESERVED_HANDLES.has(h), "Este nome de usuário é reservado.");
+  .refine((h) => allowsName(h) && !RESERVED_HANDLES.has(h), "Este nome de usuário é reservado.");
 
 export const passwordSchema = z
   .string()
@@ -59,7 +64,7 @@ export const signUpSchema = z.object({
   email: z.email("Informe um e-mail válido.").max(254),
   password: passwordSchema,
   handle: handleSchema,
-  displayName: z.string().trim().min(2, "Informe seu nome público.").max(60),
+  displayName: z.string().trim().min(2, "Informe seu nome público.").max(60).refine(allowsName, "Nome reservado à equipe SecretFans."),
   intent: z.enum(["fan", "creator", "business"]),
   age18: checkbox.refine((v) => v, "Você precisa ter 18 anos ou mais."),
   terms: checkbox.refine((v) => v, "Aceite os termos de uso e a política de privacidade."),
@@ -85,7 +90,7 @@ export const resetSchema = z
 
 export const profileSchema = z.object({
   handle: handleSchema,
-  displayName: z.string().trim().min(2, "Informe seu nome público.").max(60),
+  displayName: z.string().trim().min(2, "Informe seu nome público.").max(60).refine(allowsName, "Nome reservado à equipe SecretFans."),
   bio: z.string().trim().max(500, "Máximo de 500 caracteres."),
   visibility: z.enum(["public", "followers", "private"]),
 });

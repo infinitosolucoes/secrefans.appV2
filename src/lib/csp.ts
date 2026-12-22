@@ -15,6 +15,7 @@ export function buildCsp(
     : "";
   return [
     "default-src 'self'",
+    "worker-src 'self' blob:",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${opts.dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${supabase}${analytics}`,

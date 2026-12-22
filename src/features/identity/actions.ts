@@ -4,7 +4,10 @@ import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { createServerSupabase } from "@/server/auth/supabase";
+import { isDisposableEmail } from "./disposable";
+import { serverEnv } from "@/lib/env.server";
+import { signupSignature } from "@/server/security/signupCaptcha";
+import { createServiceSupabase, createServerSupabase } from "@/server/auth/supabase";
 import { getSessionUser } from "@/server/auth/session";
 import { checkAuthRateLimit } from "@/server/security/rateLimit";
 import { publicEnv } from "@/lib/env";
@@ -51,6 +54,11 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
   const parsed = signUpSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { errors: flattenErrors(parsed.error), values };
   const input = parsed.data;
+  if (isDisposableEmail(input.email)) {
+    return { errors: { email: "Use um e-mail permanente para criar sua conta." }, values };
+  }
+  const signature = await signupSignature(fd.get("altcha"), serverEnv().SUPABASE_SERVICE_ROLE_KEY);
+  if (!signature) return { message: "Confirme o CAPTCHA para continuar.", values };
 
   const supabase = await createServerSupabase();
   if(input.intent==="business" && process.env.NEXT_PUBLIC_SHOPPING_ENABLED!=="true") return {message:"Cadastro empresarial indisponível.",values};
@@ -72,6 +80,11 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
     ...(input.marketing ? [{ type: "marketing", version: CONSENT_VERSION }] : []),
   ];
 
+  const { data: ticket, error: claimError } = await createServiceSupabase().rpc("claim_signup_captcha", {
+    p_signature: signature, p_email: input.email,
+  });
+  if (claimError || !ticket) return { message: "Refaça o CAPTCHA e tente novamente.", values };
+
   const { error } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,
@@ -80,6 +93,7 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
         input.intent === "business" ? "/empresa" : input.intent === "creator" ? "/estudio/verificacao" : "/inicio",
       ),
       data: {
+        signup_ticket: ticket,
         handle: input.handle,
         display_name: input.displayName,
         business_intent: input.intent === "business",

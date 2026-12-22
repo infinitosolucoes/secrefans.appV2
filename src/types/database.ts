@@ -1338,6 +1338,7 @@ isOneToOne: true
 "decide_commission_rule":
 { Args: { "p_approve": boolean,"p_reason": string,"p_rule_id": string }; Returns: undefined
                            },
+claim_signup_captcha: { Args: { p_signature: string; p_email: string }; Returns: string | null };
 "decide_creator_verification":
 { Args: { "p_reason": string,"p_status": Database["public"]['Enums']["verification_status"],"p_verification_id": string }; Returns: undefined
                            },

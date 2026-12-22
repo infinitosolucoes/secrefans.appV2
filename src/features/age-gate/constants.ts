@@ -19,6 +19,7 @@ const EXEMPT_PREFIXES = [
   "/conta-suspensa",
   "/api/imagem",
   "/api/midia",
+  "/api/signup-captcha",
 ];
 
 export function isAgeGateExempt(path: string): boolean {

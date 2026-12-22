@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal-documents";
+import { SignupCaptcha } from "./SignupCaptcha";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import {
@@ -182,6 +183,7 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
         </Checkbox>
         <Checkbox name="marketing">Quero receber novidades por e-mail (opcional).</Checkbox>
       </div>
+      <SignupCaptcha attempt={state} />
       <Submit>Criar conta</Submit>
       <p className="text-center type-caption text-ink-muted">
         Já tem conta?{" "}
