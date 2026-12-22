@@ -1342,6 +1342,7 @@ sf_pending_domains: { Args: Record<PropertyKey, never>; Returns: {domain:string;
 sf_stage_domains: { Args: { p_domains:string[] }; Returns: undefined };
 sf_domain_blocked: { Args: { p_domains:string[] }; Returns: boolean };
 sf_review_domains: { Args: { p_domains:string[];p_state:string }; Returns: undefined };
+sf_redis_observe: { Args: { p_reason: string }; Returns: string | null };
 sf_security_signal: { Args: { p_kind: string; p_subject: string }; Returns: undefined };
 sf_security_feed: { Args: Record<PropertyKey, never>; Returns: {kind:string;subject:string;hits:number;last_seen:string}[] };
 sf_security_maintenance: { Args: Record<PropertyKey, never>; Returns: number };

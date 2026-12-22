@@ -1,4 +1,5 @@
 import "server-only";
+import type { RedisReason } from "./redisDiagnostics";
 import { createHmac } from "node:crypto";
 import { serverEnv } from "@/lib/env.server";
 import { createServiceSupabase } from "@/server/auth/supabase";
@@ -7,7 +8,7 @@ import { reportError } from "@/server/monitoring";
 type Event =
   | "signup"
   | "login_failed"
-  | "redis_down"
+  | `redis_down_${RedisReason}`
   | "auth_limit"
   | "disposal_failed"
   | "domain_update_failed";
@@ -30,9 +31,11 @@ export async function signal(kind: Event, ip?: string) {
 }
 
 let nextReport = 0;
-export async function redisUnavailable() {
-  if (Date.now() < nextReport) return;
+let previousReason: RedisReason | null = null;
+export async function redisUnavailable(reason: RedisReason) {
+  if (reason === previousReason && Date.now() < nextReport) return;
+  previousReason = reason;
   nextReport = Date.now() + 60_000;
-  reportError("security.redis", new Error("Limite de tentativas em memória local"));
-  await signal("redis_down");
+  reportError("security.redis", new Error("Limite de tentativas em memória local"), { reason });
+  await signal(`redis_down_${reason}`);
 }

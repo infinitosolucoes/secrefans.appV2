@@ -3,7 +3,7 @@ import { serverEnv } from "@/lib/env.server";
 import { createServiceSupabase } from "@/server/auth/supabase";
 import { domainCandidates } from "@/server/security/domainCandidates";
 import { signal } from "@/server/security/signals";
-import { upstashFromEnv, upstashHit } from "@/server/security/rateLimit";
+import { observeRedis } from "@/server/security/redisMonitor";
 
 const hash = (s: string) => createHash("sha256").update(s).digest();
 const result = (status: number) => Response.json({ ok: status === 200 }, { status });
@@ -26,15 +26,8 @@ export async function GET(request: Request) {
     listFailed = true;
     await signal("domain_update_failed");
   }
-  const redis = upstashFromEnv();
-  try {
-    if (!redis) throw new Error();
-    await upstashHit(redis, "security:health", 100, 60000);
-  } catch {
-    await signal("redis_down");
-    return result(503);
-  }
-  return result(error || listFailed ? 503 : 200);
+  const redis = await observeRedis();
+  return result(error || listFailed || redis.reason || !redis.history ? 503 : 200);
 }
 
 // No bucket or filename is accepted from the request. Each grant is single use.

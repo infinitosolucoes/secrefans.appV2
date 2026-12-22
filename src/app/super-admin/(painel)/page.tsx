@@ -1,3 +1,6 @@
+import { RedisStatus } from "@/features/super-admin/RedisStatus";
+import { requireStaffMfa } from "@/server/auth/session";
+import { hasPermission } from "@/server/authorization/roles";
 import { DomainReview } from "@/features/super-admin/DomainReview";
 import { SecurityAlerts } from "@/features/super-admin/SecurityAlerts";
 import type { Metadata } from "next";
@@ -40,6 +43,7 @@ const MONTH_NAMES = [
 
 /** Visão global (canvas "Super Admin"): indicadores do mês, regras de comissão, alertas, filas e trilha. */
 export default async function Page({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
+  const user = await requireStaffMfa();
   const { erro } = await searchParams;
   const supabase = await createServerSupabase();
   const now = new Date();
@@ -138,6 +142,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
           </p>
         </div>
       </header>
+      {hasPermission(user.roles, "audit.read") && <RedisStatus />}
       <SecurityAlerts />
       <DomainReview />
       {erro === "sem-permissao" && (

@@ -1,4 +1,5 @@
 import "server-only";
+import { RedisError, redisHttpError, redisReason, type RedisReason } from "./redisDiagnostics";
 import { redisUnavailable, signal } from "./signals";
 import { headers } from "next/headers";
 
@@ -74,15 +75,40 @@ export async function upstashHit(
     signal: AbortSignal.timeout(1500),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`upstash ${res.status}`);
+  if (!res.ok) throw redisHttpError(res.status);
   const data = (await res.json()) as Array<{ result?: number; error?: string }>;
-  const count = Number(data[0]?.result);
-  if (data[1]?.error || data[1]?.result !== 1 || !Number.isFinite(count)) throw new Error("upstash: resposta inválida");
+  if (!Array.isArray(data) || data.length !== 2) throw new RedisError("response");
+  for (const entry of data) {
+    if (!entry?.error) continue;
+    if (/NOAUTH|WRONGPASS|NOPERM|unauthorized|forbidden/i.test(entry.error))
+      throw new RedisError("auth");
+    if (/quota|limit exceeded|exceeded.*limit/i.test(entry.error)) throw new RedisError("quota");
+    throw new RedisError("response");
+  }
+  const count = data[0]?.result;
+  if (
+    data[1]?.result !== 1 ||
+    typeof count !== "number" ||
+    !Number.isSafeInteger(count) ||
+    count < 1
+  )
+    throw new RedisError("response");
   const resetAt = (windowIndex + 1) * windowMs;
   return {
     allowed: count <= limit,
     retryAfterSeconds: count <= limit ? 0 : Math.ceil((resetAt - now) / 1000),
   };
+}
+
+/** Exercita INCR e PEXPIRE sem tocar nas chaves dos usuários. */
+export async function probeRedis(cfg = upstashFromEnv()): Promise<RedisReason | null> {
+  if (!cfg) return "config";
+  try {
+    await upstashHit(cfg, "health:admin", Number.MAX_SAFE_INTEGER, 60_000);
+    return null;
+  } catch (error) {
+    return redisReason(error);
+  }
 }
 
 const POLICIES = {
@@ -119,14 +145,15 @@ export async function hitRateLimit(
   const { limit, windowMs } = POLICIES[action];
   const key = `${action}:${subject}`;
   const cfg = upstashFromEnv();
+  let reason: RedisReason = "config";
   if (cfg) {
     try {
       return await upstashHit(cfg, key, limit, windowMs);
-    } catch {
-      // Upstash fora do ar: segue com a memória desta instância.
+    } catch (error) {
+      reason = redisReason(error);
     }
   }
-  if (process.env.VERCEL_ENV === "production") await redisUnavailable();
+  if (process.env.VERCEL_ENV === "production") await redisUnavailable(reason);
   return memoryFor(action).hit(key);
 }
 

@@ -1,11 +1,19 @@
 import { createServerSupabase } from "@/server/auth/supabase";
+import { redisReasons } from "@/server/security/redisDiagnostics";
 import { formatDateTime } from "@/lib/format";
 
 const labels: Record<string, string> = {
   signup: "Cadastros solicitados pelo mesmo IP",
   login_failed: "Falhas de login pelo mesmo IP",
   auth_limit: "Limite de autenticação atingido",
-  redis_down: "Redis indisponível. Verifique os limites por instância",
+  redis_down: "Redis ficou indisponível",
+  redis_recovered: "Recuperação do Redis confirmada",
+  ...Object.fromEntries(
+    Object.entries(redisReasons).map(([code, label]) => [
+      `redis_down_${code}`,
+      `Falha no Redis · ${label}`,
+    ]),
+  ),
   bank_change: "Dados de recebimento alterados",
   withdrawal_review: "Saque para revisão por valor, frequência ou alteração bancária",
   approval_review: "Revisar aprovação de criador",
