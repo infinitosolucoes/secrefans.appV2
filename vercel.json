@@ -17,6 +17,7 @@
     "src/app/api/sofia/chat/route.ts": { "supportsCancellation": true }
   },
   "crons": [
+    { "path": "/api/cron/security", "schedule": "15 9 * * *" },
     { "path": "/api/cron/conciliar", "schedule": "0 9 * * *" },
     { "path": "/api/cron/telegram", "schedule": "30 9 * * *" },
     { "path": "/api/cron/sofia", "schedule": "45 9 * * *" }

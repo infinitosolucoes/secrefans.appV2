@@ -1,3 +1,5 @@
+import { DomainReview } from "@/features/super-admin/DomainReview";
+import { SecurityAlerts } from "@/features/super-admin/SecurityAlerts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -136,6 +138,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
           </p>
         </div>
       </header>
+      <SecurityAlerts />
+      <DomainReview />
       {erro === "sem-permissao" && (
         <div className="mb-4">
           <Alert tone="error">Seu papel não tem permissão para aquela área.</Alert>

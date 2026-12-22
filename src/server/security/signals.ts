@@ -1,0 +1,38 @@
+import "server-only";
+import { createHmac } from "node:crypto";
+import { serverEnv } from "@/lib/env.server";
+import { createServiceSupabase } from "@/server/auth/supabase";
+import { reportError } from "@/server/monitoring";
+
+type Event =
+  | "signup"
+  | "login_failed"
+  | "redis_down"
+  | "auth_limit"
+  | "disposal_failed"
+  | "domain_update_failed";
+export async function signal(kind: Event, ip?: string) {
+  try {
+    if (ip === "unknown") return;
+    const subject = ip
+      ? createHmac("sha256", serverEnv().SUPABASE_SERVICE_ROLE_KEY)
+          .update("security-ip:" + new Date().toISOString().slice(0, 10) + ":" + ip)
+          .digest("hex")
+          .slice(0, 16)
+      : "system";
+    const { error } = await createServiceSupabase()
+      .rpc("sf_security_signal", { p_kind: kind, p_subject: subject })
+      .abortSignal(AbortSignal.timeout(1800));
+    if (error) throw new Error();
+  } catch {
+    reportError("security.signal", new Error("Falha ao registrar alerta"), { kind });
+  }
+}
+
+let nextReport = 0;
+export async function redisUnavailable() {
+  if (Date.now() < nextReport) return;
+  nextReport = Date.now() + 60_000;
+  reportError("security.redis", new Error("Limite de tentativas em memória local"));
+  await signal("redis_down");
+}

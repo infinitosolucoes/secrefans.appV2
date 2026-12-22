@@ -1,4 +1,5 @@
 import "server-only";
+import { redisUnavailable, signal } from "./signals";
 import { headers } from "next/headers";
 
 /**
@@ -76,7 +77,7 @@ export async function upstashHit(
   if (!res.ok) throw new Error(`upstash ${res.status}`);
   const data = (await res.json()) as Array<{ result?: number; error?: string }>;
   const count = Number(data[0]?.result);
-  if (!Number.isFinite(count)) throw new Error("upstash: resposta inválida");
+  if (data[1]?.error || data[1]?.result !== 1 || !Number.isFinite(count)) throw new Error("upstash: resposta inválida");
   const resetAt = (windowIndex + 1) * windowMs;
   return {
     allowed: count <= limit,
@@ -125,6 +126,7 @@ export async function hitRateLimit(
       // Upstash fora do ar: segue com a memória desta instância.
     }
   }
+  if (process.env.VERCEL_ENV === "production") await redisUnavailable();
   return memoryFor(action).hit(key);
 }
 
@@ -132,7 +134,9 @@ const tooMany = (s: number) => `Muitas tentativas. Tente novamente em ${s}s.`;
 
 /** Login, cadastro e senha: limite por IP. Retorna a mensagem de erro se excedeu. */
 export async function checkAuthRateLimit(action: "signup" | "signin" | "forgot") {
-  const r = await hitRateLimit(action, await clientIp());
+  const ip = await clientIp();
+  const r = await hitRateLimit(action, ip);
+  if (!r.allowed) await signal("auth_limit", ip);
   return r.allowed ? null : tooMany(r.retryAfterSeconds);
 }
 

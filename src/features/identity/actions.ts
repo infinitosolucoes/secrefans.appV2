@@ -10,7 +10,8 @@ import { serverEnv } from "@/lib/env.server";
 import { signupSignature } from "@/server/security/signupCaptcha";
 import { createServiceSupabase, createServerSupabase } from "@/server/auth/supabase";
 import { getSessionUser } from "@/server/auth/session";
-import { checkAuthRateLimit } from "@/server/security/rateLimit";
+import { signal } from "@/server/security/signals";
+import { checkAuthRateLimit, clientIp } from "@/server/security/rateLimit";
 import { publicEnv } from "@/lib/env";
 import { SITE_HOST, SITE_ORIGIN } from "@/lib/seo";
 import { approvedSignupProof } from "@/server/age-verification/proof";
@@ -74,6 +75,12 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
   const { data: available } = await supabase.rpc("handle_available", { p_handle: input.handle });
   if (!available) return { errors: { handle: "Este nome de usuário já está em uso." }, values };
 
+  const labels = input.email.slice(input.email.lastIndexOf("@") + 1).toLowerCase().split(".");
+  const { data: blocked, error: lookupError } = await createServiceSupabase().rpc("sf_domain_blocked", {
+    p_domains: labels.slice(0, -1).map((_, i) => labels.slice(i).join(".")),
+  });
+  if (lookupError) return { message: "Não foi possível validar o e-mail. Tente novamente.", values };
+  if (blocked) return { errors: { email: "Use um e-mail permanente para criar sua conta." }, values };
   const domain = await emailDomainStatus(input.email);
   if (domain === "invalid") {
     return { errors: { email: "Este domínio não recebe e-mails. Confira o endereço digitado." }, values };
@@ -121,6 +128,7 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
       values,
     };
   }
+  await signal("signup", await clientIp());
   // Resposta idêntica para e-mail novo ou já cadastrado (evita enumeração de contas).
   redirect(`/confirmar-email?email=${encodeURIComponent(input.email)}`);
 }
@@ -139,6 +147,7 @@ export async function signInAction(_: FormState, fd: FormData): Promise<FormStat
     password: parsed.data.password,
   });
   if (error) {
+    await signal("login_failed", await clientIp());
     const message =
       error.code === "email_not_confirmed"
         ? "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada."

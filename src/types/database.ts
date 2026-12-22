@@ -1338,6 +1338,14 @@ isOneToOne: true
 "decide_commission_rule":
 { Args: { "p_approve": boolean,"p_reason": string,"p_rule_id": string }; Returns: undefined
                            },
+sf_pending_domains: { Args: Record<PropertyKey, never>; Returns: {domain:string;total:number}[] };
+sf_stage_domains: { Args: { p_domains:string[] }; Returns: undefined };
+sf_domain_blocked: { Args: { p_domains:string[] }; Returns: boolean };
+sf_review_domains: { Args: { p_domains:string[];p_state:string }; Returns: undefined };
+sf_security_signal: { Args: { p_kind: string; p_subject: string }; Returns: undefined };
+sf_security_feed: { Args: Record<PropertyKey, never>; Returns: {kind:string;subject:string;hits:number;last_seen:string}[] };
+sf_security_maintenance: { Args: Record<PropertyKey, never>; Returns: number };
+sf_claim_disposal: { Args: { p_hash: string }; Returns: {path:string}[] };
 claim_signup_captcha: { Args: { p_signature: string; p_email: string }; Returns: string | null };
 "decide_creator_verification":
 { Args: { "p_reason": string,"p_status": Database["public"]['Enums']["verification_status"],"p_verification_id": string }; Returns: undefined
