@@ -45,6 +45,7 @@ export function createMemoryRateLimiter(
 export interface UpstashConfig {
   url: string;
   token: string;
+  namespace?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -52,7 +53,14 @@ export interface UpstashConfig {
 export function upstashFromEnv(env = process.env): UpstashConfig | null {
   const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
   const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
-  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+  if (!url || !token) return null;
+  // Produção e homologação usam a mesma instância. O escopo inclui a sonda do painel.
+  const namespace = env.VERCEL_PROJECT_ID || env.APP_STAGE;
+  return {
+    url: url.replace(/\/$/, ""),
+    token,
+    ...(namespace && { namespace: `${namespace}:${env.VERCEL_ENV || "local"}` }),
+  };
 }
 
 /** Janela fixa no Redis: INCR na chave da janela atual + expiração do tamanho da janela. */
@@ -64,7 +72,8 @@ export async function upstashHit(
   now = Date.now(),
 ): Promise<RateLimitResult> {
   const windowIndex = Math.floor(now / windowMs);
-  const redisKey = `rl:${key}:${windowIndex}`;
+  const prefix = cfg.namespace ? `rl:${cfg.namespace}` : "rl";
+  const redisKey = `${prefix}:${key}:${windowIndex}`;
   const res = await (cfg.fetchImpl ?? fetch)(`${cfg.url}/pipeline`, {
     method: "POST",
     headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
