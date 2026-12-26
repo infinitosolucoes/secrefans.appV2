@@ -27,6 +27,7 @@ export function PackageCard({
   return (
     <article className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface-alt p-4">
       <Link
+        prefetch={false}
         href={`/pacotes/${pkg.id}`}
         className="relative grid aspect-[380/215] place-items-center overflow-hidden rounded-md border border-border bg-surface"
         aria-label={`Ver ${pkg.title}`}
@@ -64,6 +65,7 @@ export function PackageCard({
         </p>
       </div>
       <Link
+        prefetch={false}
         href={href}
         className="mt-auto inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-rosa-profundo type-label font-bold text-on-accent hover:brightness-110"
       >

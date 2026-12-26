@@ -79,6 +79,7 @@ export function LockedMedia({ post }: { post: FeedPost }) {
           : "Assine o criador para ver esta publicação"}
       </p>
       <Link
+        prefetch={false}
         href={ppv ? checkoutHref("ppv", post.id) : checkoutHref("assinatura", post.creatorId)}
         className="mt-3 inline-flex h-11 items-center gap-2 rounded-pill bg-rosa-profundo px-6 type-label font-bold text-on-accent shadow-glow-sm hover:brightness-110 sm:absolute sm:bottom-5 sm:mt-0"
       >
@@ -111,11 +112,12 @@ export function PostCard({
   return (
     <article className="flex flex-col gap-3.5 rounded-lg border border-border bg-surface-alt p-4 md:p-5 claro:bg-surface claro:shadow-card">
       <header className="flex items-center gap-3">
-        <Link href={`/${post.handle}`} aria-hidden tabIndex={-1}>
+        <Link prefetch={false} href={`/${post.handle}`} aria-hidden tabIndex={-1}>
           <Avatar path={post.avatarPath} name={name} />
         </Link>
         <div className="min-w-0 flex-1">
           <Link
+            prefetch={false}
             href={`/${post.handle}`}
             className="flex items-center gap-1.5 type-body-strong text-ink hover:underline"
           >
@@ -160,6 +162,7 @@ export function PostCard({
         />
         {linkToPost ? (
           <Link
+            prefetch={false}
             href={`/p/${post.id}`}
             className="inline-flex min-h-11 items-center gap-2 rounded-pill px-3 type-label text-ink-muted hover:text-ink"
             aria-label={`${post.commentCount} comentários. Abrir publicação`}
@@ -186,6 +189,7 @@ export function PostCard({
             />
           ) : (
             <Link
+              prefetch={false}
               href={checkoutHref("mimo", post.creatorId)}
               className="inline-flex min-h-11 items-center gap-2 rounded-pill px-3 type-label text-ink-muted hover:text-accent-text"
               aria-label={`Enviar um mimo para ${name}`}

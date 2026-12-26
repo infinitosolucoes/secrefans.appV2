@@ -19,6 +19,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        source: "/brand/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
+      {
         source: "/api/imagem/hero/:image*",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },

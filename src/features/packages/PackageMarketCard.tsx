@@ -43,6 +43,7 @@ export function PackageMarketCard({
   return (
     <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-3.5">
       <Link
+        prefetch={false}
         href={href}
         className="relative block aspect-[259/320] overflow-hidden rounded-md border border-border"
         aria-label={`Ver ${pkg.title}`}
@@ -84,6 +85,7 @@ export function PackageMarketCard({
         </span>
       </Link>
       <Link
+        prefetch={false}
         href={`/${pkg.creatorHandle}`}
         className="flex items-center gap-2 type-label text-ink-muted hover:text-ink"
       >
@@ -103,7 +105,7 @@ export function PackageMarketCard({
       </Link>
       <div>
         <h3 className="type-body-strong text-ink">
-          <Link href={href} className="hover:underline">
+          <Link prefetch={false} href={href} className="hover:underline">
             {pkg.title}
           </Link>
         </h3>
@@ -117,6 +119,7 @@ export function PackageMarketCard({
         </span>
         {owned ? (
           <Link
+            prefetch={false}
             href={`/biblioteca/pacote/${pkg.versionId}`}
             className="inline-flex h-12 items-center rounded-pill border border-border px-6 type-label font-bold text-ink hover:border-accent"
           >
@@ -124,6 +127,7 @@ export function PackageMarketCard({
           </Link>
         ) : (
           <Link
+            prefetch={false}
             href={pkg.audience === "subscribers" ? href : checkoutHref("pacote", pkg.id)}
             className="inline-flex h-12 items-center rounded-pill bg-rosa-profundo px-6 type-label font-bold text-on-accent shadow-glow-sm hover:brightness-110"
           >

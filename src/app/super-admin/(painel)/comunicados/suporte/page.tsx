@@ -12,7 +12,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Alert, Badge, buttonClasses, EmptyState, PageHeader } from "@/components/ui";
-import { SUPPORT_PAGE_SIZE, supportPage } from "@/features/support/constants";
+import { inboxVersion, SUPPORT_PAGE_SIZE, supportPage } from "@/features/support/constants";
 import { SupportConversation } from "@/features/support/SupportConversation";
 import { SupportRefresh } from "@/features/support/SupportRefresh";
 import { formatDateTime, formatRelative } from "@/lib/format";
@@ -92,7 +92,7 @@ export default async function Page({
   const hasMore = page * SUPPORT_PAGE_SIZE < inbox[filter];
   return (
     <div className="max-w-5xl">
-      {page === 1 && <SupportRefresh />}
+      {page === 1 && <SupportRefresh filter={filter} version={inboxVersion(inbox.items, inbox)} />}
       <PageHeader
         title="Conversas de suporte"
         description="As conversas que aguardam resposta aparecem primeiro."

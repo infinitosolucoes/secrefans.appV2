@@ -5,17 +5,35 @@ import { useRouter } from "next/navigation";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui";
 
-/** Recarrega a página do pedido a cada 5s enquanto ele estiver pendente (até 15 min). */
-export function PendingOrderWatcher() {
+import { browserSupabase } from "@/lib/supabase-browser";
+import { watchPage } from "@/lib/watch-page";
+
+export function PendingOrderWatcher({
+  orderId,
+  retryCharge,
+}: {
+  orderId: string;
+  retryCharge: boolean;
+}) {
   const router = useRouter();
   useEffect(() => {
-    const started = Date.now();
-    const timer = setInterval(() => {
-      if (Date.now() - started > 15 * 60_000) return clearInterval(timer);
-      router.refresh();
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [router]);
+    return watchPage({
+      interval: 5000,
+      duration: 15 * 60_000,
+      refresh: () => router.refresh(),
+      async changed(signal) {
+        if (retryCharge) return true;
+        const { data, error } = await browserSupabase()
+          .from("orders")
+          .select("status")
+          .eq("id", orderId)
+          .abortSignal(signal)
+          .single();
+        if (error) throw error;
+        return data.status !== "pending";
+      },
+    });
+  }, [router, orderId, retryCharge]);
   return (
     <p className="type-caption text-ink-muted" aria-live="polite">
       Aguardando a confirmação do pagamento. Esta página atualiza sozinha.

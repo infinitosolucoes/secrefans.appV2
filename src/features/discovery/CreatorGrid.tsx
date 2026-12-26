@@ -92,6 +92,7 @@ export function CreatorGrid({
                 </span>
               )}
               <Link
+                prefetch={false}
                 href={`/${c.handle}`}
                 className="mt-3 flex items-center gap-1.5 type-body-strong text-ink hover:underline"
               >

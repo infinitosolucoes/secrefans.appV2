@@ -39,7 +39,7 @@ export async function SupportConversation({
 
   return (
     <section aria-label="Conversa com o suporte" className="flex max-w-3xl flex-col gap-4">
-      {page === 1 && <SupportRefresh />}
+      {page === 1 && <SupportRefresh userId={userId} version={data[0]?.id ?? ""} />}
       {(page > 1 || hasOlder) && (
         <nav aria-label="Histórico da conversa" className="flex flex-wrap gap-2">
           {page > 1 && (
