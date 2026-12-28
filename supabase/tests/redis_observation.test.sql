@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(1);
-do $
+do $$
 declare
   first_seen timestamptz;
 begin
