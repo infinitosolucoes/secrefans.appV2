@@ -7,6 +7,7 @@ import { requireRole, requireUser } from "@/server/auth/session";
 import sharp from "sharp";
 import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
 import { featureBlockedMessage } from "@/server/feature-flags";
+import type { Database } from "@/types/database";
 import { BANNER_LIMIT, BANNER_TYPES, bannerPath, eventWebUrl } from "./model";
 
 const STUDIO = "/estudio/eventos";
@@ -73,6 +74,8 @@ export async function saveEvent(
   }
 
   const supabase = await createServerSupabase();
+  // O gerador de tipos marca todos os argumentos como obrigatórios, mas as funções aceitam nulo.
+  type EventArgs = Database["public"]["Functions"]["save_event_with_banner"]["Args"];
   const args = {
     p_event_id: id,
     p_title: event.title,
@@ -85,7 +88,7 @@ export async function saveEvent(
     p_online_url: onlineUrl,
     p_admission: event.admission,
     p_ticket_url: ticketUrl,
-  };
+  } as Omit<EventArgs, "p_banner_id">;
   const file = form.get("banner");
   const bannerId = file instanceof File && file.size ? crypto.randomUUID() : null;
   if (bannerId && file instanceof File) {
@@ -117,7 +120,10 @@ export async function saveEvent(
   }
   const { data, error } =
     bannerId || form.get("removeBanner") === "1"
-      ? await supabase.rpc("save_event_with_banner", { ...args, p_banner_id: bannerId }).single()
+      ? await supabase.rpc("save_event_with_banner", {
+          ...args,
+          p_banner_id: bannerId as EventArgs["p_banner_id"],
+        }).single()
       : await supabase.rpc("save_event", args);
   const obsolete =
     typeof data === "object" && data ? data.previous_banner : error?.code ? bannerId : null;
