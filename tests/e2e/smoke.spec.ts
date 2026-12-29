@@ -36,6 +36,13 @@ test("headers de segurança presentes", async ({ request }) => {
 });
 
 test("página carrega e funciona sem violar a CSP", async ({ page }) => {
+  // O <Analytics /> da Vercel injeta /_vercel/insights/script.js, que só existe na Vercel.
+  // Fora dela o Next devolve a página 404 em HTML e o navegador loga "Refused to execute
+  // script ... MIME type ('text/html')" — não é violação de CSP, e chega fora de ordem
+  // (por isso o teste falhava só às vezes). Servimos um JS vazio no lugar do script.
+  await page.route("**/_vercel/insights/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+  );
   const violations: string[] = [];
   page.on("console", (m) => {
     if (/Content Security Policy|Refused to (execute|load)/i.test(m.text()))
