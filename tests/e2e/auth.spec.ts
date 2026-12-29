@@ -4,8 +4,8 @@ import { USERS, confirmationLink, login, serviceClient, solveSignupCaptcha } fro
 
 test("cadastro → confirmação de e-mail → sessão ativa com papel fan", async ({ page }) => {
   const stamp = Date.now();
-  // O cadastro exige um domínio com DNS real; o e-mail só chega à caixa local de teste.
-  const email = `novo${stamp}@secretfans.app.br`;
+  // O cadastro exige um domínio que receba e-mails (MX real); a mensagem só vai à caixa local de teste.
+  const email = `novo${stamp}@gmail.com`;
   await page.goto("/criar-conta");
   await page.getByLabel("Nome público").fill("Pessoa Nova");
   await page.getByLabel(/Nome de usuário/).fill(`novo${stamp}`.slice(0, 30));
