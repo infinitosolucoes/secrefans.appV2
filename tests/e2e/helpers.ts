@@ -88,3 +88,10 @@ export const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+
+/** Resolve o CAPTCHA do cadastro como uma pessoa faria: marca a caixa e espera a verificação. */
+export async function solveSignupCaptcha(page: Page) {
+  const widget = page.locator("altcha-widget");
+  await widget.getByRole("checkbox").click();
+  await expect(widget.locator('input[name="altcha"]')).toHaveValue(/.+/, { timeout: 30_000 });
+}
