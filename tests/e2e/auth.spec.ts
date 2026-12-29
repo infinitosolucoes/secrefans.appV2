@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { LEGAL_DOCUMENT_VERSIONS } from "../../src/lib/legal-documents";
-import { USERS, confirmationLink, login, serviceClient } from "./helpers";
+import { USERS, confirmationLink, login, serviceClient, solveSignupCaptcha } from "./helpers";
 
 test("cadastro → confirmação de e-mail → sessão ativa com papel fan", async ({ page }) => {
   const stamp = Date.now();
-  const email = `novo${stamp}@secretfans.test`;
+  // O cadastro exige um domínio com DNS real; o e-mail só chega à caixa local de teste.
+  const email = `novo${stamp}@secretfans.app.br`;
   await page.goto("/criar-conta");
   await page.getByLabel("Nome público").fill("Pessoa Nova");
   await page.getByLabel(/Nome de usuário/).fill(`novo${stamp}`.slice(0, 30));
@@ -12,6 +13,7 @@ test("cadastro → confirmação de e-mail → sessão ativa com papel fan", asy
   await page.getByLabel(/^Senha/).fill("Segura12345A");
   await page.getByLabel(/18 anos ou mais/).check();
   await page.getByLabel(/termos de uso/).check();
+  await solveSignupCaptcha(page);
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await page.waitForURL("**/confirmar-email**");
