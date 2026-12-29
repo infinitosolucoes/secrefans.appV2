@@ -3,7 +3,9 @@ import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
 import { Megaphone, Package } from "lucide-react";
 import { Placement } from "@/features/ads/Placement";
-import { Fragment } from "react";
+import { LoadMore, FeedPlaceholder } from "./LoadMore";
+import { planBatch, type Cursor } from "@/features/content/feed-pagination";
+import { Fragment, Suspense, cache } from "react";
 import { AppShell, BecomeCreatorCard } from "@/components/layout/AppShell";
 import { Avatar } from "@/components/domain/Avatar";
 import { Alert, buttonClasses, EmptyState, LinkTabs } from "@/components/ui";
@@ -11,8 +13,11 @@ import { requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { MediaGallery, PostCard } from "@/features/content/PostCard";
 import { FollowButton } from "@/features/content/interactions";
-import { getFeed } from "@/features/content/queries";
-import { getPlatformFeed } from "@/features/super-admin/platform-feed-queries";
+import { getFeedCandidates, attachMedia } from "@/features/content/queries";
+import {
+  getPlatformCandidates,
+  attachPlatformMedia,
+} from "@/features/super-admin/platform-feed-queries";
 import { formatRelative } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Feed" };
@@ -32,35 +37,17 @@ export default async function Page({
   const tab = aba === "para-voce" ? "para-voce" : "seguindo";
   const supabase = await createServerSupabase();
 
-  const [{ posts, followingCount }, { data: suggestions }, platformPosts] =
-    await Promise.all([
-      getFeed({ tab, userId: user.id }),
-      supabase
-        .from("public_profiles")
-        .select("id, handle, display_name, avatar_path")
-        .eq("is_creator", true)
-        .neq("id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(12),
-      getPlatformFeed(supabase),
-    ]);
-  const entries = [
-    ...posts.map((post) => ({
-      kind: "creator" as const,
-      post,
-      publishedAt: post.publishedAt ?? "",
-    })),
-    ...platformPosts.map((post) => ({
-      kind: "platform" as const,
-      post,
-      publishedAt: post.published_at,
-    })),
-  ].sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
-  const { data: myFollows } = await supabase
-    .from("follows")
-    .select("creator_id")
-    .eq("follower_id", user.id);
-  const followed = new Set((myFollows ?? []).map((f) => f.creator_id));
+  const [{ data: suggestions }, following] = await Promise.all([
+    supabase
+      .from("public_profiles")
+      .select("id, handle, display_name, avatar_path")
+      .eq("is_creator", true)
+      .neq("id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(12),
+    getFollowing(user.id),
+  ]);
+  const followed = new Set(following);
   const suggested = (suggestions ?? []).filter((s) => s.id && !followed.has(s.id)).slice(0, 4);
   const href = (t: string) => (t === "seguindo" ? "/inicio" : `/inicio?aba=${t}`);
 
@@ -114,58 +101,19 @@ export default async function Page({
                 </Link>
               </Alert>
             )}
-            {entries.length === 0 ? (
-              <EmptyState
-                title={
-                  tab === "seguindo" && followingCount === 0
-                    ? "Siga criadores para montar seu feed"
-                    : "Nada por aqui ainda"
-                }
-                description={
-                  tab === "seguindo"
-                    ? "As publicações de quem você segue aparecem aqui."
-                    : "Novas publicações dos criadores aparecem aqui."
-                }
-                action={
-                  <Link href="/explorar" className={buttonClasses("outline", "sm")}>
-                    Explorar criadores
-                  </Link>
-                }
-              />
-            ) : (
-              entries.map(({ kind, post, publishedAt },index) => <Fragment key={kind+post.id}>{
-                kind === "creator" ? (
-                  <PostCard key={`creator-${post.id}`} post={post} loggedIn viewerId={user.id} />
-                ) : (
-                  <article
-                    key={`platform-${post.id}`}
-                    className="rounded-lg border border-border bg-surface-alt p-5 claro:bg-surface claro:shadow-card"
-                  >
-                    <header className="mb-3 flex items-center gap-2 type-label text-ink-muted">
-                      <Megaphone className="size-4 text-accent-text" aria-hidden />
-                      <span className="font-semibold text-ink">Equipe SecretFans</span>
-                      <time dateTime={publishedAt} className="ml-auto type-caption">
-                        {formatRelative(publishedAt)}
-                      </time>
-                    </header>
-                    <h2 className="type-feature-title text-ink [overflow-wrap:anywhere]">
-                      {post.title}
-                    </h2>
-                    {post.body && (
-                      <p className="mt-2 whitespace-pre-wrap type-body text-ink [overflow-wrap:anywhere]">
-                        {post.body}
-                      </p>
-                    )}
-                    <MediaGallery media={post.media} className="mt-3" />
-                  </article>
-                )}{tab==="para-voce" && (index+1)%8===0 && <Placement slot="feed"/>}</Fragment>
-              )
-            )}
+            <Suspense key={tab} fallback={<FeedPlaceholder />}>
+              <FeedBatch viewerId={user.id} tab={tab} />
+            </Suspense>
           </div>
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col gap-4 @[58rem]/page:w-80 claro:mx-auto claro:max-w-[640px]" aria-label="Sugestões">
-          <div className="hidden @[58rem]/page:block"><Placement slot="sidebar"/></div>
+        <aside
+          className="flex w-full shrink-0 flex-col gap-4 @[58rem]/page:w-80 claro:mx-auto claro:max-w-[640px]"
+          aria-label="Sugestões"
+        >
+          <div className="hidden @[58rem]/page:block">
+            <Placement slot="sidebar" />
+          </div>
           {suggested.length > 0 && (
             <section className="rounded-lg border border-border bg-surface-alt p-5 claro:bg-surface claro:shadow-card">
               <h2 className="mb-5 type-feature-title text-ink">Sugestões para você</h2>
@@ -177,7 +125,10 @@ export default async function Page({
                       name={s.display_name || s.handle || ""}
                       size="sm"
                     />
-                    <Link href={`/${s.handle}`} className="min-w-0 flex-1 hover:underline claro:flex claro:min-h-11 claro:flex-col claro:justify-center">
+                    <Link
+                      href={`/${s.handle}`}
+                      className="min-w-0 flex-1 hover:underline claro:flex claro:min-h-11 claro:flex-col claro:justify-center"
+                    >
                       <span className="block truncate type-label font-semibold text-ink">
                         {s.display_name || s.handle}
                       </span>
@@ -207,10 +158,125 @@ export default async function Page({
             </section>
           )}
           {!user.roles.includes("creator") && (
-            <div className="hidden claro:block"><BecomeCreatorCard user={user} /></div>
+            <div className="hidden claro:block">
+              <BecomeCreatorCard user={user} />
+            </div>
           )}
         </aside>
       </div>
     </AppShell>
+  );
+}
+
+const getFollowing = cache(async (userId: string) => {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("follows")
+    .select("creator_id")
+    .eq("follower_id", userId);
+  if (error) throw error;
+  return (data ?? []).map((f) => f.creator_id);
+});
+
+async function FeedBatch({
+  viewerId,
+  tab,
+  cursor,
+  batch = 1,
+}: {
+  viewerId: string;
+  tab: "seguindo" | "para-voce";
+  cursor?: Cursor;
+  batch?: number;
+}) {
+  const supabase = await createServerSupabase();
+  const [following, platform] = await Promise.all([
+    getFollowing(viewerId),
+    getPlatformCandidates(supabase, cursor?.platform),
+  ]);
+  const creators = await getFeedCandidates(tab, following, cursor?.creator);
+  const { items, next, counts, hasMore } = planBatch(creators, platform, cursor);
+  const [posts, announcements] = await Promise.all([
+    attachMedia(creators.slice(0, counts.creator)),
+    attachPlatformMedia(supabase, platform.slice(0, counts.platform)),
+  ]);
+  const entries = items.map(({ kind, index, at }) =>
+    kind === "creator"
+      ? { kind, post: posts[index]!, publishedAt: at }
+      : { kind, post: announcements[index]!, publishedAt: at },
+  );
+
+  async function loadNext() {
+    "use server";
+    const user = await requireUser("/inicio");
+    if (user.id !== viewerId) throw new Error("Sessão alterada");
+    return FeedBatch({ viewerId, tab, cursor: next, batch: batch + 1 });
+  }
+  return (
+    <>
+      {entries.length === 0 && batch > 1 ? (
+        <p role="status" className="py-4 text-center text-ink-muted">
+          Você chegou ao fim do feed.
+        </p>
+      ) : entries.length === 0 ? (
+        <EmptyState
+          title={
+            tab === "seguindo" && following.length === 0
+              ? "Siga criadores para montar seu feed"
+              : "Nada por aqui ainda"
+          }
+          description={
+            tab === "seguindo"
+              ? "As publicações de quem você segue aparecem aqui."
+              : "Novas publicações dos criadores aparecem aqui."
+          }
+          action={
+            <Link href="/explorar" className={buttonClasses("outline", "sm")}>
+              Explorar criadores
+            </Link>
+          }
+        />
+      ) : (
+        entries.map(({ kind, post, publishedAt }, index) => (
+          <Fragment key={kind + post.id}>
+            {kind === "creator" ? (
+              <PostCard key={`creator-${post.id}`} post={post} loggedIn viewerId={viewerId} />
+            ) : (
+              <article
+                key={`platform-${post.id}`}
+                className="rounded-lg border border-border bg-surface-alt p-5 claro:bg-surface claro:shadow-card"
+              >
+                <header className="mb-3 flex items-center gap-2 type-label text-ink-muted">
+                  <Megaphone className="size-4 text-accent-text" aria-hidden />
+                  <span className="font-semibold text-ink">Equipe SecretFans</span>
+                  <time dateTime={publishedAt} className="ml-auto type-caption">
+                    {formatRelative(publishedAt)}
+                  </time>
+                </header>
+                <h2 className="type-feature-title text-ink [overflow-wrap:anywhere]">
+                  {post.title}
+                </h2>
+                {post.body && (
+                  <p className="mt-2 whitespace-pre-wrap type-body text-ink [overflow-wrap:anywhere]">
+                    {post.body}
+                  </p>
+                )}
+                <MediaGallery media={post.media} className="mt-3" />
+              </article>
+            )}
+            {tab === "para-voce" && (index + 1) % 8 === 0 && <Placement slot="feed" />}
+          </Fragment>
+        ))
+      )}
+      {hasMore ? (
+        <LoadMore automatic={batch % 3 !== 0} load={loadNext} />
+      ) : (
+        entries.length > 0 && (
+          <p role="status" className="py-4 text-center text-ink-muted">
+            Você chegou ao fim do feed.
+          </p>
+        )
+      )}
+    </>
   );
 }

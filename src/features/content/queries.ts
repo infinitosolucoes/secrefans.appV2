@@ -1,4 +1,5 @@
 import "server-only";
+import { after, PAGE_SIZE, type Position } from "./feed-pagination";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { authorizedMediaUrls } from "@/server/age-verification/media";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
@@ -6,7 +7,6 @@ import type { PostVisibility } from "./constants";
 
 /** Validade das URLs assinadas de mídia (segundos). */
 const SIGNED_URL_TTL = 600;
-export const FEED_PAGE_SIZE = 20;
 
 export interface PostMedia {
   kind: "image" | "video";
@@ -85,7 +85,7 @@ const toPost = (r: FeedRow): FeedPost => ({
  * Busca os caminhos pela RPC post_media_for (que aplica a regra de acesso no banco, com a sessão
  * do leitor) e só então assina URLs curtas com a service_role.
  */
-async function attachMedia(posts: FeedPost[]): Promise<FeedPost[]> {
+export async function attachMedia(posts: FeedPost[]): Promise<FeedPost[]> {
   const targets = posts.filter((p) => p.unlocked && p.mediaCount > 0);
   if (targets.length === 0) return posts;
   const supabase = await createServerSupabase();
@@ -120,32 +120,26 @@ async function attachMedia(posts: FeedPost[]): Promise<FeedPost[]> {
   return posts.map((p) => ({ ...p, media: mediaByPost.get(p.id) ?? [] }));
 }
 
-export async function getFeed(opts: {
-  tab: "seguindo" | "para-voce";
-  userId: string;
-  limit?: number;
-}): Promise<{ posts: FeedPost[]; followingCount: number }> {
+export async function getFeedCandidates(
+  tab: "seguindo" | "para-voce",
+  following: string[],
+  position?: Position,
+) {
+  if (tab === "seguindo" && !following.length) return [];
   const supabase = await createServerSupabase();
-  const { data: follows } = await supabase
-    .from("follows")
-    .select("creator_id")
-    .eq("follower_id", opts.userId);
-  const following = (follows ?? []).map((f) => f.creator_id);
-
-  if (opts.tab === "seguindo" && following.length === 0) return { posts: [], followingCount: 0 };
-
   let query = supabase
     .from("feed_posts")
     .select(FEED_COLUMNS)
+    .not("published_at", "is", null)
     .order("published_at", { ascending: false })
-    .limit(opts.limit ?? FEED_PAGE_SIZE);
-  if (opts.tab === "seguindo") query = query.in("creator_id", following);
+    .order("id")
+    .limit(PAGE_SIZE + 1);
+  if (position) query = query.or(after(position));
+  if (tab === "seguindo") query = query.in("creator_id", following);
   if (!PAID_FEATURES_ENABLED) query = query.eq("visibility", "free");
-  const { data } = await query;
-  return {
-    posts: await attachMedia(((data ?? []) as FeedRow[]).map(toPost)),
-    followingCount: following.length,
-  };
+  const { data, error } = await query;
+  if (error) throw error;
+  return ((data ?? []) as FeedRow[]).map(toPost);
 }
 
 /** Publicações recentes de todos os criadores com mídia (home). Bloqueadas continuam sem URL. */
