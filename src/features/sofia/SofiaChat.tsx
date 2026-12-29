@@ -599,7 +599,7 @@ function Reply({ text }: { text: string }) {
   );
 }
 
-export function SofiaLauncher({ fan = false }: { fan?: boolean }) {
+export function SofiaLauncher({ fan = false, enabled }: { fan?: boolean; enabled: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -637,7 +637,9 @@ export function SofiaLauncher({ fan = false }: { fan?: boolean }) {
           >
             Fechar chat
           </button>
-          <div className="min-h-0 flex-1">{open && <SofiaChat compact fan={fan} />}</div>
+          <div className="min-h-0 flex-1">
+            {open && <SofiaChat compact fan={fan} enabled={enabled} />}
+          </div>
         </div>
       </dialog>
     </>

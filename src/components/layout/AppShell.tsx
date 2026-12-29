@@ -546,7 +546,7 @@ export async function AppShell({
   const showSofia = user?.status === "active" &&
     user.roles.some((role) => role === "fan" || role === "creator") &&
     (!user.hasMfaFactor || user.aal === "aal2") &&
-    active !== "/estudio/sofia" && !active?.startsWith("/mensagens") && await sofiaEnabled();
+    active !== "/estudio/sofia" && !active?.startsWith("/mensagens");
   return (
     <>
       {user && <RealtimeRefresher userId={user.id} inChat={active === "/mensagens"} />}
@@ -577,7 +577,7 @@ export async function AppShell({
         unreadNotifications={unreadNotifications}
         showEvents={showEvents}
       />
-      {showSofia && <SofiaLauncher fan={area !== "studio"} />}
+      {showSofia && <SofiaLauncher fan={area !== "studio"} enabled={await sofiaEnabled()} />}
     </>
   );
 }

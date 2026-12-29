@@ -58,9 +58,17 @@ test("fã acessa a ajuda da Sofia sem ganhar acesso ao Studio", async ({ page })
   await login(page, USERS.fan.email);
   await page.goto("/estudio/sofia");
   await expect(page).toHaveURL(/\/inicio/);
+  const launcher = page.getByRole("button", { name: "Conversar com a Sofia" });
+  await expect(launcher).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await launcher.click();
+  const dialog = page.getByRole("dialog", { name: "Sofia AI" });
+  await expect(dialog.getByRole("textbox", { name: "Mensagem para a Sofia" })).toBeDisabled();
+  await dialog.getByRole("link", { name: "Abrir histórico" }).click();
+  await expect(page).toHaveURL(/\/mensagens\/sofia/);
+  await expect(launcher).toHaveCount(0);
   const response = await page.request.get("/api/sofia/conversations");
   expect(response.status()).toBe(200);
-  await page.goto("/mensagens/sofia");
   await expect(page.getByRole("region", { name: "Chat da Sofia" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Falar com a equipe" })).toHaveAttribute("href", "/mensagens/suporte");
 });
