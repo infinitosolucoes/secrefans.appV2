@@ -1,3 +1,6 @@
+import { automaticBatch } from "@/lib/pagination";
+import { ProgressiveItems } from "@/components/ui/LoadMore";
+import { LoadMore } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -87,29 +90,36 @@ export default async function PublicProfile({
     aba === "sobre" || (PAID_FEATURES_ENABLED && aba === "pacotes") || aba === "midias"
       ? (aba as "sobre" | "pacotes" | "midias")
       : "publicacoes";
-  const [posts, packages, following, { data: stats }, owned, subscription, subscriptionOptions] =
-    await Promise.all([
-      profile.is_creator && (tab === "publicacoes" || tab === "midias")
-        ? getCreatorPosts(profile.id, tab === "midias" ? 60 : 30)
-        : Promise.resolve([]),
-      PAID_FEATURES_ENABLED && profile.is_creator
-        ? getCreatorPackages(profile.id)
-        : Promise.resolve([]),
-      isFollowing(user?.id, profile.id),
-      supabase.rpc("creator_stats", { p_creator_id: profile.id }).single(),
-      PAID_FEATURES_ENABLED && profile.is_creator
-        ? getOwnedPackageVersions(user?.id)
-        : Promise.resolve(new Set<string>()),
-      PAID_FEATURES_ENABLED && profile.is_creator
-        ? getViewerSubscription(user?.id, profile.id)
-        : Promise.resolve(null),
-      PAID_FEATURES_ENABLED &&
-      profile.is_creator &&
-      profile.subscription_price_cents != null &&
-      user?.id !== profile.id
-        ? getSubscriptionOptions(profile.id)
-        : Promise.resolve([]),
-    ]);
+  const [
+    { posts, next },
+    packages,
+    following,
+    { data: stats },
+    owned,
+    subscription,
+    subscriptionOptions,
+  ] = await Promise.all([
+    profile.is_creator && (tab === "publicacoes" || tab === "midias")
+      ? getCreatorPosts(profile.id, tab === "midias")
+      : Promise.resolve({ posts: [], next: undefined }),
+    PAID_FEATURES_ENABLED && profile.is_creator
+      ? getCreatorPackages(profile.id)
+      : Promise.resolve([]),
+    isFollowing(user?.id, profile.id),
+    supabase.rpc("creator_stats", { p_creator_id: profile.id }).single(),
+    PAID_FEATURES_ENABLED && profile.is_creator
+      ? getOwnedPackageVersions(user?.id)
+      : Promise.resolve(new Set<string>()),
+    PAID_FEATURES_ENABLED && profile.is_creator
+      ? getViewerSubscription(user?.id, profile.id)
+      : Promise.resolve(null),
+    PAID_FEATURES_ENABLED &&
+    profile.is_creator &&
+    profile.subscription_price_cents != null &&
+    user?.id !== profile.id
+      ? getSubscriptionOptions(profile.id)
+      : Promise.resolve([]),
+  ]);
 
   const name = profile.display_name || profile.handle;
   const bannerUrl = publicImageUrl(BANNER_BUCKET, profile.banner_path);
@@ -174,11 +184,13 @@ export default async function PublicProfile({
         />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 claro:xl:grid-cols-1">
-          {(tab === "pacotes" ? packages : packages.slice(0, 2)).map((p) => (
-            <li key={p.id} className="flex">
-              <PackageCard pkg={p} owned={owned.has(p.versionId)} isOwner={isOwner} />
-            </li>
-          ))}
+          <ProgressiveItems layout="list" key={tab}>
+            {(tab === "pacotes" ? packages : packages.slice(0, 2)).map((p) => (
+              <li key={p.id} className="flex">
+                <PackageCard pkg={p} owned={owned.has(p.versionId)} isOwner={isOwner} />
+              </li>
+            ))}
+          </ProgressiveItems>
         </ul>
       )}
     </section>
@@ -354,7 +366,16 @@ export default async function PublicProfile({
               </section>
             ) : tab === "midias" ? (
               posts.some((p) => p.mediaCount > 0) ? (
-                <MediaGrid posts={posts} />
+                <ul aria-label="Mídias" className="grid grid-cols-3 gap-1 md:gap-2">
+                  <ProfileBatch
+                    key={profile.id + tab}
+                    creatorId={profile.id}
+                    viewerId={user?.id}
+                    page={{ posts, next }}
+                    batch={1}
+                    mediaOnly
+                  />
+                </ul>
               ) : (
                 <EmptyState
                   title="Nenhuma foto ou vídeo ainda"
@@ -390,9 +411,14 @@ export default async function PublicProfile({
                   aria-label="Publicações"
                   className="grid grid-cols-2 gap-4 md:grid-cols-4 claro:grid-cols-3 claro:gap-1"
                 >
-                  {posts.map((p) => (
-                    <ProfilePostTile key={p.id} post={p} />
-                  ))}
+                  <ProfileBatch
+                    key={profile.id + tab}
+                    creatorId={profile.id}
+                    viewerId={user?.id}
+                    page={{ posts, next }}
+                    batch={1}
+                    mediaOnly={false}
+                  />
                 </ul>
                 {!claro && PAID_FEATURES_ENABLED && profile.is_creator && (
                   <div className="mt-10">{packagesBlock}</div>
@@ -474,5 +500,46 @@ export default async function PublicProfile({
       </div>
       {hasMobileOffer && <div className="h-16 md:hidden" aria-hidden />}
     </AppShell>
+  );
+}
+
+function ProfileBatch({
+  creatorId,
+  viewerId,
+  page,
+  batch,
+  mediaOnly,
+}: {
+  creatorId: string;
+  viewerId?: string;
+  page: Awaited<ReturnType<typeof getCreatorPosts>>;
+  batch: number;
+  mediaOnly: boolean;
+}) {
+  const { posts, next } = page;
+  async function load() {
+    "use server";
+    const user = await getSessionUser();
+    if (user?.id !== viewerId || !next) throw new Error("Sessão alterada");
+    const more = await getCreatorPosts(creatorId, mediaOnly, next);
+    return (
+      <ProfileBatch
+        creatorId={creatorId}
+        viewerId={viewerId}
+        page={more}
+        batch={batch + 1}
+        mediaOnly={mediaOnly}
+      />
+    );
+  }
+  return (
+    <>
+      {mediaOnly ? (
+        <MediaGrid posts={posts} />
+      ) : (
+        posts.map((p) => <ProfilePostTile key={p.id} post={p} />)
+      )}
+      {next && <LoadMore layout="list" automatic={automaticBatch(batch)} load={load} />}
+    </>
   );
 }

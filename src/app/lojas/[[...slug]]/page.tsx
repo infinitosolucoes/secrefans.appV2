@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -70,34 +71,36 @@ export default async function Shopping({
         <Placement slot={kind} context={context} />
         {!list.length && <p className="text-ink-muted">Nenhuma oferta encontrada.</p>}
         <div className={grid}>
-          {await Promise.all(
-            list.map(async (i) => {
-              const s = stores.find((v) => v.id === i.business_id)!;
-              return (
-                <Card
-                  key={i.id}
-                  logged={!!user}
-                  saved={saved.includes(i.id)}
-                  store={b ? undefined : "/lojas/" + s.slug}
-                  brand={s.name}
-                  title={i.title + (i.price ? " · " + money(i.price) : "")}
-                  image={await media(i.image || s.logo)}
-                  url={i.url}
-                  code={i.code}
-                  description={
-                    i.description +
-                    (i.ends
-                      ? " · Até " +
-                        new Date(i.ends).toLocaleDateString("pt-BR", {
-                          timeZone: "America/Sao_Paulo",
-                        })
-                      : "")
-                  }
-                  token={await ticket(i.id, s.id, i.kind)}
-                />
-              );
-            }),
-          )}
+          <ProgressiveItems layout="block">
+            {await Promise.all(
+              list.map(async (i) => {
+                const s = stores.find((v) => v.id === i.business_id)!;
+                return (
+                  <Card
+                    key={i.id}
+                    logged={!!user}
+                    saved={saved.includes(i.id)}
+                    store={b ? undefined : "/lojas/" + s.slug}
+                    brand={s.name}
+                    title={i.title + (i.price ? " · " + money(i.price) : "")}
+                    image={await media(i.image || s.logo)}
+                    url={i.url}
+                    code={i.code}
+                    description={
+                      i.description +
+                      (i.ends
+                        ? " · Até " +
+                          new Date(i.ends).toLocaleDateString("pt-BR", {
+                            timeZone: "America/Sao_Paulo",
+                          })
+                        : "")
+                    }
+                    token={await ticket(i.id, s.id, i.kind)}
+                  />
+                );
+              }),
+            )}
+          </ProgressiveItems>
         </div>
       </section>
     );
@@ -181,21 +184,23 @@ export default async function Shopping({
                 <Placement slot="store" context={context} />
                 {!results.length && <p>Nenhuma loja encontrada.</p>}
                 <div className={grid}>
-                  {await Promise.all(
-                    results.map(async (s) => (
-                      <Card
-                        key={s.id}
-                        logged={!!user}
-                        saved={saved.includes(s.id)}
-                        brand={s.category + " · " + s.region}
-                        title={s.name}
-                        description={s.bio}
-                        image={await media(s.cover || s.logo)}
-                        url={"/lojas/" + s.slug}
-                        token={await ticket(s.id, s.id, "store")}
-                      />
-                    )),
-                  )}
+                  <ProgressiveItems layout="block">
+                    {await Promise.all(
+                      results.map(async (s) => (
+                        <Card
+                          key={s.id}
+                          logged={!!user}
+                          saved={saved.includes(s.id)}
+                          brand={s.category + " · " + s.region}
+                          title={s.name}
+                          description={s.bio}
+                          image={await media(s.cover || s.logo)}
+                          url={"/lojas/" + s.slug}
+                          token={await ticket(s.id, s.id, "store")}
+                        />
+                      )),
+                    )}
+                  </ProgressiveItems>
                 </div>
               </section>
             )}

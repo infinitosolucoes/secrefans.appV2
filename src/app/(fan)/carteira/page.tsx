@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChartNoAxesColumn, Clock, Wallet } from "lucide-react";
@@ -102,27 +103,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
           <Table caption="Minhas compras" minWidth={640}>
             <THead columns={["Data", "Descrição", "Tipo", "Valor", "Status"]} />
             <tbody>
-              {rows.map((o) => {
-                const st = ORDER_STATUS[o.status as OrderStatus];
-                const reversed = o.status === "refunded" || o.status === "chargeback";
-                return (
-                  <Tr key={o.id}>
-                    <Td nowrap>{formatDate(o.created_at)}</Td>
-                    <Td>
-                      <Link href={`/pedido/${o.id}`} className="text-ink hover:underline">
-                        {o.description}
-                      </Link>
-                    </Td>
-                    <Td nowrap>{ORDER_KIND_LABEL[o.kind as OrderKind] ?? o.kind}</Td>
-                    <Td nowrap>
-                      {reversed ? "+" : "−"} {formatBRL(o.gross_cents)}
-                    </Td>
-                    <Td>
-                      <Badge tone={st?.tone ?? "neutral"}>{st?.label ?? o.status}</Badge>
-                    </Td>
-                  </Tr>
-                );
-              })}
+              <ProgressiveItems layout="table" columns={5} key={filter.key}>
+                {rows.map((o) => {
+                  const st = ORDER_STATUS[o.status as OrderStatus];
+                  const reversed = o.status === "refunded" || o.status === "chargeback";
+                  return (
+                    <Tr key={o.id}>
+                      <Td nowrap>{formatDate(o.created_at)}</Td>
+                      <Td>
+                        <Link href={`/pedido/${o.id}`} className="text-ink hover:underline">
+                          {o.description}
+                        </Link>
+                      </Td>
+                      <Td nowrap>{ORDER_KIND_LABEL[o.kind as OrderKind] ?? o.kind}</Td>
+                      <Td nowrap>
+                        {reversed ? "+" : "−"} {formatBRL(o.gross_cents)}
+                      </Td>
+                      <Td>
+                        <Badge tone={st?.tone ?? "neutral"}>{st?.label ?? o.status}</Badge>
+                      </Td>
+                    </Tr>
+                  );
+                })}
+              </ProgressiveItems>
             </tbody>
           </Table>
         ) : (

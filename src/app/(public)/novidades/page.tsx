@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/AppShell";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
@@ -24,28 +25,30 @@ export default async function Page() {
         />
       ) : (
         <div className="flex max-w-3xl flex-col gap-6">
-          {[current, ...previous].map((r, i) => (
-            <article
-              key={r.id}
-              className={
-                i === 0
-                  ? "rounded-lg border border-accent bg-surface-alt p-5 shadow-glow-sm md:p-6"
-                  : "rounded-lg border border-border bg-surface-alt p-5 md:p-6"
-              }
-            >
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="type-heading text-ink">v{r.version}</h2>
-                {i === 0 && <Badge tone="accent">Versão atual</Badge>}
-                <span className="type-caption text-ink-muted">{formatDate(r.published_at)}</span>
-              </div>
-              <p className="mt-1 type-feature-title text-ink">{r.title}</p>
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 type-body text-ink-muted">
-                {r.items.map((item, n) => (
-                  <li key={n}>{item}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
+          <ProgressiveItems layout="block">
+            {[current, ...previous].map((r, i) => (
+              <article
+                key={r.id}
+                className={
+                  i === 0
+                    ? "rounded-lg border border-accent bg-surface-alt p-5 shadow-glow-sm md:p-6"
+                    : "rounded-lg border border-border bg-surface-alt p-5 md:p-6"
+                }
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="type-heading text-ink">v{r.version}</h2>
+                  {i === 0 && <Badge tone="accent">Versão atual</Badge>}
+                  <span className="type-caption text-ink-muted">{formatDate(r.published_at)}</span>
+                </div>
+                <p className="mt-1 type-feature-title text-ink">{r.title}</p>
+                <ul className="mt-3 list-disc space-y-1.5 pl-5 type-body text-ink-muted">
+                  {r.items.map((item, n) => (
+                    <li key={n}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </ProgressiveItems>
         </div>
       )}
     </AppShell>

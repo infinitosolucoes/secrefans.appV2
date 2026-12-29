@@ -1,3 +1,6 @@
+import { automaticBatch } from "@/lib/pagination";
+import { LoadMore } from "@/components/ui/LoadMore";
+import { PAGE_SIZE } from "@/features/content/feed-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,7 +29,6 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
   if (!UUID_RE.test(id)) notFound();
   const [post, user] = await Promise.all([getPost(id), getSessionUser()]);
   if (!post) notFound();
-  const comments = user ? await getComments(post.id) : [];
 
   if (post.visibility === "ppv" && !post.unlocked) {
     const supabase = await createServerSupabase();
@@ -44,6 +46,7 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
     );
   }
 
+  const comments = user ? await getComments(post.id) : [];
   return (
     <AppShell user={user}>
       <div className="flex max-w-2xl flex-col gap-6">
@@ -73,43 +76,13 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
                 <p className="type-body text-ink-muted">Seja a primeira pessoa a comentar.</p>
               ) : (
                 <ul className="flex flex-col gap-3">
-                  {comments.map((c) => (
-                    <li
-                      key={c.id}
-                      className="flex gap-3 rounded-md border border-border bg-surface-alt p-4"
-                    >
-                      <Avatar path={null} name={c.authorName} size="sm" />
-                      <div className="min-w-0 flex-1">
-                        <p className="type-caption text-ink-muted">
-                          {c.authorHandle ? (
-                            <Link
-                              href={`/${c.authorHandle}`}
-                              className="font-semibold text-ink hover:underline"
-                            >
-                              {c.authorName}
-                            </Link>
-                          ) : (
-                            <span className="font-semibold text-ink">{c.authorName}</span>
-                          )}{" "}
-                          · {formatRelative(c.createdAt)}
-                        </p>
-                        <p className="mt-1 whitespace-pre-line type-body text-ink">{c.body}</p>
-                      </div>
-                      <div className="flex shrink-0 items-start">
-                        {c.authorId === user.id ? (
-                          <form action={deleteCommentAction}>
-                            <input type="hidden" name="commentId" value={c.id} />
-                            <input type="hidden" name="postId" value={post.id} />
-                            <button type="submit" className={buttonClasses("ghost", "sm")}>
-                              Apagar
-                            </button>
-                          </form>
-                        ) : (
-                          <ReportButton targetType="comment" targetId={c.id} loggedIn />
-                        )}
-                      </div>
-                    </li>
-                  ))}
+                  <CommentBatch
+                    key={post.id + post.commentCount}
+                    viewerId={user.id}
+                    postId={post.id}
+                    rows={comments}
+                    batch={1}
+                  />
                 </ul>
               )}
             </>
@@ -239,5 +212,69 @@ function PpvLocked({
         </aside>
       </div>
     </AppShell>
+  );
+}
+
+function CommentBatch({
+  viewerId,
+  postId,
+  rows,
+  batch,
+}: {
+  viewerId: string;
+  postId: string;
+  rows: Awaited<ReturnType<typeof getComments>>;
+  batch: number;
+}) {
+  const comments = rows.slice(0, PAGE_SIZE);
+  const last = comments.at(-1);
+  const position = last && { at: last.createdAt, id: last.id };
+  async function load() {
+    "use server";
+    const user = await getSessionUser();
+    if (user?.id !== viewerId || !position) throw new Error("Sessão alterada");
+    const more = await getComments(postId, position);
+    return <CommentBatch rows={more} viewerId={viewerId} postId={postId} batch={batch + 1} />;
+  }
+  return (
+    <>
+      {comments.map((c) => (
+        <li key={c.id} className="flex gap-3 rounded-md border border-border bg-surface-alt p-4">
+          <Avatar path={null} name={c.authorName} size="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="type-caption text-ink-muted">
+              {c.authorHandle ? (
+                <Link
+                  href={`/${c.authorHandle}`}
+                  className="font-semibold text-ink hover:underline"
+                >
+                  {c.authorName}
+                </Link>
+              ) : (
+                <span className="font-semibold text-ink">{c.authorName}</span>
+              )}{" "}
+              · {formatRelative(c.createdAt)}
+            </p>
+            <p className="mt-1 whitespace-pre-line type-body text-ink">{c.body}</p>
+          </div>
+          <div className="flex shrink-0 items-start">
+            {c.authorId === viewerId ? (
+              <form action={deleteCommentAction}>
+                <input type="hidden" name="commentId" value={c.id} />
+                <input type="hidden" name="postId" value={postId} />
+                <button type="submit" className={buttonClasses("ghost", "sm")}>
+                  Apagar
+                </button>
+              </form>
+            ) : (
+              <ReportButton targetType="comment" targetId={c.id} loggedIn />
+            )}
+          </div>
+        </li>
+      ))}
+      {rows.length > PAGE_SIZE && (
+        <LoadMore layout="list" automatic={automaticBatch(batch)} load={load} />
+      )}
+    </>
   );
 }

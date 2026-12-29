@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -54,33 +55,35 @@ export default async function Page({
         <Table caption="Usuários">
           <THead columns={["Usuário", "E-mail", "Papéis", "Status", "Criado"]} />
           <tbody>
-            {data.map((u) => (
-              <Tr key={u.id}>
-                <Td>
-                  <Link
-                    href={`/super-admin/usuarios/${u.id}`}
-                    className="text-accent-text hover:underline"
-                  >
-                    @{u.handle}
-                  </Link>
-                  <div className="type-caption text-ink-muted">{u.display_name}</div>
-                </Td>
-                <Td muted>{u.email}</Td>
-                <Td>
-                  <div className="flex flex-wrap gap-1">
-                    {u.roles.map((r) => (
-                      <Badge key={r}>{ROLE_LABELS[r]}</Badge>
-                    ))}
-                  </div>
-                </Td>
-                <Td>
-                  <Badge tone={u.status === "active" ? "success" : "danger"}>
-                    {u.status === "active" ? "Ativa" : "Bloqueada"}
-                  </Badge>
-                </Td>
-                <Td muted>{formatDate(u.created_at)}</Td>
-              </Tr>
-            ))}
+            <ProgressiveItems layout="table" columns={5}>
+              {data.map((u) => (
+                <Tr key={u.id}>
+                  <Td>
+                    <Link
+                      href={`/super-admin/usuarios/${u.id}`}
+                      className="text-accent-text hover:underline"
+                    >
+                      @{u.handle}
+                    </Link>
+                    <div className="type-caption text-ink-muted">{u.display_name}</div>
+                  </Td>
+                  <Td muted>{u.email}</Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-1">
+                      {u.roles.map((r) => (
+                        <Badge key={r}>{ROLE_LABELS[r]}</Badge>
+                      ))}
+                    </div>
+                  </Td>
+                  <Td>
+                    <Badge tone={u.status === "active" ? "success" : "danger"}>
+                      {u.status === "active" ? "Ativa" : "Bloqueada"}
+                    </Badge>
+                  </Td>
+                  <Td muted>{formatDate(u.created_at)}</Td>
+                </Tr>
+              ))}
+            </ProgressiveItems>
           </tbody>
         </Table>
       )}

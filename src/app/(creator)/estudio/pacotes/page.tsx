@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LockOpen, Package, Plus, Settings, Wallet } from "lucide-react";
@@ -163,92 +164,94 @@ export default async function Page({
             </span>
           </Link>
         </li>
-        {visible.map((r) => {
-          const n = salesOf(r.versionIds);
-          return (
-            <li
-              key={r.id}
-              className="flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-3.5"
-            >
-              <div className="relative aspect-[258/320] overflow-hidden rounded-md border border-border">
-                {r.cover ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- capa pública escolhida pelo criador
-                  <img
-                    src={r.cover}
-                    alt=""
-                    className="absolute inset-0 h-full w-full object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <MediaPlaceholder className="absolute inset-0" />
-                )}
-                <span
-                  className={cn(
-                    "absolute top-3 left-3 inline-flex h-7 items-center rounded-pill border bg-surface/80 px-3 type-caption font-bold",
-                    STATUS[r.status].cls,
-                  )}
-                >
-                  {STATUS[r.status].label}
-                </span>
-                {r.status !== "removed" && (
-                  <Link
-                    href={`/estudio/pacotes/${r.id}`}
-                    aria-label={`Editar ${r.title}`}
-                    className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-surface/90 text-ink hover:text-accent-text"
-                  >
-                    <Settings className="size-4" aria-hidden />
-                  </Link>
-                )}
-              </div>
-              <div>
-                <h2 className="type-body-strong text-ink">{r.title}</h2>
-                <p className="type-caption text-ink-muted">
-                  {formatMediaCount(r.photos, r.videos)}
-                </p>
-                {r.status === "removed" && r.removedReason && (
-                  <p className="mt-1 type-caption text-ink-muted">Motivo: {r.removedReason}</p>
-                )}
-              </div>
-              <div className="mt-auto flex items-center justify-between gap-3">
-                <span className="text-[26px] leading-8 font-extrabold text-accent-text">
-                  {formatBRL(r.price)}
-                </span>
-                <span className="type-caption text-ink-muted">
-                  {n > 0 ? `${n} ${n === 1 ? "venda" : "vendas"}` : "Sem vendas"}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {(r.status === "published" || r.status === "archived") && (
-                  <form action={setPackageStatusAction}>
-                    <input type="hidden" name="packageId" value={r.id} />
-                    <input
-                      type="hidden"
-                      name="status"
-                      value={r.status === "published" ? "archived" : "published"}
+        <ProgressiveItems layout="list" key={filter.key}>
+          {visible.map((r) => {
+            const n = salesOf(r.versionIds);
+            return (
+              <li
+                key={r.id}
+                className="flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-3.5"
+              >
+                <div className="relative aspect-[258/320] overflow-hidden rounded-md border border-border">
+                  {r.cover ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- capa pública escolhida pelo criador
+                    <img
+                      src={r.cover}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                      loading="lazy"
                     />
-                    <button
-                      type="submit"
-                      className="type-caption font-semibold text-ink-muted hover:text-ink"
+                  ) : (
+                    <MediaPlaceholder className="absolute inset-0" />
+                  )}
+                  <span
+                    className={cn(
+                      "absolute top-3 left-3 inline-flex h-7 items-center rounded-pill border bg-surface/80 px-3 type-caption font-bold",
+                      STATUS[r.status].cls,
+                    )}
+                  >
+                    {STATUS[r.status].label}
+                  </span>
+                  {r.status !== "removed" && (
+                    <Link
+                      href={`/estudio/pacotes/${r.id}`}
+                      aria-label={`Editar ${r.title}`}
+                      className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-surface/90 text-ink hover:text-accent-text"
                     >
-                      {r.status === "published" ? "Despublicar" : "Reativar"}
-                    </button>
-                  </form>
-                )}
-                {!r.everPublished && (
-                  <form action={deletePackageDraftAction}>
-                    <input type="hidden" name="packageId" value={r.id} />
-                    <button
-                      type="submit"
-                      className="type-caption font-semibold text-danger hover:underline"
-                    >
-                      Excluir rascunho
-                    </button>
-                  </form>
-                )}
-              </div>
-            </li>
-          );
-        })}
+                      <Settings className="size-4" aria-hidden />
+                    </Link>
+                  )}
+                </div>
+                <div>
+                  <h2 className="type-body-strong text-ink">{r.title}</h2>
+                  <p className="type-caption text-ink-muted">
+                    {formatMediaCount(r.photos, r.videos)}
+                  </p>
+                  {r.status === "removed" && r.removedReason && (
+                    <p className="mt-1 type-caption text-ink-muted">Motivo: {r.removedReason}</p>
+                  )}
+                </div>
+                <div className="mt-auto flex items-center justify-between gap-3">
+                  <span className="text-[26px] leading-8 font-extrabold text-accent-text">
+                    {formatBRL(r.price)}
+                  </span>
+                  <span className="type-caption text-ink-muted">
+                    {n > 0 ? `${n} ${n === 1 ? "venda" : "vendas"}` : "Sem vendas"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {(r.status === "published" || r.status === "archived") && (
+                    <form action={setPackageStatusAction}>
+                      <input type="hidden" name="packageId" value={r.id} />
+                      <input
+                        type="hidden"
+                        name="status"
+                        value={r.status === "published" ? "archived" : "published"}
+                      />
+                      <button
+                        type="submit"
+                        className="type-caption font-semibold text-ink-muted hover:text-ink"
+                      >
+                        {r.status === "published" ? "Despublicar" : "Reativar"}
+                      </button>
+                    </form>
+                  )}
+                  {!r.everPublished && (
+                    <form action={deletePackageDraftAction}>
+                      <input type="hidden" name="packageId" value={r.id} />
+                      <button
+                        type="submit"
+                        className="type-caption font-semibold text-danger hover:underline"
+                      >
+                        Excluir rascunho
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ProgressiveItems>
       </ul>
 
       <p className="mt-8 type-label font-normal text-ink-muted">

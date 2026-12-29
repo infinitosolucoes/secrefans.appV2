@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Eye, LockOpen } from "lucide-react";
@@ -113,59 +114,61 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
       <Table caption="Assinaturas ativas" minWidth={640}>
         <THead columns={["Criador", "Valor", "Renova em", "Status", ""]} />
         <tbody>
-          {(subs ?? []).map((s) => {
-            const valid = new Date(s.current_period_end) > new Date();
-            const c = creatorBy.get(s.creator_id);
-            const cname = creatorName(s.creator_id);
-            return (
-              <Tr key={s.creator_id}>
-                <Td>
-                  <Link
-                    href={`/${c?.handle ?? ""}`}
-                    className="flex items-center gap-3 font-semibold text-ink hover:underline"
-                  >
-                    <Avatar path={null} name={cname} size="sm" className="size-8 text-xs" />
-                    {cname}
-                  </Link>
-                </Td>
-                <Td nowrap>{formatBRL(s.price_cents)}/mês</Td>
-                <Td nowrap>{formatDate(s.current_period_end)}</Td>
-                <Td>
-                  {!valid || s.status === "expired" ? (
-                    <Badge>Encerrada</Badge>
-                  ) : s.status === "canceled" ? (
-                    <Badge tone="warning">
-                      Cancelada · acesso até {formatDate(s.current_period_end)}
-                    </Badge>
-                  ) : (
-                    <Badge tone="success">Ativa</Badge>
-                  )}
-                </Td>
-                <Td>
-                  <div className="text-right">
-                    {valid && s.status === "active" ? (
-                      <form action={cancelSubscriptionAction}>
-                        <input type="hidden" name="creatorId" value={s.creator_id} />
-                        <button
-                          type="submit"
+          <ProgressiveItems layout="table" columns={5}>
+            {(subs ?? []).map((s) => {
+              const valid = new Date(s.current_period_end) > new Date();
+              const c = creatorBy.get(s.creator_id);
+              const cname = creatorName(s.creator_id);
+              return (
+                <Tr key={s.creator_id}>
+                  <Td>
+                    <Link
+                      href={`/${c?.handle ?? ""}`}
+                      className="flex items-center gap-3 font-semibold text-ink hover:underline"
+                    >
+                      <Avatar path={null} name={cname} size="sm" className="size-8 text-xs" />
+                      {cname}
+                    </Link>
+                  </Td>
+                  <Td nowrap>{formatBRL(s.price_cents)}/mês</Td>
+                  <Td nowrap>{formatDate(s.current_period_end)}</Td>
+                  <Td>
+                    {!valid || s.status === "expired" ? (
+                      <Badge>Encerrada</Badge>
+                    ) : s.status === "canceled" ? (
+                      <Badge tone="warning">
+                        Cancelada · acesso até {formatDate(s.current_period_end)}
+                      </Badge>
+                    ) : (
+                      <Badge tone="success">Ativa</Badge>
+                    )}
+                  </Td>
+                  <Td>
+                    <div className="text-right">
+                      {valid && s.status === "active" ? (
+                        <form action={cancelSubscriptionAction}>
+                          <input type="hidden" name="creatorId" value={s.creator_id} />
+                          <button
+                            type="submit"
+                            className="type-label text-accent-text hover:underline"
+                          >
+                            Cancelar
+                          </button>
+                        </form>
+                      ) : (
+                        <Link
+                          href={`/checkout?tipo=assinatura&id=${s.creator_id}`}
                           className="type-label text-accent-text hover:underline"
                         >
-                          Cancelar
-                        </button>
-                      </form>
-                    ) : (
-                      <Link
-                        href={`/checkout?tipo=assinatura&id=${s.creator_id}`}
-                        className="type-label text-accent-text hover:underline"
-                      >
-                        {valid ? "Reativar" : "Assinar de novo"}
-                      </Link>
-                    )}
-                  </div>
-                </Td>
-              </Tr>
-            );
-          })}
+                          {valid ? "Reativar" : "Assinar de novo"}
+                        </Link>
+                      )}
+                    </div>
+                  </Td>
+                </Tr>
+              );
+            })}
+          </ProgressiveItems>
         </tbody>
       </Table>
     );
@@ -201,60 +204,62 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           />
         ) : (
           <ul className="catalog-grid">
-            {owned("package").map((o) => {
-              const v = versionBy.get(o.target_id);
-              const items = v?.package_items ?? [];
-              const photos = items.filter((i) => i.kind === "image").length;
-              const videos = items.filter((i) => i.kind === "video").length;
-              const cover = publicImageUrl(PACKAGE_COVER_BUCKET, v?.cover_path);
-              return (
-                <li
-                  key={o.id}
-                  className="flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-4"
-                >
-                  <div className="relative aspect-[250/156] overflow-hidden rounded-md border border-border">
-                    {cover ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- capa pública escolhida pelo criador
-                      <img
-                        src={cover}
-                        alt=""
-                        className="absolute inset-0 h-full w-full object-cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <MediaPlaceholder className="absolute inset-0" />
-                    )}
-                    <span className="absolute top-3 left-3 inline-flex h-7 items-center gap-1.5 rounded-pill border border-success bg-surface/80 px-3 type-caption font-bold text-success">
-                      <LockOpen className="size-3.5" aria-hidden />
-                      Liberado
-                    </span>
-                  </div>
-                  <div>
-                    <h2 className="type-body-strong text-ink">
-                      {o.description.replace(/^Pacote · /, "")}
-                    </h2>
-                    <p className="type-caption text-ink-muted">
-                      {creatorName(o.creator_id)}
-                      {v
-                        ? ` · ${formatMediaCount(photos, videos)}`
-                        : ` · comprado em ${formatDate(o.paid_at)}`}
-                    </p>
-                  </div>
-                  <div className="mt-auto flex items-center justify-between gap-2">
-                    <span className="inline-flex h-9 items-center rounded-pill border border-border px-3 type-caption font-semibold text-ink-muted">
-                      Versão adquirida{v ? `: v${v.version}` : ""}
-                    </span>
-                    <Link
-                      href={`/biblioteca/pacote/${o.target_id}`}
-                      className="inline-flex h-11 items-center gap-2 rounded-pill border border-border px-4 type-label font-bold text-ink hover:border-accent"
-                    >
-                      <Eye className="size-4" aria-hidden />
-                      Abrir
-                    </Link>
-                  </div>
-                </li>
-              );
-            })}
+            <ProgressiveItems layout="list">
+              {owned("package").map((o) => {
+                const v = versionBy.get(o.target_id);
+                const items = v?.package_items ?? [];
+                const photos = items.filter((i) => i.kind === "image").length;
+                const videos = items.filter((i) => i.kind === "video").length;
+                const cover = publicImageUrl(PACKAGE_COVER_BUCKET, v?.cover_path);
+                return (
+                  <li
+                    key={o.id}
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-4"
+                  >
+                    <div className="relative aspect-[250/156] overflow-hidden rounded-md border border-border">
+                      {cover ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- capa pública escolhida pelo criador
+                        <img
+                          src={cover}
+                          alt=""
+                          className="absolute inset-0 h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <MediaPlaceholder className="absolute inset-0" />
+                      )}
+                      <span className="absolute top-3 left-3 inline-flex h-7 items-center gap-1.5 rounded-pill border border-success bg-surface/80 px-3 type-caption font-bold text-success">
+                        <LockOpen className="size-3.5" aria-hidden />
+                        Liberado
+                      </span>
+                    </div>
+                    <div>
+                      <h2 className="type-body-strong text-ink">
+                        {o.description.replace(/^Pacote · /, "")}
+                      </h2>
+                      <p className="type-caption text-ink-muted">
+                        {creatorName(o.creator_id)}
+                        {v
+                          ? ` · ${formatMediaCount(photos, videos)}`
+                          : ` · comprado em ${formatDate(o.paid_at)}`}
+                      </p>
+                    </div>
+                    <div className="mt-auto flex items-center justify-between gap-2">
+                      <span className="inline-flex h-9 items-center rounded-pill border border-border px-3 type-caption font-semibold text-ink-muted">
+                        Versão adquirida{v ? `: v${v.version}` : ""}
+                      </span>
+                      <Link
+                        href={`/biblioteca/pacote/${o.target_id}`}
+                        className="inline-flex h-11 items-center gap-2 rounded-pill border border-border px-4 type-label font-bold text-ink hover:border-accent"
+                      >
+                        <Eye className="size-4" aria-hidden />
+                        Abrir
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ProgressiveItems>
           </ul>
         ))}
 
@@ -275,41 +280,43 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           />
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-            {ppvItems.map((o) => {
-              const isMessage = o.kind === "message";
-              const conv = isMessage ? convByMessage.get(o.target_id) : null;
-              return (
-                <li
-                  key={o.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                >
-                  <div>
-                    <p className="type-label text-ink">
-                      {isMessage && <Badge tone="accent">Mensagem</Badge>}{" "}
-                      {o.description.replace(/^(PPV|Mensagem paga) · ?/, "") ||
-                        "Mensagem exclusiva"}
-                    </p>
-                    <p className="type-caption text-ink-muted">
-                      {creatorName(o.creator_id)} · {formatDate(o.paid_at)}
-                    </p>
-                  </div>
-                  {isMessage ? (
-                    conv && (
-                      <Link
-                        href={`/mensagens/${conv}`}
-                        className={buttonClasses("secondary", "sm")}
-                      >
-                        Ver mensagem
+            <ProgressiveItems layout="list">
+              {ppvItems.map((o) => {
+                const isMessage = o.kind === "message";
+                const conv = isMessage ? convByMessage.get(o.target_id) : null;
+                return (
+                  <li
+                    key={o.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div>
+                      <p className="type-label text-ink">
+                        {isMessage && <Badge tone="accent">Mensagem</Badge>}{" "}
+                        {o.description.replace(/^(PPV|Mensagem paga) · ?/, "") ||
+                          "Mensagem exclusiva"}
+                      </p>
+                      <p className="type-caption text-ink-muted">
+                        {creatorName(o.creator_id)} · {formatDate(o.paid_at)}
+                      </p>
+                    </div>
+                    {isMessage ? (
+                      conv && (
+                        <Link
+                          href={`/mensagens/${conv}`}
+                          className={buttonClasses("secondary", "sm")}
+                        >
+                          Ver mensagem
+                        </Link>
+                      )
+                    ) : (
+                      <Link href={`/p/${o.target_id}`} className={buttonClasses("secondary", "sm")}>
+                        Ver publicação
                       </Link>
-                    )
-                  ) : (
-                    <Link href={`/p/${o.target_id}`} className={buttonClasses("secondary", "sm")}>
-                      Ver publicação
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
+                    )}
+                  </li>
+                );
+              })}
+            </ProgressiveItems>
           </ul>
         ))}
 

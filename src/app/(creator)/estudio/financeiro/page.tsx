@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownToLine, Clock, FileText, Percent, ShieldCheck, Wallet } from "lucide-react";
@@ -126,17 +127,19 @@ export default async function Page({
               <Table caption="Transferências" minWidth={520}>
                 <THead columns={["Data", "Valor", "Status"]} />
                 <tbody>
-                  {withdrawals.map((w) => (
-                    <Tr key={w.id}>
-                      <Td nowrap>{formatDateTime(w.paid_at ?? w.requested_at)}</Td>
-                      <Td>{formatBRL(w.amount_cents)}</Td>
-                      <Td>
-                        <Badge tone={WITHDRAWAL_STATUS[w.status]?.tone ?? "neutral"}>
-                          {WITHDRAWAL_STATUS[w.status]?.label ?? w.status}
-                        </Badge>
-                      </Td>
-                    </Tr>
-                  ))}
+                  <ProgressiveItems layout="table" columns={3}>
+                    {withdrawals.map((w) => (
+                      <Tr key={w.id}>
+                        <Td nowrap>{formatDateTime(w.paid_at ?? w.requested_at)}</Td>
+                        <Td>{formatBRL(w.amount_cents)}</Td>
+                        <Td>
+                          <Badge tone={WITHDRAWAL_STATUS[w.status]?.tone ?? "neutral"}>
+                            {WITHDRAWAL_STATUS[w.status]?.label ?? w.status}
+                          </Badge>
+                        </Td>
+                      </Tr>
+                    ))}
+                  </ProgressiveItems>
                 </tbody>
               </Table>
             )
@@ -159,25 +162,27 @@ export default async function Page({
                 ]}
               />
               <tbody>
-                {visible.map((r) => (
-                  <Tr key={r.id}>
-                    <Td nowrap>{formatDateTime(r.date)}</Td>
-                    <Td>
-                      <span className="block max-w-60 truncate" title={r.description}>
-                        {r.description}
-                      </span>
-                    </Td>
-                    <Td nowrap>{formatBRL(r.grossCents)}</Td>
-                    <Td nowrap>− {formatBRL(r.commissionCents)}</Td>
-                    <Td nowrap>− {formatBRL(r.feeCents)}</Td>
-                    <Td nowrap>
-                      <strong className="text-ink">{formatBRL(r.netCents)}</strong>
-                    </Td>
-                    <Td>
-                      <Badge tone={ORDER_STATUS[r.status].tone}>{r.statusLabel}</Badge>
-                    </Td>
-                  </Tr>
-                ))}
+                <ProgressiveItems layout="table" columns={7} key={active}>
+                  {visible.map((r) => (
+                    <Tr key={r.id}>
+                      <Td nowrap>{formatDateTime(r.date)}</Td>
+                      <Td>
+                        <span className="block max-w-60 truncate" title={r.description}>
+                          {r.description}
+                        </span>
+                      </Td>
+                      <Td nowrap>{formatBRL(r.grossCents)}</Td>
+                      <Td nowrap>− {formatBRL(r.commissionCents)}</Td>
+                      <Td nowrap>− {formatBRL(r.feeCents)}</Td>
+                      <Td nowrap>
+                        <strong className="text-ink">{formatBRL(r.netCents)}</strong>
+                      </Td>
+                      <Td>
+                        <Badge tone={ORDER_STATUS[r.status].tone}>{r.statusLabel}</Badge>
+                      </Td>
+                    </Tr>
+                  ))}
+                </ProgressiveItems>
               </tbody>
             </Table>
           )}

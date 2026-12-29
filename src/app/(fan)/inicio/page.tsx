@@ -1,9 +1,10 @@
+import { automaticBatch } from "@/lib/pagination";
 import type { Metadata } from "next";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
 import { Megaphone, Package } from "lucide-react";
 import { Placement } from "@/features/ads/Placement";
-import { LoadMore, FeedPlaceholder } from "./LoadMore";
+import { LoadMore, FeedPlaceholder } from "@/components/ui/LoadMore";
 import { planBatch, type Cursor } from "@/features/content/feed-pagination";
 import { Fragment, Suspense, cache } from "react";
 import { AppShell, BecomeCreatorCard } from "@/components/layout/AppShell";
@@ -269,7 +270,7 @@ async function FeedBatch({
         ))
       )}
       {hasMore ? (
-        <LoadMore automatic={batch % 3 !== 0} load={loadNext} />
+        <LoadMore automatic={automaticBatch(batch)} load={loadNext} />
       ) : (
         entries.length > 0 && (
           <p role="status" className="py-4 text-center text-ink-muted">

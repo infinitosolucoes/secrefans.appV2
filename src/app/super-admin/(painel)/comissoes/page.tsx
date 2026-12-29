@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import { Badge, PageHeader } from "@/components/ui";
 import { Table, Td, THead, Tr } from "@/components/ui/Table";
@@ -119,22 +120,24 @@ export default async function Page() {
         <section className="mt-8">
           <h2 className="mb-4 type-heading text-ink">Aguardando segunda aprovação</h2>
           <ul className="flex flex-col gap-4">
-            {pending.map((r) => (
-              <li
-                key={r.id}
-                className="flex flex-col gap-3 rounded-lg border border-warning bg-surface-alt p-5"
-              >
-                <p className="type-label text-ink">
-                  v{r.version} · <strong>{formatPercent(r.rate_bps)}</strong> · a partir de{" "}
-                  {formatDateTime(r.effective_from)} · mimos{" "}
-                  {r.applies_to_tips ? "incluídas" : "isentas"}
-                </p>
-                <p className="type-caption text-ink-muted">Justificativa: {r.reason}</p>
-                {canManage && (
-                  <DecideCommissionForm ruleId={r.id} isProposer={r.proposed_by === user.id} />
-                )}
-              </li>
-            ))}
+            <ProgressiveItems layout="list">
+              {pending.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-col gap-3 rounded-lg border border-warning bg-surface-alt p-5"
+                >
+                  <p className="type-label text-ink">
+                    v{r.version} · <strong>{formatPercent(r.rate_bps)}</strong> · a partir de{" "}
+                    {formatDateTime(r.effective_from)} · mimos{" "}
+                    {r.applies_to_tips ? "incluídas" : "isentas"}
+                  </p>
+                  <p className="type-caption text-ink-muted">Justificativa: {r.reason}</p>
+                  {canManage && (
+                    <DecideCommissionForm ruleId={r.id} isProposer={r.proposed_by === user.id} />
+                  )}
+                </li>
+              ))}
+            </ProgressiveItems>
           </ul>
         </section>
       )}
@@ -144,32 +147,34 @@ export default async function Page() {
         <Table caption="Versões da regra de comissão" minWidth={720}>
           <THead columns={["Versão", "Taxa", "Vigência", "Situação", "Motivo"]} />
           <tbody>
-            {(rules ?? []).map((r) => {
-              const future = new Date(r.effective_from) > now;
-              const label =
-                r.status === "pending_approval"
-                  ? { t: "Aguardando 2ª aprovação", tone: "warning" as const }
-                  : r.status === "rejected"
-                    ? { t: "Rejeitada", tone: "danger" as const }
-                    : r.id === current?.id
-                      ? { t: "Vigente", tone: "success" as const }
-                      : future
-                        ? { t: "Agendada", tone: "warning" as const }
-                        : { t: "Encerrada", tone: "neutral" as const };
-              return (
-                <Tr key={r.id}>
-                  <Td>v{r.version}</Td>
-                  <Td>{formatPercent(r.rate_bps)}</Td>
-                  <Td nowrap>{formatDateTime(r.effective_from)}</Td>
-                  <Td>
-                    <Badge tone={label.tone}>{label.t}</Badge>
-                  </Td>
-                  <Td muted>
-                    {r.decision_reason ? `${r.reason} · ${r.decision_reason}` : r.reason}
-                  </Td>
-                </Tr>
-              );
-            })}
+            <ProgressiveItems layout="table" columns={5}>
+              {(rules ?? []).map((r) => {
+                const future = new Date(r.effective_from) > now;
+                const label =
+                  r.status === "pending_approval"
+                    ? { t: "Aguardando 2ª aprovação", tone: "warning" as const }
+                    : r.status === "rejected"
+                      ? { t: "Rejeitada", tone: "danger" as const }
+                      : r.id === current?.id
+                        ? { t: "Vigente", tone: "success" as const }
+                        : future
+                          ? { t: "Agendada", tone: "warning" as const }
+                          : { t: "Encerrada", tone: "neutral" as const };
+                return (
+                  <Tr key={r.id}>
+                    <Td>v{r.version}</Td>
+                    <Td>{formatPercent(r.rate_bps)}</Td>
+                    <Td nowrap>{formatDateTime(r.effective_from)}</Td>
+                    <Td>
+                      <Badge tone={label.tone}>{label.t}</Badge>
+                    </Td>
+                    <Td muted>
+                      {r.decision_reason ? `${r.reason} · ${r.decision_reason}` : r.reason}
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </ProgressiveItems>
           </tbody>
         </Table>
       </section>

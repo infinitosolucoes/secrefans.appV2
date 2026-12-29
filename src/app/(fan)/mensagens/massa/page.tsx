@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
@@ -42,22 +43,24 @@ export default async function Page() {
             <p className="type-body text-ink-muted">Nenhum envio ainda.</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface-alt">
-              {broadcasts.map((b) => (
-                <li key={b.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <p className="min-w-0 flex-1 truncate type-body text-ink">
-                    {b.body || "(só mídia)"}
-                  </p>
-                  {b.price_cents != null && (
-                    <span className="type-caption font-semibold text-accent-text">
-                      Paga · {formatBRL(b.price_cents)}
+              <ProgressiveItems layout="list">
+                {broadcasts.map((b) => (
+                  <li key={b.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                    <p className="min-w-0 flex-1 truncate type-body text-ink">
+                      {b.body || "(só mídia)"}
+                    </p>
+                    {b.price_cents != null && (
+                      <span className="type-caption font-semibold text-accent-text">
+                        Paga · {formatBRL(b.price_cents)}
+                      </span>
+                    )}
+                    <span className="type-caption text-ink-muted">
+                      {b.recipients} assinante{b.recipients === 1 ? "" : "s"} ·{" "}
+                      {formatDateTime(b.created_at)}
                     </span>
-                  )}
-                  <span className="type-caption text-ink-muted">
-                    {b.recipients} assinante{b.recipients === 1 ? "" : "s"} ·{" "}
-                    {formatDateTime(b.created_at)}
-                  </span>
-                </li>
-              ))}
+                  </li>
+                ))}
+              </ProgressiveItems>
             </ul>
           )}
         </section>

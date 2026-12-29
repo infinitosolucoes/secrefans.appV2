@@ -1,3 +1,6 @@
+import { automaticBatch, afterCreation } from "@/lib/pagination";
+import { LoadMore } from "@/components/ui/LoadMore";
+import { PAGE_SIZE, type Position } from "@/features/content/feed-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Lock, Plus } from "lucide-react";
@@ -53,18 +56,16 @@ export default async function Page({
     );
 
   const supabase = await createServerSupabase();
-  const [{ data: posts }, { data: stats }] = await Promise.all([
+
+  const [list, { data: stats }, { count: drafts }] = await Promise.all([
+    getStudioPosts(user.id),
+    supabase.rpc("creator_stats", { p_creator_id: user.id }).single(),
     supabase
       .from("posts")
-      .select(
-        "id, body, visibility, price_cents, status, published_at, created_at, removed_reason, content_attested_at, post_media(count)",
-      )
+      .select("id", { count: "exact", head: true })
       .eq("creator_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(100),
-    supabase.rpc("creator_stats", { p_creator_id: user.id }).single(),
+      .eq("status", "draft"),
   ]);
-  const list = posts ?? [];
 
   return (
     <AppShell user={user} active="/estudio/publicacoes">
@@ -89,11 +90,16 @@ export default async function Page({
         {[
           { label: "Seguidores", value: stats?.followers ?? 0 },
           { label: "Publicações no ar", value: stats?.posts ?? 0 },
-          { label: "Rascunhos", value: list.filter((p) => p.status === "draft").length },
+          { label: "Rascunhos", value: drafts ?? 0 },
         ].map((s) => (
-          <div key={s.label} className="flex flex-col gap-1 px-1 py-3 text-center @[30rem]/page:rounded-lg @[30rem]/page:border @[30rem]/page:border-border @[30rem]/page:bg-surface-alt @[30rem]/page:p-4 @[30rem]/page:text-left">
+          <div
+            key={s.label}
+            className="flex flex-col gap-1 px-1 py-3 text-center @[30rem]/page:rounded-lg @[30rem]/page:border @[30rem]/page:border-border @[30rem]/page:bg-surface-alt @[30rem]/page:p-4 @[30rem]/page:text-left"
+          >
             <dt className="type-caption text-balance text-ink-muted">{s.label}</dt>
-            <dd className="mt-auto text-xl font-extrabold text-ink tabular-nums @[30rem]/page:text-3xl">{s.value}</dd>
+            <dd className="mt-auto text-xl font-extrabold text-ink tabular-nums @[30rem]/page:text-3xl">
+              {s.value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -111,94 +117,135 @@ export default async function Page({
         <Table caption="Suas publicações" minWidth={760}>
           <THead columns={["Publicação", "Tipo", "Status", "Data", "Ações"]} />
           <tbody>
-            {list.map((p) => {
-              const status = p.status as PostStatus;
-              const mediaCount =
-                (p.post_media as unknown as Array<{ count: number }>)[0]?.count ?? 0;
-              return (
-                <Tr key={p.id}>
-                  <Td>
-                    <span className="line-clamp-2 max-w-md text-ink">
-                      {p.body || <span className="text-ink-muted">(sem texto)</span>}
-                    </span>
-                    <span className="block type-caption text-ink-muted">
-                      {mediaCount} {mediaCount === 1 ? "arquivo" : "arquivos"}
-                    </span>
-                  </Td>
-                  <Td>
-                    {p.visibility === "ppv"
-                      ? `PPV · ${formatBRL(p.price_cents)}`
-                      : VISIBILITY_LABEL[p.visibility as PostVisibility]}
-                  </Td>
-                  <Td>
-                    <Badge
-                      tone={
-                        status === "published"
-                          ? "success"
-                          : status === "removed"
-                            ? "danger"
-                            : "neutral"
-                      }
-                    >
-                      {STATUS_LABEL[status]}
-                    </Badge>
-                    {status === "removed" && p.removed_reason && (
-                      <p className="mt-1 max-w-xs type-caption text-ink-muted">
-                        Motivo: {p.removed_reason}
-                      </p>
-                    )}
-                  </Td>
-                  <Td nowrap>{formatDateTime(p.published_at ?? p.created_at)}</Td>
-                  <Td>
-                    <div className="flex flex-wrap gap-2">
-                      {status === "published" && (
-                        <>
-                          <Link href={`/p/${p.id}`} className={buttonClasses("ghost", "sm")}>
-                            Ver
-                          </Link>
-                          <form action={setPostStatusAction}>
-                            <input type="hidden" name="postId" value={p.id} />
-                            <input type="hidden" name="status" value="draft" />
-                            <button type="submit" className={buttonClasses("secondary", "sm")}>
-                              Despublicar
-                            </button>
-                          </form>
-                        </>
-                      )}
-                      {status === "draft" && (
-                        <>
-                          <form
-                            action={setPostStatusAction}
-                            className="flex flex-wrap items-center gap-2"
-                          >
-                            <input type="hidden" name="postId" value={p.id} />
-                            <input type="hidden" name="status" value="published" />
-                            {!p.content_attested_at && (
-                              <label className="flex max-w-56 items-start gap-1.5 type-caption text-ink-muted">
-                                <input type="checkbox" name="attest" required className="mt-0.5" />
-                                Tenho os direitos e todos que aparecem são +18 e consentiram.
-                              </label>
-                            )}
-                            <button type="submit" className={buttonClasses("primary", "sm")}>
-                              Publicar
-                            </button>
-                          </form>
-                          <form action={deleteDraftAction}>
-                            <input type="hidden" name="postId" value={p.id} />
-                            <button type="submit" className={buttonClasses("danger", "sm")}>
-                              Excluir
-                            </button>
-                          </form>
-                        </>
-                      )}
-                    </div>
-                  </Td>
-                </Tr>
-              );
-            })}
+            <StudioBatch key={list[0]?.id} viewerId={user.id} rows={list} batch={1} />
           </tbody>
         </Table>
       )}
     </AppShell>
+  );
+}
+
+async function getStudioPosts(viewerId: string, position?: Position) {
+  const supabase = await createServerSupabase();
+  let query = supabase
+    .from("posts")
+    .select(
+      "id, body, visibility, price_cents, status, published_at, created_at, removed_reason, content_attested_at, post_media(count)",
+    )
+    .eq("creator_id", viewerId)
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(PAGE_SIZE + 1);
+  if (position) query = query.or(afterCreation(position));
+  const { data, error } = await query;
+  if (error) throw error;
+  return data ?? [];
+}
+function StudioBatch({
+  viewerId,
+  rows,
+  batch,
+}: {
+  viewerId: string;
+  rows: Awaited<ReturnType<typeof getStudioPosts>>;
+  batch: number;
+}) {
+  const list = rows.slice(0, PAGE_SIZE);
+  const last = list.at(-1);
+  const position = last && { at: last.created_at, id: last.id };
+  async function load() {
+    "use server";
+    const user = await requireUser("/estudio/publicacoes");
+    if (user.id !== viewerId || !user.roles.includes("creator") || !position)
+      throw new Error("Sessão alterada");
+    const more = await getStudioPosts(viewerId, position);
+    return <StudioBatch rows={more} viewerId={viewerId} batch={batch + 1} />;
+  }
+  return (
+    <>
+      {list.map((p) => {
+        const status = p.status as PostStatus;
+        const mediaCount = (p.post_media as unknown as Array<{ count: number }>)[0]?.count ?? 0;
+        return (
+          <Tr key={p.id}>
+            <Td>
+              <span className="line-clamp-2 max-w-md text-ink">
+                {p.body || <span className="text-ink-muted">(sem texto)</span>}
+              </span>
+              <span className="block type-caption text-ink-muted">
+                {mediaCount} {mediaCount === 1 ? "arquivo" : "arquivos"}
+              </span>
+            </Td>
+            <Td>
+              {p.visibility === "ppv"
+                ? `PPV · ${formatBRL(p.price_cents)}`
+                : VISIBILITY_LABEL[p.visibility as PostVisibility]}
+            </Td>
+            <Td>
+              <Badge
+                tone={
+                  status === "published" ? "success" : status === "removed" ? "danger" : "neutral"
+                }
+              >
+                {STATUS_LABEL[status]}
+              </Badge>
+              {status === "removed" && p.removed_reason && (
+                <p className="mt-1 max-w-xs type-caption text-ink-muted">
+                  Motivo: {p.removed_reason}
+                </p>
+              )}
+            </Td>
+            <Td nowrap>{formatDateTime(p.published_at ?? p.created_at)}</Td>
+            <Td>
+              <div className="flex flex-wrap gap-2">
+                {status === "published" && (
+                  <>
+                    <Link href={`/p/${p.id}`} className={buttonClasses("ghost", "sm")}>
+                      Ver
+                    </Link>
+                    <form action={setPostStatusAction}>
+                      <input type="hidden" name="postId" value={p.id} />
+                      <input type="hidden" name="status" value="draft" />
+                      <button type="submit" className={buttonClasses("secondary", "sm")}>
+                        Despublicar
+                      </button>
+                    </form>
+                  </>
+                )}
+                {status === "draft" && (
+                  <>
+                    <form
+                      action={setPostStatusAction}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <input type="hidden" name="postId" value={p.id} />
+                      <input type="hidden" name="status" value="published" />
+                      {!p.content_attested_at && (
+                        <label className="flex max-w-56 items-start gap-1.5 type-caption text-ink-muted">
+                          <input type="checkbox" name="attest" required className="mt-0.5" />
+                          Tenho os direitos e todos que aparecem são +18 e consentiram.
+                        </label>
+                      )}
+                      <button type="submit" className={buttonClasses("primary", "sm")}>
+                        Publicar
+                      </button>
+                    </form>
+                    <form action={deleteDraftAction}>
+                      <input type="hidden" name="postId" value={p.id} />
+                      <button type="submit" className={buttonClasses("danger", "sm")}>
+                        Excluir
+                      </button>
+                    </form>
+                  </>
+                )}
+              </div>
+            </Td>
+          </Tr>
+        );
+      })}
+      {rows.length > PAGE_SIZE && (
+        <LoadMore layout="table" columns={5} automatic={automaticBatch(batch)} load={load} />
+      )}
+    </>
   );
 }

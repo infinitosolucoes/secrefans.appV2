@@ -1,3 +1,4 @@
+import { afterCreation } from "@/lib/pagination";
 import "server-only";
 import { createServerSupabase } from "@/server/auth/supabase";
 
@@ -19,13 +20,20 @@ export interface NotificationPrefs {
   inappEngagement: boolean;
 }
 
-export async function getNotifications(limit = 50): Promise<NotificationItem[]> {
+export async function getNotifications(
+  limit: number,
+  position?: { at: string; id: number },
+): Promise<NotificationItem[]> {
   const supabase = await createServerSupabase();
-  const { data } = await supabase
+  let query = supabase
     .from("notifications")
     .select("id, kind, title, body, link, read_at, created_at")
     .order("created_at", { ascending: false })
+    .order("id")
     .limit(limit);
+  if (position) query = query.or(afterCreation(position));
+  const { data, error } = await query;
+  if (error) throw error;
   return (data ?? []).map((n) => ({
     id: n.id,
     kind: n.kind,

@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import { Alert, Badge, Button, EmptyState, PageHeader } from "@/components/ui";
 import { Table, Td, THead, Tr } from "@/components/ui/Table";
@@ -74,22 +75,24 @@ export default async function Page() {
             Asaas&quot; procura a transferência: se existir, conclui o saque; se não existir, marca
             como falho e devolve o saldo (sem risco de Pix em dobro).
           </Alert>
-          {stuck.map((w) => (
-            <form
-              key={w.id}
-              action={resolveStuckWithdrawalAction}
-              className="flex flex-wrap items-center gap-3"
-            >
-              <input type="hidden" name="id" value={w.id} />
-              <span className="type-body text-ink">
-                {formatBRL(w.amount_cents)} · @{profileOf.get(w.creator_id)?.handle ?? "?"} ·
-                aprovado em {formatDateTime(w.decided_at ?? w.requested_at)}
-              </span>
-              <Button type="submit" variant="secondary" size="sm">
-                Verificar no Asaas
-              </Button>
-            </form>
-          ))}
+          <ProgressiveItems layout="block">
+            {stuck.map((w) => (
+              <form
+                key={w.id}
+                action={resolveStuckWithdrawalAction}
+                className="flex flex-wrap items-center gap-3"
+              >
+                <input type="hidden" name="id" value={w.id} />
+                <span className="type-body text-ink">
+                  {formatBRL(w.amount_cents)} · @{profileOf.get(w.creator_id)?.handle ?? "?"} ·
+                  aprovado em {formatDateTime(w.decided_at ?? w.requested_at)}
+                </span>
+                <Button type="submit" variant="secondary" size="sm">
+                  Verificar no Asaas
+                </Button>
+              </form>
+            ))}
+          </ProgressiveItems>
         </div>
       )}
 
@@ -97,57 +100,59 @@ export default async function Page() {
         <h2 className="mb-3 type-body-strong text-ink">Aguardando aprovação</h2>
         {pending.length ? (
           <div className="flex flex-col gap-4">
-            {pending.map((w) => {
-              const p = profileOf.get(w.creator_id);
-              const s = summaries.get(w.creator_id);
-              const keyChanged = keyChangedOf.get(w.creator_id);
-              const recentKey =
-                keyChanged && Date.now() - new Date(keyChanged).getTime() < 48 * 3600_000;
-              return (
-                <article
-                  key={w.id}
-                  className="flex flex-col gap-4 rounded-lg border border-border bg-surface-alt p-5"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="type-body-strong text-ink">
-                      {formatBRL(w.amount_cents)} · {p?.display_name ?? "Criador"} (@
-                      {p?.handle ?? "?"})
-                    </p>
-                    <span className="type-caption text-ink-muted">
-                      pedido em {formatDateTime(w.requested_at)}
-                    </span>
-                  </div>
-                  <dl className="grid gap-2 type-caption sm:grid-cols-2">
-                    <div>
-                      <dt className="text-ink-muted">Titular verificado</dt>
-                      <dd className="text-ink">{legalOf.get(w.creator_id) ?? "—"}</dd>
+            <ProgressiveItems layout="block">
+              {pending.map((w) => {
+                const p = profileOf.get(w.creator_id);
+                const s = summaries.get(w.creator_id);
+                const keyChanged = keyChangedOf.get(w.creator_id);
+                const recentKey =
+                  keyChanged && Date.now() - new Date(keyChanged).getTime() < 48 * 3600_000;
+                return (
+                  <article
+                    key={w.id}
+                    className="flex flex-col gap-4 rounded-lg border border-border bg-surface-alt p-5"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="type-body-strong text-ink">
+                        {formatBRL(w.amount_cents)} · {p?.display_name ?? "Criador"} (@
+                        {p?.handle ?? "?"})
+                      </p>
+                      <span className="type-caption text-ink-muted">
+                        pedido em {formatDateTime(w.requested_at)}
+                      </span>
                     </div>
-                    <div>
-                      <dt className="text-ink-muted">
-                        Chave Pix ({PIX_KEY_LABEL[w.pix_key_type as PixKeyTypeName]})
-                      </dt>
-                      <dd className="break-all text-ink">{w.pix_key_value}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-ink-muted">Saldo do criador</dt>
-                      <dd className="text-ink">
-                        {s
-                          ? `${formatBRL(Number(s.balance_cents))} · em liberação ${formatBRL(Number(s.held_cents))}`
-                          : "—"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-ink-muted">Chave cadastrada em</dt>
-                      <dd className="text-ink">
-                        {keyChanged ? formatDateTime(keyChanged) : "—"}{" "}
-                        {recentKey && <Badge tone="warning">trocada há menos de 48h</Badge>}
-                      </dd>
-                    </div>
-                  </dl>
-                  <WithdrawalDecisionForm id={w.id} amount={w.amount_cents} />
-                </article>
-              );
-            })}
+                    <dl className="grid gap-2 type-caption sm:grid-cols-2">
+                      <div>
+                        <dt className="text-ink-muted">Titular verificado</dt>
+                        <dd className="text-ink">{legalOf.get(w.creator_id) ?? "—"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-muted">
+                          Chave Pix ({PIX_KEY_LABEL[w.pix_key_type as PixKeyTypeName]})
+                        </dt>
+                        <dd className="break-all text-ink">{w.pix_key_value}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-muted">Saldo do criador</dt>
+                        <dd className="text-ink">
+                          {s
+                            ? `${formatBRL(Number(s.balance_cents))} · em liberação ${formatBRL(Number(s.held_cents))}`
+                            : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-muted">Chave cadastrada em</dt>
+                        <dd className="text-ink">
+                          {keyChanged ? formatDateTime(keyChanged) : "—"}{" "}
+                          {recentKey && <Badge tone="warning">trocada há menos de 48h</Badge>}
+                        </dd>
+                      </div>
+                    </dl>
+                    <WithdrawalDecisionForm id={w.id} amount={w.amount_cents} />
+                  </article>
+                );
+              })}
+            </ProgressiveItems>
           </div>
         ) : (
           <EmptyState title="Nenhum saque pendente" description="Os pedidos aparecem aqui." />
@@ -162,21 +167,23 @@ export default async function Page() {
               columns={["Pedido em", "Criador", "Valor", "Tarifa", "Situação", "Observação"]}
             />
             <tbody>
-              {others.map((w) => {
-                const st = WITHDRAWAL_STATUS[w.status];
-                return (
-                  <Tr key={w.id}>
-                    <Td>{formatDateTime(w.requested_at)}</Td>
-                    <Td>@{profileOf.get(w.creator_id)?.handle ?? "?"}</Td>
-                    <Td>{formatBRL(w.amount_cents)}</Td>
-                    <Td>{formatBRL(w.fee_cents)}</Td>
-                    <Td>
-                      <Badge tone={st?.tone ?? "neutral"}>{st?.label ?? w.status}</Badge>
-                    </Td>
-                    <Td>{w.failure_reason ?? w.decision_reason ?? ""}</Td>
-                  </Tr>
-                );
-              })}
+              <ProgressiveItems layout="table" columns={6}>
+                {others.map((w) => {
+                  const st = WITHDRAWAL_STATUS[w.status];
+                  return (
+                    <Tr key={w.id}>
+                      <Td>{formatDateTime(w.requested_at)}</Td>
+                      <Td>@{profileOf.get(w.creator_id)?.handle ?? "?"}</Td>
+                      <Td>{formatBRL(w.amount_cents)}</Td>
+                      <Td>{formatBRL(w.fee_cents)}</Td>
+                      <Td>
+                        <Badge tone={st?.tone ?? "neutral"}>{st?.label ?? w.status}</Badge>
+                      </Td>
+                      <Td>{w.failure_reason ?? w.decision_reason ?? ""}</Td>
+                    </Tr>
+                  );
+                })}
+              </ProgressiveItems>
             </tbody>
           </Table>
         ) : (

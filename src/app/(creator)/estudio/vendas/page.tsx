@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
@@ -207,32 +208,34 @@ export default async function Page() {
             ]}
           />
           <tbody>
-            {(orders ?? []).map((o) => (
-              <Tr key={o.id}>
-                <Td nowrap>{formatDateTime(o.paid_at ?? o.created_at)}</Td>
-                <Td>
-                  <span className="block text-ink">{o.description}</span>
-                  <span className="type-caption text-ink-muted">
-                    {ORDER_KIND_LABEL[o.kind as OrderKind]}
-                  </span>
-                </Td>
-                <Td nowrap>{formatBRL(o.gross_cents)}</Td>
-                <Td nowrap>
-                  − {formatBRL(o.commission_cents)}
-                  <span className="block type-caption text-ink-muted">
-                    {formatPercent(o.commission_bps)}
-                  </span>
-                </Td>
-                <Td nowrap>− {formatBRL(o.external_fees_cents)}</Td>
-                <Td nowrap>{formatBRL(o.creator_net_cents)}</Td>
-                <Td nowrap>v{o.commission_rule_version}</Td>
-                <Td>
-                  <Badge tone={ORDER_STATUS[o.status as OrderStatus].tone}>
-                    {ORDER_STATUS[o.status as OrderStatus].label}
-                  </Badge>
-                </Td>
-              </Tr>
-            ))}
+            <ProgressiveItems layout="table" columns={8}>
+              {(orders ?? []).map((o) => (
+                <Tr key={o.id}>
+                  <Td nowrap>{formatDateTime(o.paid_at ?? o.created_at)}</Td>
+                  <Td>
+                    <span className="block text-ink">{o.description}</span>
+                    <span className="type-caption text-ink-muted">
+                      {ORDER_KIND_LABEL[o.kind as OrderKind]}
+                    </span>
+                  </Td>
+                  <Td nowrap>{formatBRL(o.gross_cents)}</Td>
+                  <Td nowrap>
+                    − {formatBRL(o.commission_cents)}
+                    <span className="block type-caption text-ink-muted">
+                      {formatPercent(o.commission_bps)}
+                    </span>
+                  </Td>
+                  <Td nowrap>− {formatBRL(o.external_fees_cents)}</Td>
+                  <Td nowrap>{formatBRL(o.creator_net_cents)}</Td>
+                  <Td nowrap>v{o.commission_rule_version}</Td>
+                  <Td>
+                    <Badge tone={ORDER_STATUS[o.status as OrderStatus].tone}>
+                      {ORDER_STATUS[o.status as OrderStatus].label}
+                    </Badge>
+                  </Td>
+                </Tr>
+              ))}
+            </ProgressiveItems>
           </tbody>
         </Table>
       )}

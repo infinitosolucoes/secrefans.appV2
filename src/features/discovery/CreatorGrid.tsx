@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
-import { EmptyState, MediaPlaceholder } from "@/components/ui";
+import { MediaPlaceholder } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { BANNER_BUCKET, formatBRL, publicImageUrl } from "@/features/content/constants";
 import { FollowButton } from "@/features/content/interactions";
@@ -31,21 +31,15 @@ const AVATAR_TONES = [
 /** Grade de criadores (canvas Explorar): capa, avatar, nome verificado, categoria, assinatura e Seguir. */
 export function CreatorGrid({
   creators,
-  emptyTitle,
-  emptyDescription,
   followed,
   viewerId,
 }: {
   creators: CreatorSummary[];
-  emptyTitle: string;
-  emptyDescription?: string;
   followed?: Set<string>;
   viewerId?: string;
 }) {
-  if (creators.length === 0)
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
   return (
-    <ul className="catalog-grid">
+    <>
       {creators.map((c, i) => {
         const name = c.display_name || c.handle || "";
         const banner = publicImageUrl(BANNER_BUCKET, c.banner_path);
@@ -131,6 +125,6 @@ export function CreatorGrid({
           </li>
         );
       })}
-    </ul>
+    </>
   );
 }

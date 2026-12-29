@@ -1,3 +1,4 @@
+import { afterCreation } from "@/lib/pagination";
 import "server-only";
 import { after, PAGE_SIZE, type Position } from "./feed-pagination";
 import { createServerSupabase } from "@/server/auth/supabase";
@@ -143,37 +144,62 @@ export async function getFeedCandidates(
 }
 
 /** Publicações recentes de todos os criadores com mídia (home). Bloqueadas continuam sem URL. */
+
 export async function getRecentPosts(
-  kind: "" | "fotos" | "videos" | "ao-vivo" = "",
-  limit = 6,
-): Promise<FeedPost[]> {
-  if (kind === "ao-vivo") return [];
+  kind: "" | "fotos" | "videos" | "ao-vivo",
+  position?: Position,
+): Promise<{ posts: FeedPost[]; next?: Position }> {
+  if (kind === "ao-vivo") return { posts: [] };
   const supabase = await createServerSupabase();
   let query = supabase
     .from("feed_posts")
     .select(FEED_COLUMNS)
     .gt("media_count", 0)
+    .not("published_at", "is", null)
     .order("published_at", { ascending: false })
-    .limit(limit);
+    .order("id")
+    .limit(PAGE_SIZE + 1);
+  if (position) query = query.or(after(position));
   if (kind === "videos") query = query.gt("video_count", 0);
   if (!PAID_FEATURES_ENABLED) query = query.eq("visibility", "free");
-  const { data } = await query;
-  let posts = ((data ?? []) as FeedRow[]).map(toPost);
-  if (kind === "fotos") posts = posts.filter((p) => p.mediaCount > p.videoCount);
-  return attachMedia(posts);
+  const { data, error } = await query;
+  if (error) throw error;
+  // O cursor acompanha os registros lidos, mesmo quando o filtro remove vídeos sem fotos.
+  const rows = ((data ?? []) as FeedRow[]).slice(0, PAGE_SIZE).map(toPost);
+  const last = rows.at(-1);
+  const next =
+    (data?.length ?? 0) > PAGE_SIZE && last?.publishedAt
+      ? { at: last.publishedAt, id: last.id }
+      : undefined;
+  const posts = await attachMedia(
+    kind === "fotos" ? rows.filter((p) => p.mediaCount > p.videoCount) : rows,
+  );
+  return { posts, next };
 }
 
-export async function getCreatorPosts(creatorId: string, limit = 30): Promise<FeedPost[]> {
+export async function getCreatorPosts(creatorId: string, mediaOnly: boolean, position?: Position) {
   const supabase = await createServerSupabase();
   let query = supabase
     .from("feed_posts")
     .select(FEED_COLUMNS)
     .eq("creator_id", creatorId)
+    .not("published_at", "is", null)
     .order("published_at", { ascending: false })
-    .limit(limit);
+    .order("id")
+    .limit(PAGE_SIZE + 1);
+  if (mediaOnly) query = query.gt("media_count", 0);
+  if (position) query = query.or(after(position));
   if (!PAID_FEATURES_ENABLED) query = query.eq("visibility", "free");
-  const { data } = await query;
-  return attachMedia(((data ?? []) as FeedRow[]).map(toPost));
+  const { data, error } = await query;
+  if (error) throw error;
+  const rows = ((data ?? []) as FeedRow[]).slice(0, PAGE_SIZE);
+  const posts = await attachMedia(rows.map(toPost));
+  const last = posts.at(-1);
+  const next =
+    (data?.length ?? 0) > PAGE_SIZE && last?.publishedAt
+      ? { at: last.publishedAt, id: last.id }
+      : undefined;
+  return { posts, next };
 }
 
 export async function getPost(id: string): Promise<FeedPost | null> {
@@ -198,15 +224,19 @@ export interface PostComment {
 }
 
 /** Comentários exigem login (RLS de post_comments é só para autenticados). */
-export async function getComments(postId: string): Promise<PostComment[]> {
+export async function getComments(postId: string, position?: Position): Promise<PostComment[]> {
   const supabase = await createServerSupabase();
-  const { data } = await supabase
+  let query = supabase
     .from("post_comments")
     .select("id, body, created_at, author_id")
     .eq("post_id", postId)
     .eq("status", "visible")
     .order("created_at", { ascending: true })
-    .limit(200);
+    .order("id")
+    .limit(PAGE_SIZE + 1);
+  if (position) query = query.or(afterCreation(position, true));
+  const { data, error } = await query;
+  if (error) throw error;
   const rows = data ?? [];
   if (rows.length === 0) return [];
   const { data: authors } = await supabase

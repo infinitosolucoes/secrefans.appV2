@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
@@ -101,27 +102,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
             columns={["Data", "Venda", "Bruto", "Comissão", "Taxa", "Líquido", "Split", "Status"]}
           />
           <tbody>
-            {rows.map((r) => (
-              <Tr key={r.id}>
-                <Td>{formatDateTime(r.date)}</Td>
-                <Td>
-                  <span className="type-label text-ink">{r.kindLabel}</span>
-                  <span className="block max-w-64 truncate type-caption text-ink-muted">
-                    {r.description} · {r.method} · v{r.ruleVersion}
-                  </span>
-                </Td>
-                <Td>{formatBRL(r.grossCents)}</Td>
-                <Td>− {formatBRL(r.commissionCents)}</Td>
-                <Td>− {formatBRL(r.feeCents)}</Td>
-                <Td>
-                  <strong className="text-ink">{formatBRL(r.netCents)}</strong>
-                </Td>
-                <Td>{r.splitCents ? formatBRL(r.splitCents) : "—"}</Td>
-                <Td>
-                  <Badge tone={ORDER_STATUS[r.status].tone}>{r.statusLabel}</Badge>
-                </Td>
-              </Tr>
-            ))}
+            <ProgressiveItems layout="table" columns={8} key={month}>
+              {rows.map((r) => (
+                <Tr key={r.id}>
+                  <Td>{formatDateTime(r.date)}</Td>
+                  <Td>
+                    <span className="type-label text-ink">{r.kindLabel}</span>
+                    <span className="block max-w-64 truncate type-caption text-ink-muted">
+                      {r.description} · {r.method} · v{r.ruleVersion}
+                    </span>
+                  </Td>
+                  <Td>{formatBRL(r.grossCents)}</Td>
+                  <Td>− {formatBRL(r.commissionCents)}</Td>
+                  <Td>− {formatBRL(r.feeCents)}</Td>
+                  <Td>
+                    <strong className="text-ink">{formatBRL(r.netCents)}</strong>
+                  </Td>
+                  <Td>{r.splitCents ? formatBRL(r.splitCents) : "—"}</Td>
+                  <Td>
+                    <Badge tone={ORDER_STATUS[r.status].tone}>{r.statusLabel}</Badge>
+                  </Td>
+                </Tr>
+              ))}
+            </ProgressiveItems>
           </tbody>
         </Table>
       )}

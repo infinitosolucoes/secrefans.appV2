@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
@@ -94,7 +95,11 @@ export default async function Company({ params, searchParams }: Props) {
     const list = await rates();
     const { data: plan } = await db.rpc("ad_plan", { bid: b.id });
     if (page === "planos" && free)
-      return <p>Sua vitrine comporta {plan?.products} produtos e {plan?.coupons} cupons.</p>;
+      return (
+        <p>
+          Sua vitrine comporta {plan?.products} produtos e {plan?.coupons} cupons.
+        </p>
+      );
     if (page === "planos")
       return (
         <>
@@ -122,21 +127,26 @@ export default async function Company({ params, searchParams }: Props) {
             <ItemForm coupon />
           </div>
           <div className={grid}>
-            {items?.map((i) => (
-              <section key={i.id} className={panel}>
-                <h3>{i.title}</h3>
-                <p>{i.code || money(i.price)}</p>
-                <Link className="text-accent-text" href={"/empresa/campanhas/nova?produto=" + i.id}>
-                  Impulsionar →
-                </Link>
-                <form action={manage}>
-                  <Hidden op="archive" id={i.id} />
-                  <Button type="submit" variant="secondary">
-                    Arquivar
-                  </Button>
-                </form>
-              </section>
-            ))}
+            <ProgressiveItems layout="block">
+              {items?.map((i) => (
+                <section key={i.id} className={panel}>
+                  <h3>{i.title}</h3>
+                  <p>{i.code || money(i.price)}</p>
+                  <Link
+                    className="text-accent-text"
+                    href={"/empresa/campanhas/nova?produto=" + i.id}
+                  >
+                    Impulsionar →
+                  </Link>
+                  <form action={manage}>
+                    <Hidden op="archive" id={i.id} />
+                    <Button type="submit" variant="secondary">
+                      Arquivar
+                    </Button>
+                  </form>
+                </section>
+              ))}
+            </ProgressiveItems>
           </div>
         </>
       );
@@ -237,21 +247,25 @@ export default async function Company({ params, searchParams }: Props) {
           <p>
             Verificação · {labels[b.status]} {b.note}
           </p>
-          {cs?.map((c) => (
-            <p key={c.id}>
-              {c.title} · {labels[c.status]} {c.note} · Último dia {end(c.starts, c.days - 1)}
-            </p>
-          ))}
-          {history?.map((o) => (
-            <p key={o.id}>
-              {today(new Date(o.created_at))} · {o.rate} · {money(o.amount)} ·{" "}
-              {o.status === "pending"
-                ? Date.parse(o.expires) > Date.now()
-                  ? "Aguardando pagamento"
-                  : "Reserva expirada"
-                : labels[o.status]}
-            </p>
-          ))}
+          <ProgressiveItems layout="block">
+            {cs?.map((c) => (
+              <p key={c.id}>
+                {c.title} · {labels[c.status]} {c.note} · Último dia {end(c.starts, c.days - 1)}
+              </p>
+            ))}
+          </ProgressiveItems>
+          <ProgressiveItems layout="block">
+            {history?.map((o) => (
+              <p key={o.id}>
+                {today(new Date(o.created_at))} · {o.rate} · {money(o.amount)} ·{" "}
+                {o.status === "pending"
+                  ? Date.parse(o.expires) > Date.now()
+                    ? "Aguardando pagamento"
+                    : "Reserva expirada"
+                  : labels[o.status]}
+              </p>
+            ))}
+          </ProgressiveItems>
           <Link className="text-accent-text" href="/notificacoes">
             Central de notificações →
           </Link>

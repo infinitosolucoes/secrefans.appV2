@@ -295,6 +295,8 @@ export function PackageEditor({
                     {item.previewUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element -- prévia assinada para o dono
                       <img
+                        loading="lazy"
+                        decoding="async"
                         src={item.previewUrl}
                         alt={`${item.kind === "video" ? "Vídeo" : "Foto"} ${i + 1} do pacote`}
                         className="aspect-square w-full rounded-sm border border-border object-cover"

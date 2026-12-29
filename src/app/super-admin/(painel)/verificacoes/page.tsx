@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, EmptyState, LinkTabs, PageHeader } from "@/components/ui";
@@ -61,23 +62,25 @@ export default async function Page({
       )}
       {data && data.length > 0 && (
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
-          {data.map((v) => (
-            <li key={v.id}>
-              <Link
-                href={`/super-admin/verificacoes/${v.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-surface-alt"
-              >
-                <div>
-                  <p className="type-label text-ink">{v.legal_name}</p>
-                  <p className="type-caption text-ink-muted">
-                    @{handleOf.get(v.user_id) ?? "—"} · enviada {formatDateTime(v.submitted_at)}
-                    {v.appealed_at && " · recurso"}
-                  </p>
-                </div>
-                <VerificationStatusBadge status={v.status} />
-              </Link>
-            </li>
-          ))}
+          <ProgressiveItems layout="list">
+            {data.map((v) => (
+              <li key={v.id}>
+                <Link
+                  href={`/super-admin/verificacoes/${v.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-surface-alt"
+                >
+                  <div>
+                    <p className="type-label text-ink">{v.legal_name}</p>
+                    <p className="type-caption text-ink-muted">
+                      @{handleOf.get(v.user_id) ?? "—"} · enviada {formatDateTime(v.submitted_at)}
+                      {v.appealed_at && " · recurso"}
+                    </p>
+                  </div>
+                  <VerificationStatusBadge status={v.status} />
+                </Link>
+              </li>
+            ))}
+          </ProgressiveItems>
         </ul>
       )}
     </>

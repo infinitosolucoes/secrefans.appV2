@@ -1,3 +1,6 @@
+import { automaticBatch } from "@/lib/pagination";
+import { LoadMore } from "@/components/ui/LoadMore";
+import { PAGE_SIZE } from "@/features/content/feed-pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -26,7 +29,11 @@ import { requireUser } from "@/server/auth/session";
 import { markAllNotificationsReadAction } from "@/features/notifications/actions";
 import { NotificationPrefsForm } from "@/features/notifications/NotificationPrefsForm";
 import { NotificationsRealtime } from "@/features/notifications/NotificationsRealtime";
-import { getNotificationPrefs, getNotifications } from "@/features/notifications/queries";
+import {
+  getNotificationPrefs,
+  getNotifications,
+  getUnreadNotifications,
+} from "@/features/notifications/queries";
 
 export const metadata: Metadata = { title: "Notificações" };
 
@@ -49,8 +56,11 @@ const ICONS: Record<string, LucideIcon> = {
 
 export default async function Page() {
   const user = await requireUser("/notificacoes");
-  const [items, prefs] = await Promise.all([getNotifications(), getNotificationPrefs(user.id)]);
-  const unread = items.filter((n) => !n.read).length;
+  const [items, prefs, unread] = await Promise.all([
+    getNotifications(PAGE_SIZE + 1),
+    getNotificationPrefs(user.id),
+    getUnreadNotifications(),
+  ]);
 
   return (
     <AppShell user={user} active="/notificacoes">
@@ -82,58 +92,12 @@ export default async function Page() {
             />
           ) : (
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface-alt">
-              {items.map((n) => {
-                const Icon = ICONS[n.kind] ?? Bell;
-                const isAnnouncement = n.kind === "platform_announcement";
-                const rowClass = cn("flex items-start gap-3 px-4 py-3", !n.read && "bg-surface");
-                const content = (
-                  <>
-                    <Icon
-                      className={cn(
-                        "mt-0.5 size-5 shrink-0",
-                        n.read ? "text-ink-muted" : "text-accent",
-                      )}
-                      aria-hidden
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p
-                        className={cn(
-                          "type-label",
-                          isAnnouncement && "break-words",
-                          n.read ? "text-ink-muted" : "font-semibold text-ink",
-                        )}
-                      >
-                        {n.title}
-                      </p>
-                      {n.body && (
-                        <p
-                          className={cn(
-                            "type-caption text-ink-muted",
-                            isAnnouncement ? "mt-1 whitespace-pre-wrap break-words" : "truncate",
-                          )}
-                        >
-                          {n.body}
-                        </p>
-                      )}
-                    </div>
-                    <time dateTime={n.createdAt} className="shrink-0 type-caption text-ink-muted">
-                      {formatRelative(n.createdAt)}
-                    </time>
-                    {!n.read && <span className="sr-only">(não lida)</span>}
-                  </>
-                );
-                return (
-                  <li key={n.id}>
-                    {isAnnouncement ? (
-                      <div className={rowClass}>{content}</div>
-                    ) : (
-                      <Link href={n.link} className={cn(rowClass, "hover:bg-surface")}>
-                        {content}
-                      </Link>
-                    )}
-                  </li>
-                );
-              })}
+              <NotificationBatch
+                key={items[0]?.id + "-" + unread}
+                viewerId={user.id}
+                rows={items}
+                batch={1}
+              />
             </ul>
           )}
         </section>
@@ -142,5 +106,82 @@ export default async function Page() {
         </aside>
       </div>
     </AppShell>
+  );
+}
+
+function NotificationBatch({
+  viewerId,
+  rows,
+  batch,
+}: {
+  viewerId: string;
+  rows: Awaited<ReturnType<typeof getNotifications>>;
+  batch: number;
+}) {
+  const items = rows.slice(0, PAGE_SIZE);
+  const last = items.at(-1);
+  const position = last && { at: last.createdAt, id: last.id };
+  async function load() {
+    "use server";
+    const user = await requireUser("/notificacoes");
+    if (user.id !== viewerId || !position) throw new Error("Sessão alterada");
+    const more = await getNotifications(PAGE_SIZE + 1, position);
+    return <NotificationBatch viewerId={viewerId} rows={more} batch={batch + 1} />;
+  }
+  return (
+    <>
+      {items.map((n) => {
+        const Icon = ICONS[n.kind] ?? Bell;
+        const isAnnouncement = n.kind === "platform_announcement";
+        const rowClass = cn("flex items-start gap-3 px-4 py-3", !n.read && "bg-surface");
+        const content = (
+          <>
+            <Icon
+              className={cn("mt-0.5 size-5 shrink-0", n.read ? "text-ink-muted" : "text-accent")}
+              aria-hidden
+            />
+            <div className="min-w-0 flex-1">
+              <p
+                className={cn(
+                  "type-label",
+                  isAnnouncement && "break-words",
+                  n.read ? "text-ink-muted" : "font-semibold text-ink",
+                )}
+              >
+                {n.title}
+              </p>
+              {n.body && (
+                <p
+                  className={cn(
+                    "type-caption text-ink-muted",
+                    isAnnouncement ? "mt-1 whitespace-pre-wrap break-words" : "truncate",
+                  )}
+                >
+                  {n.body}
+                </p>
+              )}
+            </div>
+            <time dateTime={n.createdAt} className="shrink-0 type-caption text-ink-muted">
+              {formatRelative(n.createdAt)}
+            </time>
+            {!n.read && <span className="sr-only">(não lida)</span>}
+          </>
+        );
+        return (
+          <li key={n.id}>
+            {isAnnouncement ? (
+              <div className={rowClass}>{content}</div>
+            ) : (
+              <Link href={n.link} className={cn(rowClass, "hover:bg-surface")}>
+                {content}
+              </Link>
+            )}
+          </li>
+        );
+      })}
+      {rows.length > PAGE_SIZE && (
+        <LoadMore layout="list" automatic={automaticBatch(batch)} load={load} />
+      )}
+    </>
   );
 }

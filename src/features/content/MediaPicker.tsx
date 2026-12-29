@@ -74,6 +74,8 @@ export function MediaPicker({
             {f.kind === "image" ? (
               // eslint-disable-next-line @next/next/no-img-element -- pré-visualização local
               <img
+                loading="lazy"
+                decoding="async"
                 src={f.preview}
                 alt={`Foto ${i + 1} selecionada`}
                 className="aspect-square w-full rounded-sm border border-border object-cover"

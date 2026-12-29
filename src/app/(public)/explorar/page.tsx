@@ -4,18 +4,16 @@ import Link from "next/link";
 import { Placement } from "@/features/ads/Placement";
 import { AppShell } from "@/components/layout/AppShell";
 import { Package, SlidersHorizontal } from "lucide-react";
-import { Alert, PremiumBanner, SearchPill } from "@/components/ui";
+import { PremiumBanner, SearchPill } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { CreatorGrid } from "@/features/discovery/CreatorGrid";
+import { CreatorDirectory } from "@/features/discovery/CreatorDirectory";
 import {
   CATEGORIES,
   CREATOR_TYPES,
   creatorTypeLabel,
   explorarHref,
 } from "@/features/discovery/categories";
-import { getFollowedIds } from "@/features/content/queries";
 import { getSessionUser } from "@/server/auth/session";
-import { createServerSupabase } from "@/server/auth/supabase";
 
 export const metadata: Metadata = { title: "Explorar" };
 
@@ -31,22 +29,7 @@ export default async function Page({
     .replace(/[%_,()]/g, "");
   const activeCategory = CATEGORIES.some((c) => c.slug === categoria) ? categoria : "todos";
   const activeType = CREATOR_TYPES.some((t) => t.slug === tipo) ? tipo : "";
-  const supabase = await createServerSupabase();
-
-  let query = supabase
-    .from("public_profiles")
-    .select(
-      "id, handle, display_name, is_creator, is_verified, avatar_path, banner_path, categories, creator_type, subscription_price_cents",
-    )
-    .eq("is_creator", true)
-    .order("created_at", { ascending: false })
-    .limit(48);
-  if (term) query = query.or(`handle.ilike.%${term}%,display_name.ilike.%${term}%`);
-  if (activeCategory !== "todos") query = query.contains("categories", [activeCategory]);
-  if (activeType) query = query.eq("creator_type", activeType);
-
-  const [user, { data, error }] = await Promise.all([getSessionUser(), query]);
-  const followed = await getFollowedIds(user?.id);
+  const user = await getSessionUser();
   const categoryLabel =
     activeCategory !== "todos" ? CATEGORIES.find((c) => c.slug === activeCategory)?.label : null;
   const typeLabel = creatorTypeLabel(activeType);
@@ -79,8 +62,12 @@ export default async function Page({
 
   return (
     <AppShell user={user} active="/explorar">
-      {process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true"&& <Link href="/lojas" className="mb-5 block font-bold text-accent-text md:hidden">Lojas e cupons →</Link>}
-      <Placement slot="explore"/>
+      {process.env.NEXT_PUBLIC_SHOPPING_ENABLED === "true" && (
+        <Link href="/lojas" className="mb-5 block font-bold text-accent-text md:hidden">
+          Lojas e cupons →
+        </Link>
+      )}
+      <Placement slot="explore" />
       <header className="mb-6">
         <h1 className="page-headline text-ink">Explorar</h1>
         <p className="mt-1 type-body text-ink-muted">
@@ -127,23 +114,20 @@ export default async function Page({
       <h2 className="mb-5 type-feature-title text-ink">
         {term ? `Resultados para "${term}"` : filterLabel || "Criadores em alta"}
       </h2>
-      {error ? (
-        <Alert tone="error">Não foi possível carregar os criadores.</Alert>
-      ) : (
-        <CreatorGrid
-          creators={data ?? []}
-          followed={followed}
-          viewerId={user?.id}
-          emptyTitle={
-            term
-              ? `Nenhum criador encontrado para "${term}"`
-              : filterLabel
-                ? `Nenhum criador em ${filterLabel} ainda`
-                : "Nenhum criador verificado ainda"
-          }
-          emptyDescription="Criadores aparecem aqui depois da verificação de identidade."
-        />
-      )}
+      <CreatorDirectory
+        term={term}
+        category={activeCategory}
+        creatorType={activeType}
+        viewerId={user?.id}
+        emptyTitle={
+          term
+            ? `Nenhum criador encontrado para "${term}"`
+            : filterLabel
+              ? `Nenhum criador em ${filterLabel} ainda`
+              : "Nenhum criador verificado ainda"
+        }
+        emptyDescription="Criadores aparecem aqui depois da verificação de identidade."
+      />
       {PAID_FEATURES_ENABLED && (
         <div className="mt-8">
           <PremiumBanner

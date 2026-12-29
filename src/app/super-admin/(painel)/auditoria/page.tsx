@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import {
   Alert,
@@ -63,26 +64,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         <Table caption="Eventos de auditoria" minWidth={720}>
           <THead columns={["Quando", "Autor", "Ação", "Alvo", "Motivo"]} />
           <tbody>
-            {data.map((a) => (
-              <Tr key={a.id}>
-                <Td muted nowrap>
-                  {formatDateTime(a.created_at)}
-                </Td>
-                <Td>
-                  {a.actor_id
-                    ? `@${handleOf.get(a.actor_id) ?? a.actor_id.slice(0, 8)}`
-                    : "sistema"}
-                </Td>
-                <Td>
-                  <code className="text-accent-text">{a.action}</code>
-                </Td>
-                <Td muted>
-                  {a.target_type}
-                  {a.target_id ? ` · ${a.target_id.slice(0, 8)}` : ""}
-                </Td>
-                <Td muted>{a.reason ?? "—"}</Td>
-              </Tr>
-            ))}
+            <ProgressiveItems layout="table" columns={5}>
+              {data.map((a) => (
+                <Tr key={a.id}>
+                  <Td muted nowrap>
+                    {formatDateTime(a.created_at)}
+                  </Td>
+                  <Td>
+                    {a.actor_id
+                      ? `@${handleOf.get(a.actor_id) ?? a.actor_id.slice(0, 8)}`
+                      : "sistema"}
+                  </Td>
+                  <Td>
+                    <code className="text-accent-text">{a.action}</code>
+                  </Td>
+                  <Td muted>
+                    {a.target_type}
+                    {a.target_id ? ` · ${a.target_id.slice(0, 8)}` : ""}
+                  </Td>
+                  <Td muted>{a.reason ?? "—"}</Td>
+                </Tr>
+              ))}
+            </ProgressiveItems>
           </tbody>
         </Table>
       )}

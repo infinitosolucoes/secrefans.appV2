@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, Crown, Gift, LockOpen, Package } from "lucide-react";
@@ -143,28 +144,30 @@ export default async function Page() {
               <Table caption="Versões da regra de comissão" minWidth={560}>
                 <THead columns={["Versão", "Taxa", "Vigência", "Situação"]} />
                 <tbody>
-                  {(history ?? []).map((h, i, all) => {
-                    const future = new Date(h.effective_from) > now;
-                    const newer = all[i - 1];
-                    return (
-                      <Tr key={h.id}>
-                        <Td>v{h.version}</Td>
-                        <Td>{formatPercent(h.rate_bps)}</Td>
-                        <Td nowrap>
-                          {h.id === rule.id || future
-                            ? `${future ? "a partir de" : "desde"} ${formatDate(h.effective_from)}`
-                            : `${formatDate(h.effective_from)} — ${newer ? formatDate(new Date(new Date(newer.effective_from).getTime() - 86400_000).toISOString()) : "hoje"}`}
-                        </Td>
-                        <Td>
-                          <Badge
-                            tone={h.id === rule.id ? "success" : future ? "warning" : "neutral"}
-                          >
-                            {h.id === rule.id ? "Vigente" : future ? "Agendada" : "Encerrada"}
-                          </Badge>
-                        </Td>
-                      </Tr>
-                    );
-                  })}
+                  <ProgressiveItems layout="table" columns={4}>
+                    {(history ?? []).map((h, i, all) => {
+                      const future = new Date(h.effective_from) > now;
+                      const newer = all[i - 1];
+                      return (
+                        <Tr key={h.id}>
+                          <Td>v{h.version}</Td>
+                          <Td>{formatPercent(h.rate_bps)}</Td>
+                          <Td nowrap>
+                            {h.id === rule.id || future
+                              ? `${future ? "a partir de" : "desde"} ${formatDate(h.effective_from)}`
+                              : `${formatDate(h.effective_from)} — ${newer ? formatDate(new Date(new Date(newer.effective_from).getTime() - 86400_000).toISOString()) : "hoje"}`}
+                          </Td>
+                          <Td>
+                            <Badge
+                              tone={h.id === rule.id ? "success" : future ? "warning" : "neutral"}
+                            >
+                              {h.id === rule.id ? "Vigente" : future ? "Agendada" : "Encerrada"}
+                            </Badge>
+                          </Td>
+                        </Tr>
+                      );
+                    })}
+                  </ProgressiveItems>
                 </tbody>
               </Table>
             </section>

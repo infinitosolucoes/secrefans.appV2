@@ -1,3 +1,5 @@
+import { automaticBatch } from "@/lib/pagination";
+import { LoadMore } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import Link from "next/link";
@@ -57,13 +59,13 @@ export default async function Descobrir({
       .eq("is_creator", true)
       .order("created_at", { ascending: false })
       .limit(12),
-    getRecentPosts(tab.tipo, 6),
+    getRecentPosts(tab.tipo),
   ]);
   const featured = creators ?? [];
 
   return (
     <AppShell user={user} active="/descobrir">
-      <Placement slot="master"/>
+      <Placement slot="master" />
       {/* Hero */}
       <section className="relative -mx-4 -mt-6 overflow-hidden border-b border-border/50 md:-mx-8">
         <div
@@ -214,16 +216,20 @@ export default async function Descobrir({
             })}
           </nav>
         </div>
-        {recent.length === 0 ? (
+        {!recent.posts.length && !recent.next ? (
           <EmptyState
             title="Nenhuma publicação ainda"
             description="As publicações dos criadores aparecem aqui assim que forem publicadas."
           />
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-            {recent.map((p) => (
-              <RecentPostTile key={p.id} post={p} />
-            ))}
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-4">
+            <RecentBatch
+              key={tab.tipo}
+              kind={tab.tipo}
+              viewerId={user?.id}
+              page={recent}
+              batch={1}
+            />
           </ul>
         )}
       </section>
@@ -240,5 +246,42 @@ export default async function Descobrir({
         <AppVersionLink />
       </footer>
     </AppShell>
+  );
+}
+
+function RecentBatch({
+  kind,
+  page,
+  viewerId,
+  batch,
+}: {
+  kind: Parameters<typeof getRecentPosts>[0];
+  page: Awaited<ReturnType<typeof getRecentPosts>>;
+  viewerId?: string;
+  batch: number;
+}) {
+  const { posts, next } = page;
+  async function load() {
+    "use server";
+    const user = await getSessionUser();
+    if (user?.id !== viewerId || !next) throw new Error("Sessão alterada");
+    const more = await getRecentPosts(kind, next);
+    return <RecentBatch page={more} viewerId={viewerId} kind={kind} batch={batch + 1} />;
+  }
+  return (
+    <>
+      {posts.map((p) => (
+        <RecentPostTile key={p.id} post={p} />
+      ))}
+      {next ? (
+        <LoadMore layout="list" automatic={automaticBatch(batch)} load={load} />
+      ) : (
+        !posts.length && (
+          <li role="status" className="col-span-full text-center text-ink-muted">
+            Nenhuma outra publicação.
+          </li>
+        )
+      )}
+    </>
   );
 }

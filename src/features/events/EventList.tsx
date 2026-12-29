@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import Link from "next/link";
 import Image from "next/image";
 import { Badge, buttonClasses } from "@/components/ui";
@@ -20,32 +21,34 @@ export function EventBanner({ event }: { event: Event }) {
 export function EventList({ events, studio = false }: { events: Event[]; studio?: boolean }) {
   return (
     <ul className="grid gap-4 lg:grid-cols-2">
-      {events.map((event) => (
-        <li
-          key={event.id}
-          className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface-alt p-5"
-        >
-          <EventBanner event={event} />
-          <time dateTime={event.starts_at} className="type-label text-accent-text">
-            {formatEventDate(event)}
-          </time>
-          <h2 className="type-feature-title break-words text-ink">
-            <Link
-              href={studio ? `/estudio/eventos?evento=${event.id}` : `/eventos/${event.id}`}
-              className="hover:underline"
-            >
-              {event.title}
-            </Link>
-          </h2>
-          <p className="type-body break-words text-ink-muted">
-            {event.modality === "online" ? "Online" : `${event.venue} · ${event.city}`}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Badge>{event.admission === "paid" ? "Entrada paga" : "Entrada gratuita"}</Badge>
-            {(!isUpcoming(event) || studio) && <Badge>{eventStatus(event)}</Badge>}
-          </div>
-        </li>
-      ))}
+      <ProgressiveItems layout="list" key={events[0]?.id}>
+        {events.map((event) => (
+          <li
+            key={event.id}
+            className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-surface-alt p-5"
+          >
+            <EventBanner event={event} />
+            <time dateTime={event.starts_at} className="type-label text-accent-text">
+              {formatEventDate(event)}
+            </time>
+            <h2 className="type-feature-title break-words text-ink">
+              <Link
+                href={studio ? `/estudio/eventos?evento=${event.id}` : `/eventos/${event.id}`}
+                className="hover:underline"
+              >
+                {event.title}
+              </Link>
+            </h2>
+            <p className="type-body break-words text-ink-muted">
+              {event.modality === "online" ? "Online" : `${event.venue} · ${event.city}`}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Badge>{event.admission === "paid" ? "Entrada paga" : "Entrada gratuita"}</Badge>
+              {(!isUpcoming(event) || studio) && <Badge>{eventStatus(event)}</Badge>}
+            </div>
+          </li>
+        ))}
+      </ProgressiveItems>
     </ul>
   );
 }

@@ -11,7 +11,7 @@ import type { FeedPost } from "./queries";
 export function MediaGrid({ posts }: { posts: FeedPost[] }) {
   const withMedia = posts.filter((p) => p.mediaCount > 0);
   return (
-    <ul aria-label="Mídias" className="grid grid-cols-3 gap-1 md:gap-2">
+    <>
       {withMedia.map((p) => {
         const first = p.unlocked ? p.media[0] : undefined;
         const thumb = first ? (first.kind === "video" ? first.posterUrl : first.url) : null;
@@ -48,6 +48,6 @@ export function MediaGrid({ posts }: { posts: FeedPost[] }) {
           </li>
         );
       })}
-    </ul>
+    </>
   );
 }

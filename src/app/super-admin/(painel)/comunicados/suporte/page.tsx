@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import { MessagesSquare, Sparkles, Users, Clock3 } from "lucide-react";
 import {
   inboxFilter,
@@ -148,44 +149,48 @@ export default async function Page({
         />
       ) : (
         <ul className="mb-4 divide-y divide-border rounded-lg border border-border bg-surface-alt">
-          {inbox.items.map((thread) => {
-            const label =
-              routeLabel(thread.support_route) ??
-              (thread.from_sofia ? "Sofia IA" : thread.from_staff ? "Equipe" : "Usuário");
-            return (
-              <li key={thread.user_id}>
-                <Link
-                  className="block rounded-lg px-4 py-4 hover:bg-surface"
-                  href={inboxUrl(filter, page, thread.user_id, thread.message_page)}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="max-w-full truncate font-semibold text-ink">
-                      {thread.display_name || "@" + thread.handle}
-                    </span>
-                    {thread.display_name && (
-                      <span className="type-caption text-ink-muted">@{thread.handle}</span>
-                    )}
-                    <span className="ml-auto">
-                      <Badge tone={thread.awaiting_reply ? "warning" : "success"}>
-                        {thread.awaiting_reply ? "Aguardando resposta" : "Respondida"}
-                      </Badge>
-                    </span>
-                  </div>
-                  <p className="my-2 line-clamp-2 text-sm text-ink [overflow-wrap:anywhere]">
-                    {thread.from_sofia ? thread.preview.replace(/^Sofia IA: /, "") : thread.preview}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 type-caption text-ink-muted">
-                    <span className={thread.from_sofia ? "font-semibold text-accent-text" : ""}>
-                      {label}
-                    </span>
-                    <time dateTime={thread.event_at} title={formatDateTime(thread.event_at)}>
-                      {formatRelative(thread.event_at)}
-                    </time>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
+          <ProgressiveItems layout="list">
+            {inbox.items.map((thread) => {
+              const label =
+                routeLabel(thread.support_route) ??
+                (thread.from_sofia ? "Sofia IA" : thread.from_staff ? "Equipe" : "Usuário");
+              return (
+                <li key={thread.user_id}>
+                  <Link
+                    className="block rounded-lg px-4 py-4 hover:bg-surface"
+                    href={inboxUrl(filter, page, thread.user_id, thread.message_page)}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="max-w-full truncate font-semibold text-ink">
+                        {thread.display_name || "@" + thread.handle}
+                      </span>
+                      {thread.display_name && (
+                        <span className="type-caption text-ink-muted">@{thread.handle}</span>
+                      )}
+                      <span className="ml-auto">
+                        <Badge tone={thread.awaiting_reply ? "warning" : "success"}>
+                          {thread.awaiting_reply ? "Aguardando resposta" : "Respondida"}
+                        </Badge>
+                      </span>
+                    </div>
+                    <p className="my-2 line-clamp-2 text-sm text-ink [overflow-wrap:anywhere]">
+                      {thread.from_sofia
+                        ? thread.preview.replace(/^Sofia IA: /, "")
+                        : thread.preview}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 type-caption text-ink-muted">
+                      <span className={thread.from_sofia ? "font-semibold text-accent-text" : ""}>
+                        {label}
+                      </span>
+                      <time dateTime={thread.event_at} title={formatDateTime(thread.event_at)}>
+                        {formatRelative(thread.event_at)}
+                      </time>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ProgressiveItems>
         </ul>
       )}
       {(page > 1 || hasMore) && (

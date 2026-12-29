@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpDown, LockOpen } from "lucide-react";
@@ -54,9 +55,7 @@ export default async function Page({
   return (
     <AppShell user={user} active="/explorar">
       <header className="mb-6">
-        <h1 className="page-headline text-ink">
-          Pacotes de fotos e vídeos
-        </h1>
+        <h1 className="page-headline text-ink">Pacotes de fotos e vídeos</h1>
         <p className="mt-1 type-body text-ink-muted">
           Coleções exclusivas com preço definido por cada criador.
         </p>
@@ -107,13 +106,15 @@ export default async function Page({
         />
       ) : (
         <ul className="catalog-grid">
-          {packages.map((p, i) => (
-            <li key={p.id} className="flex">
-              <div className="flex w-full">
-                <PackageMarketCard pkg={p} index={i} owned={owned.has(p.versionId)} />
-              </div>
-            </li>
-          ))}
+          <ProgressiveItems layout="list" key={filter + sort}>
+            {packages.map((p, i) => (
+              <li key={p.id} className="flex">
+                <div className="flex w-full">
+                  <PackageMarketCard pkg={p} index={i} owned={owned.has(p.versionId)} />
+                </div>
+              </li>
+            ))}
+          </ProgressiveItems>
         </ul>
       )}
     </AppShell>

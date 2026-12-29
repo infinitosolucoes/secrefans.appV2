@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card, CardTitle, PageHeader } from "@/components/ui";
@@ -50,25 +51,27 @@ export default async function Page({
               {releases.length === 0 && (
                 <li className="py-3 type-caption text-ink-muted">Nenhuma versão criada.</li>
               )}
-              {releases.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <span className="type-label font-bold text-ink">v{r.version}</span>
-                  <Badge tone={r.status === "published" ? "success" : "neutral"}>
-                    {r.status === "published" ? "Publicada" : "Rascunho"}
-                  </Badge>
-                  <span className="min-w-0 flex-1 truncate type-caption text-ink-muted">
-                    {r.title}
-                  </span>
-                  {canManage && (
-                    <Link
-                      href={`/super-admin/versoes?editar=${r.id}`}
-                      className="type-caption text-accent-text hover:underline"
-                    >
-                      Editar
-                    </Link>
-                  )}
-                </li>
-              ))}
+              <ProgressiveItems layout="list">
+                {releases.map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
+                    <span className="type-label font-bold text-ink">v{r.version}</span>
+                    <Badge tone={r.status === "published" ? "success" : "neutral"}>
+                      {r.status === "published" ? "Publicada" : "Rascunho"}
+                    </Badge>
+                    <span className="min-w-0 flex-1 truncate type-caption text-ink-muted">
+                      {r.title}
+                    </span>
+                    {canManage && (
+                      <Link
+                        href={`/super-admin/versoes?editar=${r.id}`}
+                        className="type-caption text-accent-text hover:underline"
+                      >
+                        Editar
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ProgressiveItems>
             </ul>
           </Card>
         </section>

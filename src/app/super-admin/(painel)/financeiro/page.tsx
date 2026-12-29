@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { Table, Td, THead, Tr } from "@/components/ui/Table";
@@ -95,14 +96,16 @@ export default async function Page() {
           <Table caption="Pedidos pendentes há mais de 1 hora">
             <THead columns={["Pedido", "Valor", "Provedor", "Criado em"]} />
             <tbody>
-              {stale.map((o) => (
-                <Tr key={o.id}>
-                  <Td>{o.description}</Td>
-                  <Td>{formatBRL(o.gross_cents)}</Td>
-                  <Td>{o.provider}</Td>
-                  <Td>{formatDateTime(o.created_at)}</Td>
-                </Tr>
-              ))}
+              <ProgressiveItems layout="table" columns={4}>
+                {stale.map((o) => (
+                  <Tr key={o.id}>
+                    <Td>{o.description}</Td>
+                    <Td>{formatBRL(o.gross_cents)}</Td>
+                    <Td>{o.provider}</Td>
+                    <Td>{formatDateTime(o.created_at)}</Td>
+                  </Tr>
+                ))}
+              </ProgressiveItems>
             </tbody>
           </Table>
         ) : (
@@ -119,16 +122,18 @@ export default async function Page() {
           <Table caption="Últimos eventos de pagamento">
             <THead columns={["Recebido em", "Provedor", "Evento", "Status aplicado"]} />
             <tbody>
-              {events.map((e) => (
-                <Tr key={e.id}>
-                  <Td>{formatDateTime(e.received_at)}</Td>
-                  <Td>{e.provider}</Td>
-                  <Td>
-                    <code className="type-caption">{e.event_id}</code>
-                  </Td>
-                  <Td>{e.type}</Td>
-                </Tr>
-              ))}
+              <ProgressiveItems layout="table" columns={4}>
+                {events.map((e) => (
+                  <Tr key={e.id}>
+                    <Td>{formatDateTime(e.received_at)}</Td>
+                    <Td>{e.provider}</Td>
+                    <Td>
+                      <code className="type-caption">{e.event_id}</code>
+                    </Td>
+                    <Td>{e.type}</Td>
+                  </Tr>
+                ))}
+              </ProgressiveItems>
             </tbody>
           </Table>
         ) : (

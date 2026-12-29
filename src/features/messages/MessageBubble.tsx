@@ -55,12 +55,16 @@ export function MessageBubble({
                       poster={x.posterUrl ?? undefined}
                       controls
                       playsInline
-                      preload="metadata"
+                      preload="none"
+                      width={x.width ?? undefined}
+                      height={x.height ?? undefined}
                       className="max-h-80 w-full rounded-md bg-black"
                     />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element -- URL assinada de curta duração
                     <img
+                      loading="lazy"
+                      decoding="async"
                       key={i}
                       src={x.url}
                       alt={`Foto ${i + 1} da mensagem`}

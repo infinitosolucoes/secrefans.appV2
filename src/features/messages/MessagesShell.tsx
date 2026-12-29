@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import Link from "next/link";
 import { Avatar } from "@/components/domain/Avatar";
 import { cn } from "@/lib/cn";
@@ -37,58 +38,60 @@ export function MessagesShell({
               Nenhuma conversa ainda.
             </p>
           )}
-          {inbox.map((c) => {
-            const on = c.id === activeId;
-            return (
-              <Link
-                key={c.id}
-                href={`/mensagens/${c.id}`}
-                aria-current={on ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg border px-3 py-3",
-                  on ? "border-accent bg-surface-alt" : "border-transparent hover:bg-surface-alt",
-                )}
-              >
-                <span className="relative shrink-0">
-                  <Avatar path={c.otherAvatar} name={c.otherName} className="size-[46px]" />
-                  <OnlineIndicator id={c.otherId} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate type-label font-bold text-ink">
-                      {c.otherName}
-                      {c.iAmCreator && <span className="font-normal text-ink-muted"> · fã</span>}
-                    </span>
-                    {c.lastAt && (
-                      <time dateTime={c.lastAt} className="shrink-0 type-caption text-ink-muted">
-                        {formatRelative(c.lastAt)}
-                      </time>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <p
-                      className={cn(
-                        "truncate type-label font-normal",
-                        c.unread ? "text-ink" : "text-ink-muted",
+          <ProgressiveItems layout="block" key={activeId}>
+            {inbox.map((c) => {
+              const on = c.id === activeId;
+              return (
+                <Link
+                  key={c.id}
+                  href={`/mensagens/${c.id}`}
+                  aria-current={on ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg border px-3 py-3",
+                    on ? "border-accent bg-surface-alt" : "border-transparent hover:bg-surface-alt",
+                  )}
+                >
+                  <span className="relative shrink-0">
+                    <Avatar path={c.otherAvatar} name={c.otherName} className="size-[46px]" />
+                    <OnlineIndicator id={c.otherId} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="truncate type-label font-bold text-ink">
+                        {c.otherName}
+                        {c.iAmCreator && <span className="font-normal text-ink-muted"> · fã</span>}
+                      </span>
+                      {c.lastAt && (
+                        <time dateTime={c.lastAt} className="shrink-0 type-caption text-ink-muted">
+                          {formatRelative(c.lastAt)}
+                        </time>
                       )}
-                    >
-                      <TypingIndicator conversationId={c.id}>
-                        <MessageReceipt status={c.receipt} />
-                        {c.preview}
-                      </TypingIndicator>
-                    </p>
-                    {c.unread > 0 && (
-                      <span
-                        className="size-2.5 shrink-0 rounded-full bg-accent shadow-glow-sm"
-                        role="img"
-                        aria-label={`${c.unread} não lidas`}
-                      />
-                    )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p
+                        className={cn(
+                          "truncate type-label font-normal",
+                          c.unread ? "text-ink" : "text-ink-muted",
+                        )}
+                      >
+                        <TypingIndicator conversationId={c.id}>
+                          <MessageReceipt status={c.receipt} />
+                          {c.preview}
+                        </TypingIndicator>
+                      </p>
+                      {c.unread > 0 && (
+                        <span
+                          className="size-2.5 shrink-0 rounded-full bg-accent shadow-glow-sm"
+                          role="img"
+                          aria-label={`${c.unread} não lidas`}
+                        />
+                      )}
+                    </div>
                   </div>
-                </div>
-              </Link>
-            );
-          })}
+                </Link>
+              );
+            })}
+          </ProgressiveItems>
         </nav>
         <section
           aria-label="Conversa"

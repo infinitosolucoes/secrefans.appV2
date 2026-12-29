@@ -1,5 +1,5 @@
-export const PAGE_SIZE = 8;
-export type Position = { at: string; id: string };
+import { PAGE_SIZE, type Position } from "@/lib/pagination";
+export { PAGE_SIZE, type Position };
 export type Cursor = { creator?: Position; platform?: Position };
 
 // Only server-side positions from the preceding database result.

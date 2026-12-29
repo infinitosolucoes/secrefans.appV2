@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import { ads, staff, media, rates } from "@/features/ads/server";
 import { moderate } from "@/features/ads/actions";
 import { canManagePayments } from "@/features/ads/billing";
@@ -68,123 +69,138 @@ export default async function Admin({
         ))}
       </div>
       <h2 className={title}>Verificação empresarial</h2>
-      {await Promise.all(
-        (bs ?? []).map(async (b) => (
-          <details key={b.id} className={panel}>
-            <summary>
-              {b.name} · {labels[b.status]}
-            </summary>
-            <p>
-              {b.legal} · {b.cnpj} · {b.contact} · {b.region} · {b.category}
-            </p>
-            <p>
-              {b.site} · {b.phone} · {b.bio}
-            </p>
-            <a
-              className="text-accent-text"
-              href={await media(b.document, true)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Comprovante privado · link válido por 2 minutos
-            </a>
-            <Photo src={await media(b.logo)} className="size-20 object-contain" />
-            <Photo src={await media(b.cover)} />
-            <Decide op="business" id={b.id} />
-          </details>
-        )),
-      )}
+      <ProgressiveItems layout="block">
+        {await Promise.all(
+          (bs ?? []).map(async (b) => (
+            <details key={b.id} className={panel}>
+              <summary>
+                {b.name} · {labels[b.status]}
+              </summary>
+              <p>
+                {b.legal} · {b.cnpj} · {b.contact} · {b.region} · {b.category}
+              </p>
+              <p>
+                {b.site} · {b.phone} · {b.bio}
+              </p>
+              <a
+                className="text-accent-text"
+                href={await media(b.document, true)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Comprovante privado · link válido por 2 minutos
+              </a>
+              <Photo src={await media(b.logo)} className="size-20 object-contain" />
+              <Photo src={await media(b.cover)} />
+              <Decide op="business" id={b.id} />
+            </details>
+          )),
+        )}
+      </ProgressiveItems>
       <h2 className={title}>Campanhas</h2>
-      {await Promise.all(
-        (cs ?? []).map(async (c) => (
-          <details key={c.id} className={panel}>
-            <summary>
-              {name(c.business_id)} · {c.title} · {labels[c.status]}
-            </summary>
-            <p>
-              {c.id} · {c.slot} · {c.starts} · {c.days} dias · {c.region || "Brasil"} · {c.context}{" "}
-              · {c.device}
-            </p>
-            <p>Variante B · {c.alternate || "—"}</p>
-            <p>Destino · {c.url}</p>
-            <Photo src={await media(c.image)} />
-            <Decide op="campaign" id={c.id} />
-          </details>
-        )),
-      )}
+      <ProgressiveItems layout="block">
+        {await Promise.all(
+          (cs ?? []).map(async (c) => (
+            <details key={c.id} className={panel}>
+              <summary>
+                {name(c.business_id)} · {c.title} · {labels[c.status]}
+              </summary>
+              <p>
+                {c.id} · {c.slot} · {c.starts} · {c.days} dias · {c.region || "Brasil"} ·{" "}
+                {c.context} · {c.device}
+              </p>
+              <p>Variante B · {c.alternate || "—"}</p>
+              <p>Destino · {c.url}</p>
+              <Photo src={await media(c.image)} />
+              <Decide op="campaign" id={c.id} />
+            </details>
+          )),
+        )}
+      </ProgressiveItems>
       <h2 className={title}>Preços, benefícios e espaços</h2>
       <p>
         Preços em centavos. Mudanças de preço valem para novas reservas. Desativar um espaço
         interrompe a entrega.
       </p>
-      {list.map((r) => (
-        <details className={panel} key={r.id}>
-          <summary>
-            {r.label} · {r.enabled ? "Disponível" : "Desativado"}
-          </summary>
-          <form className={grid} action={moderate}>
-            <Hidden op="rate" id={r.id} />
-            {r.prices.map((n, i) => (
+      <ProgressiveItems layout="block">
+        {list.map((r) => (
+          <details className={panel} key={r.id}>
+            <summary>
+              {r.label} · {r.enabled ? "Disponível" : "Desativado"}
+            </summary>
+            <form className={grid} action={moderate}>
+              <Hidden op="rate" id={r.id} />
+              {r.prices.map((n, i) => (
+                <Field
+                  label={r.products ? "Mensalidade" : durations[i] + " dia(s)"}
+                  type="number"
+                  name={"price" + i}
+                  min={r.id === "free" ? 0 : 500}
+                  readOnly={r.id === "free"}
+                  defaultValue={n}
+                  key={i}
+                />
+              ))}
               <Field
-                label={r.products ? "Mensalidade" : durations[i] + " dia(s)"}
+                label="Vagas simultâneas"
+                name="capacity"
                 type="number"
-                name={"price" + i}
-                min={r.id === "free" ? 0 : 500}
-                readOnly={r.id === "free"}
-                defaultValue={n}
-                key={i}
+                min={1}
+                max={100}
+                defaultValue={r.capacity}
               />
-            ))}
-            <Field
-              label="Vagas simultâneas"
-              name="capacity"
-              type="number"
-              min={1}
-              max={100}
-              defaultValue={r.capacity}
-            />
-            {!!r.products && (
-              <>
-                <Field label="Produtos" name="products" type="number" defaultValue={r.products} />
-                <Field label="Cupons" name="coupons" type="number" defaultValue={r.coupons} />
-                <Field label="Créditos" name="credit" type="number" defaultValue={r.credit} />
-                <Field label="Desconto %" name="discount" type="number" defaultValue={r.discount} />
-              </>
-            )}
-            <label>
-              <input name="enabled" type="checkbox" defaultChecked={r.enabled} /> Disponível
-            </label>
-            <Button type="submit">Salvar</Button>
-          </form>
-        </details>
-      ))}
-      <h2 className={title}>Pagamentos</h2>
-      {orders?.map((o) => (
-        <div key={o.id} className={panel}>
-          {name(o.business_id)} · {o.rate} · {money(o.amount)} ·{" "}
-          {o.method === "free"
-            ? "Reserva gratuita"
-            : o.status === "pending"
-              ? "Aguardando pagamento"
-              : labels[o.status]}{" "}
-          · {o.charge}
-          {canManagePayments() && o.charge && ["paid", "review"].includes(o.status) && (
-            <form action={moderate} className={row}>
-              <Hidden op="refund" id={o.id} />
-              <Field label="Justificativa" name="note" />
-              <Button type="submit" variant="danger">
-                Solicitar estorno integral
-              </Button>
+              {!!r.products && (
+                <>
+                  <Field label="Produtos" name="products" type="number" defaultValue={r.products} />
+                  <Field label="Cupons" name="coupons" type="number" defaultValue={r.coupons} />
+                  <Field label="Créditos" name="credit" type="number" defaultValue={r.credit} />
+                  <Field
+                    label="Desconto %"
+                    name="discount"
+                    type="number"
+                    defaultValue={r.discount}
+                  />
+                </>
+              )}
+              <label>
+                <input name="enabled" type="checkbox" defaultChecked={r.enabled} /> Disponível
+              </label>
+              <Button type="submit">Salvar</Button>
             </form>
-          )}
-        </div>
-      ))}
+          </details>
+        ))}
+      </ProgressiveItems>
+      <h2 className={title}>Pagamentos</h2>
+      <ProgressiveItems layout="block">
+        {orders?.map((o) => (
+          <div key={o.id} className={panel}>
+            {name(o.business_id)} · {o.rate} · {money(o.amount)} ·{" "}
+            {o.method === "free"
+              ? "Reserva gratuita"
+              : o.status === "pending"
+                ? "Aguardando pagamento"
+                : labels[o.status]}{" "}
+            · {o.charge}
+            {canManagePayments() && o.charge && ["paid", "review"].includes(o.status) && (
+              <form action={moderate} className={row}>
+                <Hidden op="refund" id={o.id} />
+                <Field label="Justificativa" name="note" />
+                <Button type="submit" variant="danger">
+                  Solicitar estorno integral
+                </Button>
+              </form>
+            )}
+          </div>
+        ))}
+      </ProgressiveItems>
       <h2 className={title}>Denúncias e auditoria · últimas 100 ações</h2>
-      {log?.map((l) => (
-        <p key={l.id} className="break-all border-b border-border py-2 text-sm">
-          {l.created_at} · {l.action} · {l.actor} · {l.detail}
-        </p>
-      ))}
+      <ProgressiveItems layout="block">
+        {log?.map((l) => (
+          <p key={l.id} className="break-all border-b border-border py-2 text-sm">
+            {l.created_at} · {l.action} · {l.actor} · {l.detail}
+          </p>
+        ))}
+      </ProgressiveItems>
     </div>
   );
 }

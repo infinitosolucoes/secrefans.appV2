@@ -1,3 +1,4 @@
+import { ProgressiveItems } from "@/components/ui/LoadMore";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -72,17 +73,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <CardTitle>Verificações</CardTitle>
           {verifications && verifications.length > 0 ? (
             <ul className="mt-3 flex flex-col gap-2">
-              {verifications.map((v) => (
-                <li key={v.id} className="flex items-center justify-between gap-2">
-                  <Link
-                    href={`/super-admin/verificacoes/${v.id}`}
-                    className="type-label text-accent-text hover:underline"
-                  >
-                    {formatDateTime(v.submitted_at)}
-                  </Link>
-                  <VerificationStatusBadge status={v.status} />
-                </li>
-              ))}
+              <ProgressiveItems layout="list">
+                {verifications.map((v) => (
+                  <li key={v.id} className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/super-admin/verificacoes/${v.id}`}
+                      className="type-label text-accent-text hover:underline"
+                    >
+                      {formatDateTime(v.submitted_at)}
+                    </Link>
+                    <VerificationStatusBadge status={v.status} />
+                  </li>
+                ))}
+              </ProgressiveItems>
             </ul>
           ) : (
             <p className="mt-3 type-body text-ink-muted">Nenhuma verificação enviada.</p>
@@ -114,13 +117,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <p className="mt-3 type-body text-ink-muted">Sem eventos.</p>
             ) : (
               <ul className="mt-3 flex flex-col gap-2 type-label">
-                {audit.data.map((a) => (
-                  <li key={a.id} className="flex flex-wrap gap-x-3">
-                    <span className="text-ink-muted">{formatDateTime(a.created_at)}</span>
-                    <code className="text-accent-text">{a.action}</code>
-                    {a.reason && <span className="text-ink-muted">— {a.reason}</span>}
-                  </li>
-                ))}
+                <ProgressiveItems layout="list">
+                  {audit.data.map((a) => (
+                    <li key={a.id} className="flex flex-wrap gap-x-3">
+                      <span className="text-ink-muted">{formatDateTime(a.created_at)}</span>
+                      <code className="text-accent-text">{a.action}</code>
+                      {a.reason && <span className="text-ink-muted">— {a.reason}</span>}
+                    </li>
+                  ))}
+                </ProgressiveItems>
               </ul>
             )}
           </Card>
