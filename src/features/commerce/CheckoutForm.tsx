@@ -86,7 +86,7 @@ export function CheckoutForm({
 
   const priceText = total ? formatBRL(total) : "escolha ao lado";
   return (
-    <form action={action} className="grid gap-6 lg:grid-cols-[1fr_354px] lg:items-start">
+    <form action={action} className="grid gap-6 @[52rem]/page:grid-cols-[minmax(0,1fr)_354px] lg:items-start">
       <input type="hidden" name="tipo" value={slug} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />

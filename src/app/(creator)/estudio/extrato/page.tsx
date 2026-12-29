@@ -74,7 +74,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         </a>
       </div>
 
-      <dl className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="mb-8 metric-grid">
         {[
           { label: "Vendas no mês (bruto)", value: s.gross, hint: `${s.count} venda(s)` },
           {

@@ -85,15 +85,15 @@ export default async function Page({
         </div>
       )}
 
-      <dl className="mb-8 grid gap-4 sm:grid-cols-3">
+      <dl className="mb-6 grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-surface-alt @[30rem]/page:gap-3 @[30rem]/page:divide-x-0 @[30rem]/page:border-0 @[30rem]/page:bg-transparent">
         {[
           { label: "Seguidores", value: stats?.followers ?? 0 },
           { label: "Publicações no ar", value: stats?.posts ?? 0 },
           { label: "Rascunhos", value: list.filter((p) => p.status === "draft").length },
         ].map((s) => (
-          <div key={s.label} className="rounded-lg border border-border bg-surface-alt p-5">
-            <dt className="type-caption text-ink-muted">{s.label}</dt>
-            <dd className="mt-1 text-3xl font-extrabold text-ink">{s.value}</dd>
+          <div key={s.label} className="flex flex-col gap-1 px-1 py-3 text-center @[30rem]/page:rounded-lg @[30rem]/page:border @[30rem]/page:border-border @[30rem]/page:bg-surface-alt @[30rem]/page:p-4 @[30rem]/page:text-left">
+            <dt className="type-caption text-balance text-ink-muted">{s.label}</dt>
+            <dd className="mt-auto text-xl font-extrabold text-ink tabular-nums @[30rem]/page:text-3xl">{s.value}</dd>
           </div>
         ))}
       </dl>

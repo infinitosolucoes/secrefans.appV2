@@ -52,7 +52,7 @@ export default async function Page() {
         description="Regra de comissão por venda, versionada e sem retroatividade. Valores do ambiente atual."
       />
 
-      <dl className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="mb-8 metric-grid">
         {[
           {
             label: "GMV (vendas confirmadas)",

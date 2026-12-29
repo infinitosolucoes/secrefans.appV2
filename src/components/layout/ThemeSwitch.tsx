@@ -22,14 +22,14 @@ export async function ThemeSwitch({ inline = false }: { inline?: boolean }) {
   if (inline) return switchForm;
 
   return (
-    <details className="relative">
+    <details className="sm:relative">
       <summary
         aria-label="Tema"
         className="grid size-11 cursor-pointer list-none place-items-center rounded-pill text-ink hover:bg-surface-alt [&::-webkit-details-marker]:hidden"
       >
         {theme === "claro" ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
       </summary>
-      <div className="absolute right-0 z-40 mt-1 rounded-md border border-border bg-surface p-1 shadow-elevated">
+      <div className="absolute right-3 z-40 mt-1 w-max max-w-[calc(100vw-1.5rem)] sm:right-0 rounded-md border border-border bg-surface p-1 shadow-elevated">
         {switchForm}
       </div>
     </details>

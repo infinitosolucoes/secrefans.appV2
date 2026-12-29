@@ -14,7 +14,12 @@ export function Table({
   children: React.ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border claro:bg-surface claro:shadow-card">
+    <div
+      role="region"
+      aria-label={caption}
+      tabIndex={0}
+      className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border [overflow-wrap:normal] claro:bg-surface claro:shadow-card"
+    >
       <table className="w-full text-left type-label" style={{ minWidth }}>
         <caption className="sr-only">{caption}</caption>
         {children}

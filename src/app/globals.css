@@ -44,6 +44,28 @@ html[data-theme="claro"] {
   html {
     background: var(--surface);
     color: var(--ink);
+    scroll-padding-block: 5.5rem 1rem;
+  }
+  @media (width < 48rem) {
+    html:has(.mobile-nav) {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
+  main {
+    overflow-wrap: anywhere;
+  }
+  main :where(input, textarea, select, fieldset) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  :where(h1, h2, h3) {
+    text-wrap: balance;
+  }
+  :where(a, button, summary) {
+    transition:
+      color 150ms,
+      background-color 150ms,
+      border-color 150ms;
   }
   body {
     background: var(--surface);
@@ -59,6 +81,40 @@ html[data-theme="claro"] {
     background: var(--rosa-profundo);
     color: #fff;
   }
+}
+
+@utility page-inset {
+  min-width: 0;
+  padding-inline: 1rem;
+  padding-block: 1.5rem;
+  @media (width >= 48rem) {
+    padding-inline: clamp(1rem, 2.25vw, 2rem);
+  }
+}
+
+@utility page-title {
+  font-size: clamp(1.375rem, 1rem + 1.25vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@utility page-headline {
+  font-size: clamp(1.5rem, 3vw, 2.125rem);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+/* O número de colunas acompanha o espaço que sobra depois da navegação lateral. */
+@utility metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  gap: clamp(0.75rem, 1.5vw, 1rem);
+}
+
+@utility catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
 }
 
 /*
@@ -164,7 +220,34 @@ html[data-theme="claro"] {
 .reel-glow {
   animation: reel-glow 6s ease-in-out infinite;
 }
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  html:has(.landing-actions) {
+    scroll-padding-top: 1rem;
+  }
+}
+
+@layer components {
+  .landing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    max-width: 36rem;
+  }
+  .landing-actions > a {
+    flex: 1 0 auto;
+    max-width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  :where(a, button, summary, input, textarea, select, svg) {
+    transition-duration: 0s !important;
+  }
   .reel-photo,
   .reel-bar,
   .reel-glow {

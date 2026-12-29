@@ -161,7 +161,7 @@ function AccountMenu({ user, area }: { user: SessionUser; area: "app" | "studio"
           {roleLabel(user, area)}
         </span>
       </summary>
-      <div className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-border bg-surface-alt p-2 shadow-glow-sm claro:bg-surface claro:shadow-elevated">
+      <div className="absolute right-0 z-40 mt-2 max-h-[calc(100dvh-6rem)] w-60 overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface-alt p-2 shadow-glow-sm claro:bg-surface claro:shadow-elevated">
         <p className="truncate px-3 py-2 type-caption text-ink-muted">@{user.handle}</p>
         {process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" && <Link href="/empresa" className={itemCls}><Package className="size-4"/> Área empresarial</Link>}
         {process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" && <Link href="/lojas" className={itemCls}><Package className="size-4"/> Lojas e cupons</Link>}
@@ -197,7 +197,7 @@ function AccountMenu({ user, area }: { user: SessionUser; area: "app" | "studio"
 
 /** Pílula pequena ao lado do logo: "Studio" ou "Super admin". */
 const AreaPill = ({ children }: { children: React.ReactNode }) => (
-  <span className="inline-flex h-8 items-center rounded-pill border border-accent px-3.5 type-caption font-bold text-accent-text">
+  <span className="hidden h-8 shrink-0 items-center whitespace-nowrap rounded-pill border border-accent px-3.5 xl:inline-flex type-caption font-bold text-accent-text">
     {children}
   </span>
 );
@@ -216,13 +216,13 @@ export function Topbar({
 }) {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur claro:bg-surface">
-      <div className="flex h-[73px] items-center gap-2 px-3 sm:gap-4 sm:px-4 md:px-7 lg:gap-6 claro:h-16">
-        <Logo />
+      <div className="flex h-[73px] items-center gap-2 px-3 sm:gap-3 sm:px-4 xl:gap-6 xl:px-7 claro:h-16">
+        <Logo variant="responsive" />
         {area === "studio" && <AreaPill>Studio</AreaPill>}
         {area === "admin" && <AreaPill>Super admin</AreaPill>}
-        <SearchPill className={cn("hidden md:block", user ? "max-w-[473px]" : "max-w-[460px]")} />
+        <SearchPill className={cn("hidden min-w-0 md:block", user ? "max-w-[473px]" : "max-w-[460px]")} />
         {!user && (
-          <nav aria-label="Atalhos" className="ml-auto hidden items-center gap-7 lg:flex">
+          <nav aria-label="Atalhos" className="ml-auto hidden items-center gap-5 whitespace-nowrap xl:flex">
             {topLinks.map((l) => {
               const href = l.href === "/inicio" ? "/descobrir" : l.href;
               const isActive = active === href;
@@ -247,10 +247,10 @@ export function Topbar({
             })}
           </nav>
         )}
-        <div className={cn("flex items-center gap-1.5 sm:gap-3", user ? "ml-auto" : "ml-auto lg:ml-0")}>
+        <div className={cn("flex shrink-0 items-center gap-1.5 sm:gap-3", user ? "ml-auto" : "ml-auto xl:ml-0")}>
           <Link
             href="/explorar"
-            className={cn(buttonClasses("ghost", "sm"), "px-2 md:hidden")}
+            className="grid size-11 place-items-center rounded-pill text-ink hover:bg-surface-alt md:hidden"
             aria-label="Buscar"
           >
             <Search className="size-5" aria-hidden />
@@ -259,7 +259,7 @@ export function Topbar({
             <>
               {user.canSwitchView && <ViewModeSwitch mode={user.viewMode} />}
               {area === "admin" && (
-                <span className="hidden items-center gap-1.5 rounded-pill border border-success px-3 py-1 type-caption font-semibold text-success sm:inline-flex">
+                <span className="hidden items-center gap-1.5 rounded-pill border border-success px-3 py-1 type-caption font-semibold text-success xl:inline-flex">
                   <KeyRound className="size-3.5" aria-hidden />
                   MFA ativo
                 </span>
@@ -358,10 +358,10 @@ export function Sidebar({
   const isCreator = user?.roles.includes("creator") ?? false;
   return (
     <aside
-      className="hidden w-[250px] shrink-0 border-r border-border/50 px-4 py-6 md:block claro:w-60 claro:border-transparent"
+      className="hidden w-[clamp(13rem,21vw,15.625rem)] shrink-0 border-r border-border/50 px-2 py-6 md:block xl:px-4 claro:border-transparent"
       aria-label="Navegação principal"
     >
-      <div className="sticky top-24 flex flex-col gap-1">
+      <div className="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-1 overflow-y-auto px-1 pb-3 [scrollbar-width:thin]">
         <nav aria-label="Seções" className="flex flex-col gap-1">
           {items.map(({ href, label, icon: Icon }) => {
             const isActive = active === href;
@@ -371,14 +371,14 @@ export function Sidebar({
                 href={href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-4 rounded-md px-4 py-3 type-label",
+                  "flex items-center gap-2 rounded-md px-2 py-3 type-label xl:gap-3 xl:px-3",
                   isActive
                     ? "bg-surface-alt font-bold text-ink claro:bg-accent-soft claro:text-accent-soft-text"
                     : "text-ink-muted hover:bg-surface-alt hover:text-ink",
                 )}
               >
                 <Icon
-                  className={cn("size-5", isActive ? "text-accent" : "text-ink-muted")}
+                  className={cn("size-5 shrink-0", isActive ? "text-accent" : "text-ink-muted")}
                   aria-hidden
                 />
                 {label}
@@ -467,21 +467,21 @@ function BottomNav({
   return (
     <nav
       aria-label="Navegação"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="mobile-nav fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className={cn("grid", showEvents ? "grid-cols-6" : "grid-cols-5")}>
+      <ul className="flex justify-evenly px-1">
         {items.map(({ href, label, icon: Icon }) => (
-          <li key={href}>
+          <li key={href} className="min-w-11 grow">
             <Link
               href={href}
               aria-current={isOn(href) ? "page" : undefined}
               className={cn(
-                "relative flex h-14 flex-col items-center justify-center gap-1 type-caption",
+                "relative flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 text-center type-caption",
                 isOn(href) ? "text-accent-text" : "text-ink-muted",
               )}
             >
               <Icon className="size-5" aria-hidden />
-              {label}
+              <span className={cn("max-sm:text-[11px]",showEvents && "max-[380px]:text-[10px]")}>{label}</span>
               {href === "/mensagens" && <UnreadBadge count={unread} compact />}
               {href === "/notificacoes" && (
                 <UnreadBadge count={unreadNotifications} compact label="notificações" />
@@ -560,8 +560,8 @@ export async function AppShell({
           unreadNotifications={unreadNotifications}
           showEvents={showEvents}
         />
-        <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
-          <div className="mx-auto max-w-[1240px]">
+        <main id="conteudo" className={cn("page-inset flex-1",showSofia ? "pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-24" : "pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-12")}>
+          <div className="@container/page mx-auto max-w-[1240px]">
             {user ? (
               <ChatPresence key={user.id} contacts={chatContacts} activeContact={activeContact}>
                 {children}
@@ -603,14 +603,14 @@ export function AuthSplitLayout({
   ];
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
-      <section className="relative flex flex-col md:flex-[1_1_520px] justify-between gap-10 overflow-hidden border-b border-border bg-[radial-gradient(60%_70%_at_60%_45%,color-mix(in_srgb,var(--rosa-neon)_30%,transparent),transparent_70%)] px-6 py-8 md:border-r md:border-b-0 md:px-14 md:py-10">
-        <div className="flex flex-wrap items-center gap-2">
-          <Logo />
+      <section className="relative flex min-w-0 flex-col md:flex-[1_1_520px] justify-between gap-10 overflow-hidden border-b border-border bg-[radial-gradient(60%_70%_at_60%_45%,color-mix(in_srgb,var(--rosa-neon)_30%,transparent),transparent_70%)] px-4 py-4 md:border-r md:border-b-0 md:px-[clamp(1.5rem,4vw,3.5rem)] md:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Logo variant="responsive" />
           <ThemeSwitch inline />
         </div>
         <div className="hidden max-w-[520px] flex-col gap-5 md:flex">
           <p className="type-tagline text-ink-muted">Conteúdo • Conexão • Liberdade</p>
-          <p className="type-hero-italic-fluid text-ink uppercase">
+          <p className="type-hero-italic-fluid text-ink uppercase [font-size:clamp(2rem,4vw,3.5rem)]">
             Sua imagem é sua marca.{" "}
             <span className="text-accent-text">Seu conteúdo tem valor.</span>
           </p>
@@ -622,7 +622,7 @@ export function AuthSplitLayout({
           O segredo é viver do seu jeito.
         </p>
       </section>
-      <section className="flex flex-1 items-center md:flex-[1_1_460px] justify-center px-4 py-10 md:px-6">
+      <section className="flex min-w-0 flex-1 items-center justify-center px-4 py-6 md:flex-[1_1_460px] md:px-6 md:py-10">
         <main id="conteudo" className="flex w-full max-w-[440px] flex-col gap-5">
           <nav
             aria-label="Acesso"
@@ -663,19 +663,19 @@ export function AuthLayout({
 }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <div className="mb-10 flex flex-wrap items-center justify-center gap-2">
+      <div className="mb-6 flex flex-wrap items-center justify-center gap-2">
         <Logo />
         <ThemeSwitch inline />
       </div>
       <main
         id="conteudo"
-        className="w-full max-w-md rounded-lg border border-border bg-surface-alt p-6 shadow-glow-sm md:p-10"
+        className="w-full max-w-md rounded-lg border border-border bg-surface-alt p-[clamp(1rem,5vw,2.5rem)] shadow-glow-sm"
       >
         <h1 className="type-heading text-ink">{title}</h1>
         {subtitle && <p className="mt-1 type-body text-ink-muted">{subtitle}</p>}
         <div className="mt-6">{children}</div>
       </main>
-      <p className="mt-10 type-tagline text-ink-muted">Conteúdo • Conexão • Liberdade</p>
+      <p className="mt-6 text-center type-tagline text-ink-muted">Conteúdo • Conexão • Liberdade</p>
     </div>
   );
 }

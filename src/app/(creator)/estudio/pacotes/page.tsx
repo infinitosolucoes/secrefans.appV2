@@ -100,7 +100,7 @@ export default async function Page({
     <AppShell user={user} active="/estudio/pacotes">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[34px] leading-10 font-extrabold text-ink">Meus Pacotes</h1>
+          <h1 className="page-headline text-ink">Meus Pacotes</h1>
           <p className="mt-1 type-body text-ink-muted">
             Monte coleções de fotos e vídeos e venda de forma avulsa, com o seu preço.
           </p>
@@ -119,7 +119,7 @@ export default async function Page({
         </div>
       )}
 
-      <div className="mb-8 grid gap-4 md:grid-cols-3">
+      <div className="mb-8 metric-grid">
         <StatCard
           label="Pacotes publicados"
           icon={Package}
@@ -148,7 +148,7 @@ export default async function Page({
         />
       </div>
 
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="catalog-grid">
         <li>
           <Link
             href="/estudio/pacotes/novo"

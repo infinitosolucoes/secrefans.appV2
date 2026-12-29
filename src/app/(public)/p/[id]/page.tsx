@@ -143,7 +143,7 @@ function PpvLocked({
       >
         ← {user ? "Voltar ao feed" : `Perfil de @${post.handle}`}
       </Link>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_404px]">
+      <div className="mt-6 grid gap-6 @[52rem]/page:grid-cols-[minmax(0,1fr)_404px]">
         <div className="min-w-0">
           <div className="grid min-h-[360px] place-items-center rounded-lg border border-border bg-[radial-gradient(70%_70%_at_50%_50%,color-mix(in_srgb,var(--rosa-neon)_8%,var(--surface)),var(--surface)_90%)] p-8 text-center lg:min-h-[470px]">
             <div className="flex flex-col items-center gap-3">

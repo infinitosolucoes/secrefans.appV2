@@ -45,7 +45,7 @@ export function CreatorGrid({
   if (creators.length === 0)
     return <EmptyState title={emptyTitle} description={emptyDescription} />;
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <ul className="catalog-grid">
       {creators.map((c, i) => {
         const name = c.display_name || c.handle || "";
         const banner = publicImageUrl(BANNER_BUCKET, c.banner_path);
@@ -105,7 +105,7 @@ export function CreatorGrid({
                 @{c.handle}
                 {category && ` · ${category}`}
               </p>
-              <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <p className="type-caption text-ink-muted">
                   {c.subscription_price_cents != null ? (
                     <>

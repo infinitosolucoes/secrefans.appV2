@@ -77,7 +77,7 @@ export default async function Page({
           ← Voltar
         </Link>
         <header className="mt-6 mb-6">
-          <h1 className="text-[34px] leading-10 font-extrabold text-ink">Finalizar compra</h1>
+          <h1 className="page-headline text-ink">Finalizar compra</h1>
           <p className="mt-1 type-body text-ink-muted">
             Pagamento processado com segurança pelo provedor parceiro.
           </p>

@@ -53,7 +53,7 @@ export async function CreatorWallet({ userId, mfa }: { userId: string; mfa: bool
           <Banknote className="size-5 text-accent" aria-hidden />
           Sacar por Pix
         </h2>
-        <dl className="grid gap-3 sm:grid-cols-3">
+        <dl className="metric-grid">
           {[
             { label: "Disponível para saque", value: summary.available, strong: true },
             { label: "Em liberação", value: summary.held },

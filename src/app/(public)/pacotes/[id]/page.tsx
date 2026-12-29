@@ -88,7 +88,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ← Pacotes
       </Link>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_368px]">
+      <div className="mt-6 grid gap-8 @[52rem]/page:grid-cols-[minmax(0,1fr)_368px]">
         <div className="min-w-0">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-[2.15fr_1fr_1fr]">
             <div className="relative col-span-2 row-span-3 min-h-[320px] overflow-hidden rounded-md border border-border sm:col-span-1 sm:min-h-[510px]">
@@ -118,7 +118,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </p>
 
           <p className="mt-8 type-caption text-ink-muted">Pacote</p>
-          <h1 className="text-[34px] leading-10 font-extrabold text-ink">{pkg.title}</h1>
+          <h1 className="page-headline text-ink">{pkg.title}</h1>
           <Link href={`/${pkg.creatorHandle}`} className="mt-3 inline-flex items-center gap-3">
             <span
               aria-hidden

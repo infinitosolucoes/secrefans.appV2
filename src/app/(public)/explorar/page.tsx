@@ -82,7 +82,7 @@ export default async function Page({
       {process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true"&& <Link href="/lojas" className="mb-5 block font-bold text-accent-text md:hidden">Lojas e cupons →</Link>}
       <Placement slot="explore"/>
       <header className="mb-6">
-        <h1 className="text-[34px] leading-10 font-extrabold text-ink">Explorar</h1>
+        <h1 className="page-headline text-ink">Explorar</h1>
         <p className="mt-1 type-body text-ink-muted">
           Descubra criadores verificados por categoria.
         </p>

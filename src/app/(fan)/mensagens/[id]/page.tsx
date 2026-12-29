@@ -47,10 +47,10 @@ export default async function Page({
         conversationId={conv.id}
         pendingIds={conv.messages.filter((m) => m.pendingRead).map((m) => m.id)}
       />
-      <h1 className="mb-6 text-[34px] leading-10 font-extrabold text-ink">Mensagens</h1>
+      <h1 className="mb-6 page-headline text-ink">Mensagens</h1>
       <MessagesShell userId={user.id} inbox={inbox} activeId={conv.id}>
         <header className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
-          <Link href="/mensagens" className="type-label text-accent-text hover:underline lg:hidden">
+          <Link href="/mensagens" className="type-label text-accent-text hover:underline @[48rem]/page:hidden">
             ←
           </Link>
           <span className="relative shrink-0">

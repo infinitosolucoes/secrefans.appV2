@@ -173,7 +173,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   return (
     <AppShell user={user} active="/biblioteca">
       <header className="mb-6">
-        <h1 className="text-[34px] leading-10 font-extrabold text-ink">Biblioteca</h1>
+        <h1 className="page-headline text-ink">Biblioteca</h1>
         <p className="mt-1 type-body text-ink-muted">
           Tudo o que você comprou, sempre na versão adquirida.
         </p>
@@ -200,7 +200,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             }
           />
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <ul className="catalog-grid">
             {owned("package").map((o) => {
               const v = versionBy.get(o.target_id);
               const items = v?.package_items ?? [];
