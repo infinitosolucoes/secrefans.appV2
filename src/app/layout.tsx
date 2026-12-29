@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const nonce = requestHeaders.get("x-nonce");
   const measurementId = googleAnalyticsId();
   return (
-    <html lang="pt-BR" data-theme={theme} className={`${montserrat.variable} ${yellowtail.variable}`}>
+    <html lang="pt-BR" data-scroll-behavior="smooth" data-theme={theme} className={`${montserrat.variable} ${yellowtail.variable}`}>
       <body className="min-h-dvh">
         <a
           href="#conteudo"

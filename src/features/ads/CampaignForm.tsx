@@ -46,7 +46,7 @@ export function CampaignForm({
       <h2 className={title}>
         {simulate ? (free ? "Consulte as vagas" : "Simule seu investimento") : "Criar campanha"}
       </h2>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 @[44rem]/page:grid-cols-3">
         <Select label="Espaço" name="slot" value={rate.id} onChange={select}>
           {slots.map((s) => (
             <option key={s.id} value={s.id}>
@@ -146,7 +146,7 @@ export function CampaignForm({
               show(e.target.files?.[0] ? URL.createObjectURL(e.target.files[0]) : "");
             }}
           />
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-3 @[44rem]/page:grid-cols-3">
             <Select label="Estado" name="region">
               <option value="">Brasil</option>
               <Options items={regions} />

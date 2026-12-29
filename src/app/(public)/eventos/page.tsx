@@ -80,7 +80,7 @@ export default async function EventsPage({
       <div className="grid gap-6">
         <form
           action="/eventos"
-          className="grid items-end gap-3 rounded-lg border border-border p-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto]"
+          className="grid items-end gap-3 rounded-lg border border-border p-4 sm:grid-cols-2 @[56rem]/page:grid-cols-[minmax(0,1fr)_1fr_1fr_1fr_auto]"
         >
           <SelectField name="periodo" label="Período" defaultValue={period}>
             <option value="">Todos os próximos</option>

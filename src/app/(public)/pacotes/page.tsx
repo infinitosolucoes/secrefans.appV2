@@ -54,7 +54,7 @@ export default async function Page({
   return (
     <AppShell user={user} active="/explorar">
       <header className="mb-6">
-        <h1 className="text-[34px] leading-10 font-extrabold text-ink">
+        <h1 className="page-headline text-ink">
           Pacotes de fotos e vídeos
         </h1>
         <p className="mt-1 type-body text-ink-muted">
@@ -106,7 +106,7 @@ export default async function Page({
           description="Quando os criadores publicarem pacotes, eles aparecem nesta vitrine."
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="catalog-grid">
           {packages.map((p, i) => (
             <li key={p.id} className="flex">
               <div className="flex w-full">

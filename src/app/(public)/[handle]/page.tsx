@@ -314,7 +314,7 @@ export default async function PublicProfile({
           </div>
         </section>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_312px] claro:contents">
+        <div className="mt-6 grid gap-6 @[52rem]/page:grid-cols-[minmax(0,1fr)_312px] claro:contents">
           <div className="min-w-0">
             <div className="mb-5 claro:max-md:px-4">
               <LinkTabs

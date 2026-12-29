@@ -66,10 +66,10 @@ export default async function Page({
 
   return (
     <AppShell user={user} active="/inicio">
-      <div className="flex flex-col gap-8 xl:flex-row claro:mx-auto claro:max-w-[984px] claro:gap-6">
+      <div className="mx-auto flex max-w-[46rem] flex-col gap-6 @[58rem]/page:max-w-[68rem] @[58rem]/page:flex-row claro:max-w-[984px]">
         <div className="min-w-0 flex-1 claro:mx-auto claro:w-full claro:max-w-[640px]">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 claro:mb-4">
-            <h1 className="text-[34px] leading-10 font-extrabold text-ink claro:sr-only">Feed</h1>
+            <h1 className="page-headline text-ink claro:sr-only">Feed</h1>
             <LinkTabs
               items={TABS.map((t) => ({ href: href(t.tab), label: t.label }))}
               active={href(tab)}
@@ -79,7 +79,7 @@ export default async function Page({
             {!PAID_FEATURES_ENABLED && (
               <section
                 aria-labelledby="aviso-versao-gratuita"
-                className="flex items-start gap-4 rounded-lg border border-accent bg-[linear-gradient(105deg,var(--surface-alt)_35%,color-mix(in_srgb,var(--rosa-neon)_18%,var(--surface-alt)))] p-5 shadow-glow-sm sm:gap-5 sm:p-6 claro:border-border claro:bg-surface claro:bg-none claro:shadow-card"
+                className="flex items-start gap-3 rounded-lg border border-accent bg-[linear-gradient(105deg,var(--surface-alt)_35%,color-mix(in_srgb,var(--rosa-neon)_18%,var(--surface-alt)))] p-5 shadow-glow-sm sm:gap-5 sm:p-6 claro:border-border claro:bg-surface claro:bg-none claro:shadow-card"
               >
                 <div className="grid size-11 shrink-0 place-items-center rounded-full border border-accent bg-surface text-accent-text">
                   <Megaphone className="size-5" aria-hidden="true" />
@@ -164,8 +164,8 @@ export default async function Page({
           </div>
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col gap-4 xl:w-80 claro:mx-auto claro:max-w-[640px]" aria-label="Sugestões">
-          <div className="hidden xl:block"><Placement slot="sidebar"/></div>
+        <aside className="flex w-full shrink-0 flex-col gap-4 @[58rem]/page:w-80 claro:mx-auto claro:max-w-[640px]" aria-label="Sugestões">
+          <div className="hidden @[58rem]/page:block"><Placement slot="sidebar"/></div>
           {suggested.length > 0 && (
             <section className="rounded-lg border border-border bg-surface-alt p-5 claro:bg-surface claro:shadow-card">
               <h2 className="mb-5 type-feature-title text-ink">Sugestões para você</h2>

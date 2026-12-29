@@ -105,7 +105,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <Topbar user={user} area="admin" />
       <div className="flex min-h-[calc(100dvh-73px)] flex-col md:flex-row">
         <aside
-          className="shrink-0 border-border/50 px-4 py-4 md:w-[250px] md:border-r md:py-6"
+          className="shrink-0 border-border/50 px-4 py-4 md:w-[clamp(13rem,21vw,15.625rem)] md:border-r md:py-6"
           aria-label="Administração"
         >
           <nav className="flex gap-1 overflow-x-auto md:sticky md:top-24 md:flex-col">
@@ -113,7 +113,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <Link
                 key={href}
                 href={href}
-                className="flex shrink-0 items-center gap-4 rounded-md px-4 py-3 type-label text-ink-muted hover:bg-surface-alt hover:text-ink"
+                className="flex shrink-0 items-center gap-2 rounded-md px-2 py-3 type-label text-ink-muted hover:bg-surface-alt hover:text-ink"
               >
                 <Icon className="size-5" aria-hidden />
                 {label}
@@ -134,8 +134,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               ))}
           </div>
         </aside>
-        <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 md:px-8">
-          <div className="mx-auto max-w-[1240px]">{children}</div>
+        <main id="conteudo" className="page-inset flex-1">
+          <div className="@container/page mx-auto max-w-[1240px]">{children}</div>
         </main>
       </div>
     </>

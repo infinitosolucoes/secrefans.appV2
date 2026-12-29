@@ -69,7 +69,7 @@ export default async function Page() {
         description={`Partidas dobradas de todas as vendas. Provedor ativo: ${activeProviderName()}.`}
       />
 
-      <dl className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="mb-4 metric-grid">
         {[
           { label: "Recebido do provedor (líquido)", value: totals.provider_clearing },
           { label: "Receita Secretfans (comissões)", value: totals.platform_revenue },

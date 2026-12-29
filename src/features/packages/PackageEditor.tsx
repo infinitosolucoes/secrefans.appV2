@@ -227,7 +227,7 @@ export function PackageEditor({
       )}
       {state?.message && <Alert tone={state.ok ? "success" : "error"}>{state.message}</Alert>}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start">
+      <div className="grid gap-6 @[52rem]/page:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           <section
             aria-labelledby="info"

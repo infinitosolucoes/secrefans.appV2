@@ -39,14 +39,14 @@ export default async function Page() {
   return (
     <AppShell user={user} active="/estudio/comissao">
       <header className="mb-6">
-        <h1 className="text-[34px] leading-10 font-extrabold text-ink">Sua regra de comissão</h1>
+        <h1 className="page-headline text-ink">Sua regra de comissão</h1>
         <p className="mt-1 type-body text-ink-muted">
           Na Secretfans você não paga mensalidade. Cobramos só uma comissão sobre cada venda.
         </p>
       </header>
 
       {rule ? (
-        <div className="grid gap-6 lg:grid-cols-[1fr_354px] lg:items-start">
+        <div className="grid gap-6 @[52rem]/page:grid-cols-[minmax(0,1fr)_354px] lg:items-start">
           <div className="flex min-w-0 flex-col gap-6">
             <section className="flex flex-wrap items-center gap-8 rounded-lg border border-accent bg-[linear-gradient(90deg,var(--surface-alt),color-mix(in_srgb,var(--rosa-neon)_16%,var(--surface-alt)))] p-8 shadow-glow-sm">
               <div className="grid size-36 shrink-0 place-items-center rounded-full border-2 border-accent text-center shadow-glow-sm">
@@ -118,7 +118,7 @@ export default async function Page() {
                   className="bg-vinho-borda"
                 />
               </div>
-              <dl className="mt-5 grid grid-cols-3 gap-4">
+              <dl className="mt-5 metric-grid">
                 <div>
                   <dt className="type-label font-normal text-ink-muted">Você recebe</dt>
                   <dd className="text-xl font-extrabold text-accent-text">{formatBRL(net)}</dd>

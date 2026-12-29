@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   return (
     <AppShell user={user} active="/carteira">
       <header className="mb-6">
-        <h1 className="text-[34px] leading-10 font-extrabold text-ink">Carteira</h1>
+        <h1 className="page-headline text-ink">Carteira</h1>
         <p className="mt-1 type-body text-ink-muted">Saldo, extrato e histórico de compras.</p>
       </header>
 
@@ -61,7 +61,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         </div>
       )}
 
-      <div className="mb-8 grid gap-4 md:grid-cols-3">
+      <div className="mb-8 metric-grid">
         <StatCard
           label="Total confirmado"
           icon={Wallet}

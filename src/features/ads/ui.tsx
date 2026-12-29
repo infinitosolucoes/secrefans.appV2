@@ -1,7 +1,7 @@
 import type { ReactNode, InputHTMLAttributes } from "react";
 export const panel =
   "rounded-2xl border border-border bg-surface-alt p-5 claro:bg-surface space-y-4 min-w-0 break-words";
-export const grid = "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3";
+export const grid = "catalog-grid";
 export const input =
   "w-full min-w-0 rounded-xl bg-surface text-ink border border-border p-3 focus:border-accent";
 export const row = "flex flex-wrap gap-3 items-center";

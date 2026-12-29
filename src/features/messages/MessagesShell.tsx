@@ -24,12 +24,12 @@ export function MessagesShell({
 }) {
   return (
     <TypingProvider key={userId} userId={userId}>
-      <div className="grid min-h-[640px] overflow-hidden rounded-lg border border-border bg-surface-alt/30 lg:grid-cols-[340px_1fr]">
+      <div className="grid min-h-[clamp(20rem,68dvh,40rem)] overflow-hidden rounded-lg border border-border bg-surface-alt/30 @[48rem]/page:grid-cols-[340px_1fr]">
         <nav
           aria-label="Conversas"
           className={cn(
-            "flex flex-col gap-1 border-border p-3 lg:border-r",
-            activeId ? "hidden lg:flex" : "flex",
+            "min-w-0 flex-col gap-1 border-border p-3 @[48rem]/page:border-r",
+            activeId ? "hidden @[48rem]/page:flex" : "flex",
           )}
         >
           {inbox.length === 0 && (
@@ -92,7 +92,7 @@ export function MessagesShell({
         </nav>
         <section
           aria-label="Conversa"
-          className={cn("min-w-0 flex-col", activeId ? "flex" : "hidden lg:flex")}
+          className={cn("min-w-0 flex-col", activeId ? "flex" : "hidden @[48rem]/page:flex")}
         >
           {children}
         </section>

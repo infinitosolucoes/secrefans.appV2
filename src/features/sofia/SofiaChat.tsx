@@ -611,7 +611,7 @@ export function SofiaLauncher({ fan = false }: { fan?: boolean }) {
         ref={opener}
         aria-label="Conversar com a Sofia"
         aria-haspopup="dialog"
-        className="fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full border border-border bg-surface p-1.5 pr-4 text-sm font-semibold text-ink shadow-lg md:bottom-6 md:right-6"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2 rounded-full border border-border bg-surface p-1.5 pr-4 text-sm font-semibold text-ink shadow-lg md:bottom-6 md:right-6"
         onClick={() => {
           setOpen(true);
           dialog.current?.showModal();

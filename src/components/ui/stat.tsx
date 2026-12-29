@@ -21,7 +21,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-lg border border-border bg-surface-alt p-5",
+        "@container flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-surface-alt p-4 xl:p-5",
         className,
       )}
     >
@@ -33,7 +33,7 @@ export function StatCard({
       </div>
       <p
         className={cn(
-          "text-[28px] leading-8 font-extrabold tracking-tight",
+          "text-[clamp(1.25rem,12cqw,1.75rem)] leading-tight font-extrabold tracking-tight tabular-nums",
           accent ? "text-accent-text" : "text-ink",
         )}
       >

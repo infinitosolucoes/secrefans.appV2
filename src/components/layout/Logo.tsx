@@ -9,7 +9,7 @@ export function Logo({
   variant = "horizontal",
   href = "/",
 }: {
-  variant?: "horizontal" | "symbol";
+  variant?: "horizontal" | "symbol" | "responsive";
   href?: string;
 }) {
   const img =
@@ -37,7 +37,14 @@ export function Logo({
       className="inline-flex shrink-0 items-center rounded-md claro:bg-noite claro:px-2 claro:py-1"
       aria-label="Secretfans, página inicial"
     >
-      {img}
+      {variant === "responsive" ? (
+        <picture className="max-[480px]:w-8 max-[480px]:[&_img]:w-full max-[480px]:[&_img]:object-contain">
+          <source media="(max-width: 479px)" srcSet="/brand/simbolo-coracao-cadeado.png" />
+          {img}
+        </picture>
+      ) : (
+        img
+      )}
     </Link>
   );
 }

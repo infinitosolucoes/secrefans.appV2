@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-lg border border-border bg-surface-alt p-4 md:p-6 claro:bg-surface claro:shadow-card", className)}
+      className={cn("min-w-0 rounded-lg border border-border bg-surface-alt p-[clamp(1rem,2vw,1.5rem)] claro:bg-surface claro:shadow-card", className)}
       {...rest}
     />
   );
@@ -140,10 +140,10 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-      <div>
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0 flex-[1_1_22rem]">
         {eyebrow && <p className="type-tagline text-accent-text">{eyebrow}</p>}
-        <h1 className="type-heading text-ink">{title}</h1>
+        <h1 className="page-title text-ink">{title}</h1>
         {description && <p className="mt-1 max-w-2xl type-body text-ink-muted">{description}</p>}
       </div>
       {actions}

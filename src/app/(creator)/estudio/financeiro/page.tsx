@@ -82,7 +82,7 @@ export default async function Page({
         }
       />
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-8 metric-grid">
         <StatCard
           label="Saldo disponível"
           icon={Wallet}
@@ -110,7 +110,7 @@ export default async function Page({
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 @[56rem]/page:grid-cols-[minmax(0,1fr)_320px]">
         <section className="min-w-0 rounded-lg border border-border bg-surface-alt p-5 md:p-6">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className="type-feature-title text-ink">Extrato</h2>

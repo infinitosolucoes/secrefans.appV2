@@ -69,7 +69,7 @@ export default async function AvisoMaioridade({
       </div>
       <main
         id="conteudo"
-        className="w-full max-w-lg rounded-lg border border-border bg-surface-alt p-6 text-center shadow-glow-sm md:p-10"
+        className="w-full max-w-lg rounded-lg border border-border bg-surface-alt p-[clamp(1rem,5vw,2.5rem)] text-center shadow-glow-sm"
       >
         <span className="mx-auto grid size-16 place-items-center rounded-full border-2 border-accent text-accent-text shadow-glow-sm">
           <span className="type-feature-title">18+</span>

@@ -135,7 +135,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
     <>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[34px] leading-10 font-extrabold text-ink">Visão global</h1>
+          <h1 className="page-headline text-ink">Visão global</h1>
           <p className="mt-1 type-body text-ink-muted">
             {MONTH_NAMES[now.getMonth()]![0]!.toUpperCase() + MONTH_NAMES[now.getMonth()]!.slice(1)}{" "}
             de {now.getFullYear()} · valores reconciliados com o ledger.
@@ -153,7 +153,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
       {error ? (
         <Alert tone="error" title="Não foi possível carregar os indicadores" />
       ) : (
-        <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        <div className="mb-8 metric-grid">
           <StatCard
             label="GMV"
             icon={ChartNoAxesColumn}
@@ -194,7 +194,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-6 @[56rem]/page:grid-cols-[minmax(0,1fr)_340px]">
         <section
           className="rounded-lg border border-border bg-surface-alt p-6"
           aria-labelledby="regras"

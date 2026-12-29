@@ -124,7 +124,7 @@ export function Composer({ userId }: { userId: string }) {
 
       <fieldset>
         <legend className="mb-2 type-label text-ink">Quem pode ver</legend>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
           {VISIBILITY_OPTIONS.filter((o) => PAID_FEATURES_ENABLED || o.value === "free").map(
             (o) => (
               <RadioCard

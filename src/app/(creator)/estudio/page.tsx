@@ -216,7 +216,7 @@ export default async function Page() {
         />
       </div>
 
-      <div className="mb-8 grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="mb-8 grid gap-6 @[52rem]/page:grid-cols-[minmax(0,1fr)_320px]">
         <section
           className="rounded-lg border border-border bg-surface-alt p-6"
           aria-labelledby="receita-mes"
