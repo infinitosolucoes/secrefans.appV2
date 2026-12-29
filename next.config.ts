@@ -10,6 +10,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   poweredByHeader: false,
   outputFileTracingIncludes: {
