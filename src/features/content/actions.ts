@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getSessionUser, requireRole, requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { featureBlockedMessage } from "@/server/feature-flags";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { flattenErrors, type FieldErrors } from "@/features/identity/schemas";
 import { POST_MEDIA_BUCKET, UUID_RE } from "./constants";
 import { commentSchema, postInputSchema, reportSchema } from "./schemas";
@@ -23,6 +24,9 @@ export async function savePostAction(input: unknown): Promise<ActionResult> {
   const parsed = postInputSchema(user.id).safeParse(input);
   if (!parsed.success) return { ok: false, errors: flattenErrors(parsed.error) };
   const d = parsed.data;
+  if (!PAID_FEATURES_ENABLED && d.visibility !== "free") {
+    return fail("Nesta versão, as publicações são gratuitas.");
+  }
   // Interruptor de emergência: com a publicação desligada, só rascunho.
   if (d.publish) {
     const blocked = await featureBlockedMessage("creator_publishing");
@@ -131,7 +135,10 @@ export async function toggleLikeAction(postId: string, like: boolean): Promise<A
           { onConflict: "post_id,user_id", ignoreDuplicates: true },
         )
     : await supabase.from("post_likes").delete().eq("post_id", postId).eq("user_id", user.id);
-  return error ? fail("Não foi possível registrar a curtida.") : { ok: true };
+  if (error) return fail("Não foi possível atualizar a curtida. Tente novamente.");
+  revalidatePath(`/p/${postId}`);
+  revalidatePath("/inicio");
+  return { ok: true };
 }
 
 export async function toggleFollowAction(
@@ -197,6 +204,11 @@ export async function reportAction(_: ActionResult | null, fd: FormData): Promis
     details: fd.get("details") ?? "",
   });
   if (!parsed.success) return { ok: false, errors: flattenErrors(parsed.error) };
+  if (parsed.data.targetType === "event") {
+    await requireUser(`/eventos/${parsed.data.targetId}`);
+    const blocked = await featureBlockedMessage("events_enabled");
+    if (blocked) return fail(blocked);
+  }
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("reports").insert({
     reporter_id: user.id,

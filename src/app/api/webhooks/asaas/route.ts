@@ -1,3 +1,5 @@
+import { settle } from "@/features/ads/billing";
+import { serverEnv } from "@/lib/env.server";
 import { after, NextResponse } from "next/server";
 import { dispatchPendingEmails } from "@/server/email";
 import { applyTransferWebhook } from "@/server/payouts";
@@ -31,7 +33,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false }, { status: 503 });
   }
   try {
-    const result = await applyPaymentEvent(event);
+    if (serverEnv().APP_STAGE === "producao" && event.externalReference?.startsWith("ads:"))
+      return NextResponse.json({ ok: true, ignored: true });
+    const result = serverEnv().APP_STAGE !== "producao" && await settle(event) ? "ads" : await applyPaymentEvent(event);
     after(() => dispatchPendingEmails().catch(() => undefined));
     return NextResponse.json({ ok: true, result });
   } catch (e) {

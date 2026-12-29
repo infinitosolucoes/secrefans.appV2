@@ -7,8 +7,10 @@ import { after } from "next/server";
 import { z } from "zod";
 import { dispatchPendingEmails } from "@/server/email";
 import { requireRole, requireUser } from "@/server/auth/session";
-import { createServerSupabase } from "@/server/auth/supabase";
+import { createServerSupabase, createServiceSupabase } from "@/server/auth/supabase";
+import { VOICE_BUCKET, voicePath } from "./voice";
 import { UUID_RE } from "@/features/content/constants";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 export interface ChatResult {
   ok: boolean;
@@ -62,6 +64,9 @@ export async function sendMessageAction(input: unknown): Promise<ChatResult> {
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Mensagem inválida." };
   const d = parsed.data;
+  if (!PAID_FEATURES_ENABLED && d.priceCents !== null) {
+    return { ok: false, message: "Nesta versão, as mensagens são gratuitas." };
+  }
   const supabase = await createServerSupabase();
   const { error } = await supabase.rpc("send_message", {
     p_message_id: d.messageId,
@@ -89,10 +94,14 @@ const broadcastSchema = z.object({
 export async function sendBroadcastAction(
   input: unknown,
 ): Promise<ChatResult & { recipients?: number }> {
+  if (!PAID_FEATURES_ENABLED) return { ok: false, message: "Envio em massa indisponível." };
   await requireRole(["creator"], "/mensagens/massa");
   const parsed = broadcastSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Mensagem inválida." };
   const d = parsed.data;
+  if (!PAID_FEATURES_ENABLED && d.priceCents !== null) {
+    return { ok: false, message: "Nesta versão, as mensagens são gratuitas." };
+  }
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.rpc("send_broadcast", {
     p_broadcast_id: d.broadcastId,
@@ -120,26 +129,33 @@ export async function sendBroadcastAction(
   };
 }
 
-export async function markReadAction(conversationId: string): Promise<void> {
-  if (!UUID_RE.test(conversationId)) return;
-  await requireUser("/mensagens");
-  const supabase = await createServerSupabase();
-  await supabase.rpc("mark_conversation_read", { p_conversation_id: conversationId });
-}
-
 export async function deleteMessageAction(fd: FormData): Promise<void> {
-  await requireUser("/mensagens");
+  const me = await requireUser("/mensagens");
   const id = String(fd.get("messageId") ?? "");
   const conversationId = String(fd.get("conversationId") ?? "");
   if (!UUID_RE.test(id)) return;
   const supabase = await createServerSupabase();
-  await supabase.rpc("delete_message", { p_message_id: id });
+  const { error } = await supabase.rpc("delete_message", { p_message_id: id });
+  if (!error) {
+    const { data } = await supabase
+      .from("messages")
+      .select("conversation_id, voice_seconds")
+      .eq("id", id)
+      .eq("sender_id", me.id)
+      .maybeSingle();
+    if (data?.voice_seconds) {
+      await createServiceSupabase()
+        .storage.from(VOICE_BUCKET)
+        .remove([voicePath(me.id, data.conversation_id, id)]);
+    }
+  }
   if (UUID_RE.test(conversationId)) revalidatePath(`/mensagens/${conversationId}`);
 }
 
 export async function setDmPolicyAction(fd: FormData): Promise<void> {
   const user = await requireRole(["creator"], "/mensagens");
-  const policy = fd.get("policy") === "everyone" ? "everyone" : "subscribers";
+  const policy =
+    !PAID_FEATURES_ENABLED || fd.get("policy") === "everyone" ? "everyone" : "subscribers";
   const supabase = await createServerSupabase();
   await supabase.from("profiles").update({ dm_policy: policy }).eq("id", user.id);
   revalidatePath("/mensagens");

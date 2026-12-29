@@ -5,6 +5,8 @@ import {
   Banknote,
   Landmark,
   LayoutDashboard,
+  Megaphone,
+  MessagesSquare,
   Percent,
   ScrollText,
   Rocket,
@@ -22,12 +24,25 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaffMfa();
   const nav = [
+    {href:"/super-admin/publicidade",label:"Publicidade e lojas",icon:Megaphone,show:process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" && user.roles.includes("super_admin")},
     { href: "/super-admin", label: "Visão global", icon: LayoutDashboard, show: true },
     {
       href: "/super-admin/usuarios",
       label: "Usuários",
       icon: Users,
       show: hasPermission(user.roles, "users.read"),
+    },
+    {
+      href: "/super-admin/comunicados/suporte",
+      label: "Suporte",
+      icon: MessagesSquare,
+      show: hasPermission(user.roles, "support.manage"),
+    },
+    {
+      href: "/super-admin/comunicados",
+      label: "Comunicados",
+      icon: Megaphone,
+      show: hasPermission(user.roles, "announcements.send"),
     },
     {
       href: "/super-admin/verificacoes",
@@ -76,6 +91,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Configurações",
       icon: Settings,
       show: hasPermission(user.roles, "settings.read"),
+    },
+    {
+      href: "/super-admin/sofia",
+      label: "Sofia AI",
+      icon: Settings,
+      show: user.roles.includes("super_admin"),
     },
   ].filter((i) => i.show);
 

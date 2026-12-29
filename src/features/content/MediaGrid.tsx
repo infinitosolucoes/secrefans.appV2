@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Crown, Images, Lock, Play } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { formatMediaCount } from "./constants";
 import type { FeedPost } from "./queries";
 
@@ -22,7 +23,10 @@ export function MediaGrid({ posts }: { posts: FeedPost[] }) {
             <Link
               href={`/p/${p.id}`}
               aria-label={label}
-              className="relative block aspect-square overflow-hidden rounded-md border border-border bg-[radial-gradient(80%_80%_at_50%_35%,var(--brand-deep),var(--surface)_85%)]"
+              className={cn(
+                "relative block aspect-square overflow-hidden rounded-md border border-border bg-[radial-gradient(80%_80%_at_50%_35%,var(--brand-deep),var(--surface)_85%)]",
+                p.unlocked ? "claro:bg-surface-sunken claro:bg-none" : "claro:locked-preview",
+              )}
             >
               {thumb ? (
                 // eslint-disable-next-line @next/next/no-img-element -- URL assinada de curta duração

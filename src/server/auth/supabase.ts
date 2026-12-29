@@ -32,9 +32,10 @@ export async function createServerSupabase() {
  * Cliente service_role: ignora RLS. Uso restrito a operações de sistema já autorizadas no servidor.
  * Nunca usar para decidir acesso de usuário nem expor o resultado sem checagem de negócio.
  */
-export function createServiceSupabase() {
+export function createServiceSupabase(){return serviceFor<Database>()}
+export function serviceFor<T>() {
   const env = publicEnv();
-  return createClient<Database>(
+  return createClient<T>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     serverEnv().SUPABASE_SERVICE_ROLE_KEY,
     {

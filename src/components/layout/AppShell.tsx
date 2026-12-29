@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { AppVersionLink } from "@/features/releases/AppVersionLink";
+import { SofiaLauncher } from "@/features/sofia/SofiaChat";
+import { sofiaEnabled } from "@/server/sofia/access";
 import {
   ArrowRight,
   Bell,
   CalendarCheck,
+  CalendarDays,
   ChartNoAxesColumn,
   Compass,
   Crown,
@@ -26,19 +29,30 @@ import {
 import { buttonClasses } from "@/components/ui/Button";
 import { SearchPill } from "@/components/ui/brand";
 import { cn } from "@/lib/cn";
+import { isPaidPath, PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { Logo } from "./Logo";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { signOutAction } from "@/features/identity/actions";
 import { switchViewModeAction } from "@/features/identity/view-mode-actions";
 import type { SessionUser } from "@/server/auth/session";
 import { getUnreadTotal } from "@/features/messages/queries";
+import { RealtimeRefresher } from "@/features/messages/RealtimeRefresher";
+import { ChatPresence } from "@/features/messages/ChatPresence";
 import { getUnreadNotifications } from "@/features/notifications/queries";
+import { isFeatureEnabled } from "@/server/feature-flags";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
+const eventsNav = (studio: boolean): NavItem => ({
+  href: studio ? "/estudio/eventos" : "/eventos",
+  label: "Eventos",
+  icon: CalendarDays,
+});
 
 /** Visitante: menu do DS (Início, Explorar, Criadores, Assinaturas, Mensagens, Notificações). */
 const visitorNav: NavItem[] = [
   { href: "/descobrir", label: "Início", icon: House },
   { href: "/explorar", label: "Explorar", icon: Compass },
+  ...(process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" ? [{href:"/lojas",label:"Lojas",icon:Package}] : []),
   { href: "/criadores", label: "Criadores", icon: UserRound },
   { href: "/assinaturas", label: "Assinaturas", icon: CalendarCheck },
   { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
@@ -49,6 +63,7 @@ const visitorNav: NavItem[] = [
 const memberNav: NavItem[] = [
   { href: "/descobrir", label: "Início", icon: House },
   { href: "/explorar", label: "Explorar", icon: Compass },
+  ...(process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" ? [{href:"/lojas",label:"Lojas",icon:Package}] : []),
   { href: "/inicio", label: "Feed", icon: Flame },
   { href: "/biblioteca", label: "Biblioteca", icon: Package },
   { href: "/mensagens", label: "Mensagens", icon: MessageCircle },
@@ -67,7 +82,8 @@ const studioNav = (handle: string): NavItem[] => [
   { href: `/${handle}`, label: "Meu perfil público", icon: UserRound },
 ];
 
-const navFor = (user: SessionUser | null) => (user ? memberNav : visitorNav);
+const navFor = (user: SessionUser | null) =>
+  (user ? memberNav : visitorNav).filter((item) => PAID_FEATURES_ENABLED || !isPaidPath(item.href));
 const findNav = (items: NavItem[], href: string) => items.find((i) => i.href === href)!;
 
 const topLinks = [
@@ -145,17 +161,20 @@ function AccountMenu({ user, area }: { user: SessionUser; area: "app" | "studio"
           {roleLabel(user, area)}
         </span>
       </summary>
-      <div className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-border bg-surface-alt p-2 shadow-glow-sm">
+      <div className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-border bg-surface-alt p-2 shadow-glow-sm claro:bg-surface claro:shadow-elevated">
         <p className="truncate px-3 py-2 type-caption text-ink-muted">@{user.handle}</p>
+        {process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" && <Link href="/empresa" className={itemCls}><Package className="size-4"/> Área empresarial</Link>}
+        {process.env.NEXT_PUBLIC_SHOPPING_ENABLED==="true" && <Link href="/lojas" className={itemCls}><Package className="size-4"/> Lojas e cupons</Link>}
         <Link href="/conta/perfil" className={itemCls}>
           <UserRound className="size-4" aria-hidden /> Meu perfil
         </Link>
         <Link href="/conta/seguranca" className={itemCls}>
           <ShieldCheck className="size-4" aria-hidden /> Segurança
         </Link>
-        {isCreator && area !== "studio" && (
-          <Link href="/estudio" className={itemCls}>
-            <Sparkles className="size-4" aria-hidden /> Creator Studio
+        {area !== "studio" && (
+          <Link href={isCreator ? "/estudio" : "/estudio/verificacao"} className={itemCls}>
+            <Sparkles className="size-4" aria-hidden />
+            {isCreator ? "Creator Studio" : "Quero ser criador"}
           </Link>
         )}
         {user.isStaff && area !== "admin" && (
@@ -163,6 +182,9 @@ function AccountMenu({ user, area }: { user: SessionUser; area: "app" | "studio"
             <ShieldCheck className="size-4" aria-hidden /> Administração
           </Link>
         )}
+        <div className="mt-1 border-t border-border py-1">
+          <ThemeSwitch inline />
+        </div>
         <form action={signOutAction}>
           <button type="submit" className={itemCls}>
             <LogOut className="size-4" aria-hidden /> Sair
@@ -193,8 +215,8 @@ export function Topbar({
   unreadNotifications?: number;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="flex h-[73px] items-center gap-4 px-4 md:px-7 lg:gap-6">
+    <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur claro:bg-surface">
+      <div className="flex h-[73px] items-center gap-2 px-3 sm:gap-4 sm:px-4 md:px-7 lg:gap-6 claro:h-16">
         <Logo />
         {area === "studio" && <AreaPill>Studio</AreaPill>}
         {area === "admin" && <AreaPill>Super admin</AreaPill>}
@@ -225,7 +247,7 @@ export function Topbar({
             })}
           </nav>
         )}
-        <div className={cn("flex items-center gap-3", user ? "ml-auto" : "ml-auto lg:ml-0")}>
+        <div className={cn("flex items-center gap-1.5 sm:gap-3", user ? "ml-auto" : "ml-auto lg:ml-0")}>
           <Link
             href="/explorar"
             className={cn(buttonClasses("ghost", "sm"), "px-2 md:hidden")}
@@ -272,9 +294,10 @@ export function Topbar({
                   Entrar
                 </Link>
               </span>
+              <ThemeSwitch />
               <Link
                 href="/criar-conta"
-                className="inline-flex h-12 items-center rounded-pill bg-rosa-neon px-7 type-label font-bold text-on-accent shadow-glow-sm hover:brightness-110"
+                className="inline-flex h-12 items-center rounded-pill bg-rosa-neon px-3 type-label font-bold whitespace-nowrap text-on-accent shadow-glow-sm hover:brightness-110 max-[360px]:px-2 sm:px-7 claro:bg-accent"
               >
                 Criar conta
               </Link>
@@ -287,13 +310,15 @@ export function Topbar({
 }
 
 /** Card "Seja um criador" da sidebar: centralizado, coroa, texto curto e "Saiba mais →". */
-function BecomeCreatorCard({ user }: { user: SessionUser | null }) {
+export function BecomeCreatorCard({ user }: { user: SessionUser | null }) {
   return (
-    <div className="mt-5 rounded-lg border border-border bg-surface-alt px-4 py-5 text-center">
+    <div className="rounded-lg border border-border bg-surface-alt px-4 py-5 text-center claro:border-accent-soft claro:bg-accent-soft">
       <Crown className="mx-auto mb-3 size-8 text-accent" aria-hidden strokeWidth={1.6} />
       <p className="type-feature-title text-ink">Seja um criador</p>
       <p className="mx-auto mt-1 max-w-[180px] type-label font-normal text-ink-muted">
-        Monetize seu conteúdo com liberdade.
+        {PAID_FEATURES_ENABLED
+          ? "Monetize seu conteúdo com liberdade."
+          : "Compartilhe seu conteúdo com liberdade."}
       </p>
       <Link
         href={user ? "/estudio/verificacao" : "/criar-conta?perfil=criador"}
@@ -313,22 +338,27 @@ export function Sidebar({
   area = "app",
   unread = 0,
   unreadNotifications = 0,
+  showEvents = false,
 }: {
   user: SessionUser | null;
   active?: string;
   area?: "app" | "studio";
   unread?: number;
   unreadNotifications?: number;
+  showEvents?: boolean;
 }) {
   const studio = area === "studio" && user;
-  const items: NavItem[] = studio ? studioNav(user.handle) : [...navFor(user)];
+  const items = studio
+    ? studioNav(user.handle).filter((item) => PAID_FEATURES_ENABLED || !isPaidPath(item.href))
+    : navFor(user);
+  if (showEvents) items.splice(studio ? 3 : 2, 0, eventsNav(Boolean(studio)));
   if (!studio && user && (user.roles.includes("creator") || user.creatorIntent)) {
     items.push({ href: "/estudio", label: "Creator Studio", icon: Sparkles });
   }
   const isCreator = user?.roles.includes("creator") ?? false;
   return (
     <aside
-      className="hidden w-[250px] shrink-0 border-r border-border/50 px-4 py-6 md:block"
+      className="hidden w-[250px] shrink-0 border-r border-border/50 px-4 py-6 md:block claro:w-60 claro:border-transparent"
       aria-label="Navegação principal"
     >
       <div className="sticky top-24 flex flex-col gap-1">
@@ -343,7 +373,7 @@ export function Sidebar({
                 className={cn(
                   "flex items-center gap-4 rounded-md px-4 py-3 type-label",
                   isActive
-                    ? "bg-surface-alt font-bold text-ink"
+                    ? "bg-surface-alt font-bold text-ink claro:bg-accent-soft claro:text-accent-soft-text"
                     : "text-ink-muted hover:bg-surface-alt hover:text-ink",
                 )}
               >
@@ -369,16 +399,28 @@ export function Sidebar({
               <Plus className="size-4" aria-hidden />
               Nova publicação
             </Link>
-            <Link
-              href="/estudio/pacotes/novo"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-pill border border-border bg-surface-alt type-label font-bold text-ink hover:border-accent"
-            >
-              <Package className="size-4" aria-hidden />
-              Novo pacote
+            {PAID_FEATURES_ENABLED && (
+              <Link
+                href="/estudio/pacotes/novo"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-pill border border-border bg-surface-alt type-label font-bold text-ink hover:border-accent"
+              >
+                <Package className="size-4" aria-hidden />
+                Novo pacote
+              </Link>
+            )}
+          </div>
+        ) : user?.roles.includes("creator") ? (
+          <div className="mt-5 hidden claro:block">
+            <Link href="/estudio/publicar" className={buttonClasses("primary", "md", true)}>
+              <Plus className="size-4" aria-hidden /> Publicar
             </Link>
           </div>
         ) : (
-          !isCreator && <BecomeCreatorCard user={user} />
+          !isCreator && (
+            <div className={cn("mt-5", active === "/inicio" && "claro:hidden")}>
+              <BecomeCreatorCard user={user} />
+            </div>
+          )
         )}
         <div className="mt-4 px-4">
           <AppVersionLink />
@@ -394,39 +436,47 @@ function BottomNav({
   active,
   unread = 0,
   unreadNotifications = 0,
+  showEvents = false,
 }: {
   user: SessionUser | null;
   active?: string;
   unread?: number;
   unreadNotifications?: number;
+  showEvents?: boolean;
 }) {
   const showStudio = user && (user.roles.includes("creator") || user.creatorIntent);
   const nav = navFor(user);
+  const studioEvents = Boolean(user?.roles.includes("creator") && isStudioPath(active));
+  const notifications = findNav(nav, "/notificacoes");
   const items: NavItem[] = [
     user ? findNav(nav, "/inicio") : findNav(nav, "/descobrir"),
     findNav(nav, "/explorar"),
+    ...(showEvents ? [eventsNav(studioEvents)] : []),
     findNav(nav, "/mensagens"),
     showStudio
       ? { href: "/estudio", label: "Estúdio", icon: Sparkles }
-      : findNav(nav, "/notificacoes"),
+      : { ...notifications, label: showEvents ? "Alertas" : notifications.label },
     user
       ? { href: "/conta/perfil", label: "Perfil", icon: UserRound }
       : { href: "/entrar", label: "Entrar", icon: UserRound },
   ];
-  const isOn = (href: string) => (href === "/estudio" ? isStudioPath(active) : active === href);
+  const isOn = (href: string) =>
+    href === "/estudio"
+      ? isStudioPath(active) && !(showEvents && active === "/estudio/eventos")
+      : active === href;
   return (
     <nav
       aria-label="Navegação"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className={cn("grid", showEvents ? "grid-cols-6" : "grid-cols-5")}>
         {items.map(({ href, label, icon: Icon }) => (
           <li key={href}>
             <Link
               href={href}
               aria-current={isOn(href) ? "page" : undefined}
               className={cn(
-                "relative flex flex-col items-center gap-1 py-2 type-caption",
+                "relative flex h-14 flex-col items-center justify-center gap-1 type-caption",
                 isOn(href) ? "text-accent-text" : "text-ink-muted",
               )}
             >
@@ -477,34 +527,47 @@ function UnreadBadge({
 export async function AppShell({
   user,
   active,
+  chatContacts,
+  activeContact,
   children,
 }: {
   user: SessionUser | null;
   active?: string;
+  chatContacts?: string[];
+  activeContact?: string;
   children: React.ReactNode;
 }) {
-  let unread = 0;
-  let unreadNotifications = 0;
-  if (user) {
-    [unread, unreadNotifications] = await Promise.all([
-      getUnreadTotal(user.id).catch(() => 0),
-      getUnreadNotifications().catch(() => 0),
-    ]);
-  }
+  const [unread, unreadNotifications, showEvents] = await Promise.all([
+    user ? getUnreadTotal(user.id).catch(() => 0) : 0,
+    user ? getUnreadNotifications().catch(() => 0) : 0,
+    isFeatureEnabled("events_enabled"),
+  ]);
   const area = user?.roles.includes("creator") && isStudioPath(active) ? "studio" : "app";
+  const showSofia = user?.status === "active" &&
+    user.roles.some((role) => role === "fan" || role === "creator") &&
+    (!user.hasMfaFactor || user.aal === "aal2") &&
+    active !== "/estudio/sofia" && !active?.startsWith("/mensagens") && await sofiaEnabled();
   return (
     <>
+      {user && <RealtimeRefresher userId={user.id} inChat={active === "/mensagens"} />}
       <Topbar user={user} active={active} area={area} unreadNotifications={unreadNotifications} />
-      <div className="flex min-h-[calc(100dvh-73px)]">
+      <div className="flex min-h-[calc(100dvh-73px)] claro:min-h-[calc(100dvh-64px)] claro:bg-surface-alt">
         <Sidebar
           user={user}
           active={active}
           area={area}
           unread={unread}
           unreadNotifications={unreadNotifications}
+          showEvents={showEvents}
         />
-        <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:pb-12">
-          <div className="mx-auto max-w-[1240px]">{children}</div>
+        <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 pb-[calc(96px+env(safe-area-inset-bottom))] md:px-8 md:pb-12">
+          <div className="mx-auto max-w-[1240px]">
+            {user ? (
+              <ChatPresence key={user.id} contacts={chatContacts} activeContact={activeContact}>
+                {children}
+              </ChatPresence>
+            ) : children}
+          </div>
         </main>
       </div>
       <BottomNav
@@ -512,7 +575,9 @@ export async function AppShell({
         active={active}
         unread={unread}
         unreadNotifications={unreadNotifications}
+        showEvents={showEvents}
       />
+      {showSofia && <SofiaLauncher fan={area !== "studio"} />}
     </>
   );
 }
@@ -539,7 +604,10 @@ export function AuthSplitLayout({
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <section className="relative flex flex-col md:flex-[1_1_520px] justify-between gap-10 overflow-hidden border-b border-border bg-[radial-gradient(60%_70%_at_60%_45%,color-mix(in_srgb,var(--rosa-neon)_30%,transparent),transparent_70%)] px-6 py-8 md:border-r md:border-b-0 md:px-14 md:py-10">
-        <Logo />
+        <div className="flex flex-wrap items-center gap-2">
+          <Logo />
+          <ThemeSwitch inline />
+        </div>
         <div className="hidden max-w-[520px] flex-col gap-5 md:flex">
           <p className="type-tagline text-ink-muted">Conteúdo • Conexão • Liberdade</p>
           <p className="type-hero-italic-fluid text-ink uppercase">
@@ -547,8 +615,7 @@ export function AuthSplitLayout({
             <span className="text-accent-text">Seu conteúdo tem valor.</span>
           </p>
           <p className="text-[17px] leading-[26px] text-ink-muted">
-            Entre para descobrir criadores, assinar, comprar pacotes e conversar com quem você
-            admira.
+            Entre para descobrir criadores, acompanhar publicações e conversar com quem você admira.
           </p>
         </div>
         <p className="hidden origin-left -rotate-[5deg] type-script-fluid text-accent-text md:block">
@@ -596,8 +663,9 @@ export function AuthLayout({
 }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <div className="mb-10">
+      <div className="mb-10 flex flex-wrap items-center justify-center gap-2">
         <Logo />
+        <ThemeSwitch inline />
       </div>
       <main
         id="conteudo"

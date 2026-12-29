@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import { expect, type Page, type Route } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { TOTP } from "otpauth";
 
@@ -26,8 +27,17 @@ export async function login(page: Page, email: string, password = PASSWORD) {
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await page.waitForURL(/\/(inicio|estudio|super-admin|entrar\/codigo)/);
+  // Cada navegador simula um cliente distinto no limitador de login por IP.
+  const address = "10." + randomBytes(3).join(".");
+  const routeLogin = (route: Route) =>
+    route.fallback({ headers: { ...route.request().headers(), "x-forwarded-for": address } });
+  await page.route("**/entrar", routeLogin);
+  try {
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.waitForURL(/\/(inicio|estudio|super-admin|entrar\/codigo)/);
+  } finally {
+    await page.unroute("**/entrar", routeLogin);
+  }
 }
 
 export async function passMfa(page: Page) {
@@ -78,3 +88,10 @@ export const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+
+/** Resolve o CAPTCHA do cadastro como uma pessoa faria: marca a caixa e espera a verificação. */
+export async function solveSignupCaptcha(page: Page) {
+  const widget = page.locator("altcha-widget");
+  await widget.getByRole("checkbox").click();
+  await expect(widget.locator('input[name="altcha"]')).toHaveValue(/.+/, { timeout: 30_000 });
+}

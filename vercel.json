@@ -1,8 +1,25 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "test \"$APP_STAGE\" = hml || test \"$VERCEL_PROJECT_PRODUCTION_URL\" = secretfans-hml.vercel.app",
   "regions": ["gru1"],
+  "env": {
+    "ADS_ENABLED": "true",
+    "ADS_BILLING_ENABLED": "false"
+  },
+  "build": {
+    "env": {
+      "NEXT_PUBLIC_SHOPPING_ENABLED": "true",
+      "ADS_ENABLED": "true",
+      "ADS_BILLING_ENABLED": "false"
+    }
+  },
+  "functions": {
+    "src/app/api/sofia/chat/route.ts": { "supportsCancellation": true }
+  },
   "crons": [
+    { "path": "/api/cron/security", "schedule": "15 9 * * *" },
     { "path": "/api/cron/conciliar", "schedule": "0 9 * * *" },
-    { "path": "/api/cron/telegram", "schedule": "30 9 * * *" }
+    { "path": "/api/cron/telegram", "schedule": "30 9 * * *" },
+    { "path": "/api/cron/sofia", "schedule": "45 9 * * *" }
   ]
 }

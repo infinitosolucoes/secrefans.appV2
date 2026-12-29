@@ -60,7 +60,7 @@ export function buildTokensCss(file: TokensFile): string {
 
   const themeBlock = (selector: string, themeId: string) => {
     out.push(`${selector} {`);
-    out.push(`  color-scheme: ${themeId === "light" ? "light" : "dark"};`);
+    out.push(`  color-scheme: ${["light", "claro"].includes(themeId) ? "light" : "dark"};`);
     for (const t of file.color.tokens)
       out.push(`  --${t.name}: ${resolveColor(file.color, themeId, t.name)};`);
     if (themeId === defaultTheme.id) {

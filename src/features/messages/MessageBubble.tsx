@@ -7,6 +7,7 @@ import { formatBRL } from "@/features/content/constants";
 import { checkoutHref } from "@/features/commerce/constants";
 import { deleteMessageAction } from "./actions";
 import type { ChatMessage } from "./queries";
+import { MessageReceipt } from "./MessageReceipt";
 
 export function MessageBubble({
   message: m,
@@ -21,14 +22,29 @@ export function MessageBubble({
       <div
         className={cn(
           "flex max-w-[85%] flex-col gap-1 rounded-lg px-5 py-3 md:max-w-[70%]",
-          m.mine ? "bg-rosa-neon text-white" : "border border-border bg-surface-alt text-ink",
+          m.mine
+            ? "bg-rosa-neon text-white claro:bg-accent"
+            : "border border-border bg-surface-alt text-ink claro:bg-surface",
         )}
       >
         {m.deleted ? (
           <p className="type-body italic opacity-70">Mensagem apagada</p>
         ) : (
           <>
-            {m.body && <p className="whitespace-pre-line type-body">{m.body}</p>}
+            {m.voiceSeconds ? (
+              <div className="grid min-w-0 gap-1">
+                <audio
+                  controls
+                  preload="none"
+                  aria-label="Mensagem de voz"
+                  className="h-11 w-72 max-w-full"
+                  src={`/api/mensagens/audio/${m.id}`}
+                />
+                <span className="type-caption">{m.body}</span>
+              </div>
+            ) : (
+              m.body && <p className="whitespace-pre-line type-body">{m.body}</p>
+            )}
             {m.media.length > 0 && (
               <div className={cn("grid gap-2", m.media.length > 1 && "grid-cols-2")}>
                 {m.media.map((x, i) =>
@@ -80,10 +96,11 @@ export function MessageBubble({
         <div
           className={cn(
             "flex items-center justify-end gap-2 type-caption",
-            m.mine ? "text-white/80" : "text-ink-muted",
+            m.mine ? "text-white/80 claro:text-white" : "text-ink-muted",
           )}
         >
           <time dateTime={m.createdAt}>{formatRelative(m.createdAt)}</time>
+          <MessageReceipt status={m.receipt} bubble />
           {paid && !m.mine && m.unlocked && <span>· desbloqueada</span>}
           {m.mine && !m.deleted && (
             <form action={deleteMessageAction}>

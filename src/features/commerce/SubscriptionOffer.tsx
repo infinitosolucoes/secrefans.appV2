@@ -17,12 +17,14 @@ export function SubscriptionOffer({
   avatarPath,
   options,
   subscription,
+  mobileAction = false,
 }: {
   creatorId: string;
   name: string;
   avatarPath: string | null;
   options: SubscriptionOption[];
   subscription: { status: string; currentPeriodEnd: string } | null;
+  mobileAction?: boolean;
 }) {
   if (options.length === 0) return null;
   const monthly = options.find((o) => o.months === 1) ?? options[0]!;
@@ -31,16 +33,18 @@ export function SubscriptionOffer({
   const href = (months: number, usePromo: boolean) =>
     `${checkoutHref("assinatura", creatorId)}&plano=${months}:${usePromo ? 1 : 0}`;
   const per = (m: number) => (m === 1 ? "mês" : `${m} meses`);
+  const actionPlan = promoOpt ?? monthly;
+  const actionPrice = promo?.priceCents ?? actionPlan.regularCents;
 
   return (
     <section
       aria-label="Assinatura"
-      className="flex flex-col gap-4 rounded-lg border border-accent bg-surface-alt p-6 shadow-glow-sm"
+      className="flex flex-col gap-4 rounded-lg border border-accent bg-surface-alt p-6 shadow-glow-sm claro:border-border claro:bg-surface claro:p-4 claro:shadow-card"
     >
       <p className="type-label text-ink-muted">Assinatura</p>
       <p className="flex items-baseline gap-2 text-[40px] leading-[44px] font-extrabold text-accent-text">
         {formatBRL(monthly.regularCents)}
-        <span className="type-label font-normal text-ink-muted">/mês</span>
+        <span className="type-label font-normal text-ink-muted">/{per(monthly.months)}</span>
       </p>
       {subscription && (
         <div className="flex flex-col gap-1">
@@ -114,7 +118,7 @@ export function SubscriptionOffer({
               <li key={o.months}>
                 <Link
                   href={href(o.months, false)}
-                  className="flex items-center justify-between gap-3 rounded-pill bg-accent px-5 py-3 type-label font-semibold text-white transition hover:opacity-90"
+                  className="flex items-center justify-between gap-3 rounded-pill bg-accent px-5 py-3 type-label font-semibold text-white transition hover:opacity-90 claro:min-h-11 claro:border claro:border-border-strong claro:bg-surface claro:px-3 claro:text-ink claro:hover:bg-accent-soft"
                 >
                   <span>
                     {PERIOD_LABEL[o.months]}
@@ -131,6 +135,16 @@ export function SubscriptionOffer({
       <p className="type-caption text-ink-muted">
         Renovação mensal automática. PPV e pacotes são vendidos à parte.
       </p>
+      {mobileAction && !subscription && (
+        <div className="fixed inset-x-0 bottom-[calc(57px+env(safe-area-inset-bottom))] z-20 border-t border-border bg-surface px-4 py-2 md:hidden">
+          <Link
+            href={href(actionPlan.months, Boolean(promo))}
+            className={buttonClasses("primary", "md", true)}
+          >
+            Assinar por {formatBRL(actionPrice)}/{per(actionPlan.months)}
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

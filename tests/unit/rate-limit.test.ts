@@ -36,6 +36,27 @@ describe("rate limit com Upstash", () => {
     });
   });
 
+  it("separa os contadores de produção e homologação no mesmo Redis", async () => {
+    const { cfg, calls } = fakeUpstash();
+    for (const project of ["prd", "hml"]) {
+      const config = upstashFromEnv({
+        KV_REST_API_URL: cfg.url,
+        KV_REST_API_TOKEN: cfg.token,
+        VERCEL_PROJECT_ID: project,
+        VERCEL_ENV: "production",
+      } as unknown as NodeJS.ProcessEnv);
+      const shared = { ...cfg, ...config };
+      expect((await upstashHit(shared, "signin:test", 1, 60_000, 0)).allowed).toBe(true);
+      expect((await upstashHit(shared, "signin:test", 1, 60_000, 0)).allowed).toBe(false);
+    }
+    expect(calls[0]).toMatchObject({
+      cmds: [
+        ["INCR", "rl:prd:production:signin:test:0"],
+        ["PEXPIRE", "rl:prd:production:signin:test:0", "60000"],
+      ],
+    });
+  });
+
   it("conta na janela atual, bloqueia acima do limite e libera na janela seguinte", async () => {
     const { cfg, calls } = fakeUpstash();
     const t0 = 1_800_000_000_000; // início exato de uma janela de 60 s

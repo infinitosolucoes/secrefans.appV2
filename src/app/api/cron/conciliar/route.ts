@@ -1,3 +1,4 @@
+import { reconcileAds } from "@/features/ads/billing";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { serverEnv } from "@/lib/env.server";
@@ -31,13 +32,21 @@ export async function GET(request: Request) {
   const auth = request.headers.get("authorization") ?? "";
   if (!secret || !timingSafeEqual(sha(auth), sha(`Bearer ${secret}`)))
     return NextResponse.json({ ok: false }, { status: 401 });
-  if (activeProviderName() !== "asaas") return NextResponse.json({ ok: true, skipped: true });
+  const db = createServiceSupabase();
+  const { error: cleanupError } = await db
+    .from("audience_age_checks")
+    .delete()
+    .lt("expires_at", new Date().toISOString());
+  if (cleanupError && cleanupError.code !== "PGRST205") {
+    reportError("cron.conciliar.maioridade", cleanupError);
+  }
+  await reconcileAds().catch((e)=>reportError("cron.ads",e));
+  if (activeProviderName() !== "asaas") return NextResponse.json({ ok: true, skippedCreatorPayments: true });
 
   const cancellationRun = reconcileSubscriptionCancellations().catch((e) => {
     reportError("cron.conciliar.cancelamentos", e);
     return null;
   });
-  const db = createServiceSupabase();
   const asaas = getAsaasProvider();
   const now = Date.now();
   const [{ data: pending }, { data: overdue }, { data: paid }] = await Promise.all([

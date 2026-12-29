@@ -1,11 +1,20 @@
 "use server";
 
+import { readAudienceAgeStatus } from "@/features/age-gate/status";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createServerSupabase } from "@/server/auth/supabase";
+import { headers } from "next/headers";
+import { emailDomainStatus } from "@/server/security/emailDomain";
+import { isDisposableEmail } from "./disposable";
+import { serverEnv } from "@/lib/env.server";
+import { signupSignature } from "@/server/security/signupCaptcha";
+import { createServiceSupabase, createServerSupabase } from "@/server/auth/supabase";
 import { getSessionUser } from "@/server/auth/session";
-import { checkAuthRateLimit } from "@/server/security/rateLimit";
+import { signal } from "@/server/security/signals";
+import { checkAuthRateLimit, clientIp } from "@/server/security/rateLimit";
 import { publicEnv } from "@/lib/env";
+import { SITE_HOST, SITE_ORIGIN } from "@/lib/seo";
+import { approvedSignupProof } from "@/server/age-verification/proof";
 import {
   CONSENT_VERSION,
   flattenErrors,
@@ -28,6 +37,17 @@ export interface FormState {
 const formValues = (fd: FormData, keys: string[]) =>
   Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")]));
 
+async function authCallbackUrl(next: "/empresa" | "/inicio" | "/estudio/verificacao" | "/redefinir-senha") {
+  const host = (await headers()).get("host");
+  // The PKCE verifier cookie belongs to the host that starts the email flow.
+  const origin = host === SITE_HOST ? SITE_ORIGIN : publicEnv().NEXT_PUBLIC_SITE_URL;
+  // The official domains allow the existing signup callback with next=/inicio.
+  // After PKCE, the callback routes a business signup to its onboarding screen.
+  const official = origin === SITE_ORIGIN;
+  const destination = official && next === "/empresa" ? "/inicio" : next;
+  return `${origin}/auth/callback?next=${destination}`;
+}
+
 export async function signUpAction(_: FormState, fd: FormData): Promise<FormState> {
   const values = formValues(fd, ["email", "handle", "displayName", "intent"]);
   const limited = await checkAuthRateLimit("signup");
@@ -36,28 +56,66 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
   const parsed = signUpSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { errors: flattenErrors(parsed.error), values };
   const input = parsed.data;
+  if (isDisposableEmail(input.email)) {
+    return { errors: { email: "Use um e-mail permanente para criar sua conta." }, values };
+  }
+  const signature = await signupSignature(fd.get("altcha"), serverEnv().SUPABASE_SERVICE_ROLE_KEY);
+  if (!signature) return { message: "Confirme o CAPTCHA para continuar.", values };
 
   const supabase = await createServerSupabase();
+  if(input.intent==="business" && process.env.NEXT_PUBLIC_SHOPPING_ENABLED!=="true") return {message:"Cadastro empresarial indisponível.",values};
+  const ageState = await readAudienceAgeStatus(supabase);
+  const ageProof = ageState === "required" ? await approvedSignupProof() : null;
+  if (ageState !== "off" && !ageProof) {
+    return {
+      message: "Verifique sua idade antes de criar a conta. Atualize a página para continuar.",
+      values,
+    };
+  }
   const { data: available } = await supabase.rpc("handle_available", { p_handle: input.handle });
   if (!available) return { errors: { handle: "Este nome de usuário já está em uso." }, values };
 
+  const labels = input.email.slice(input.email.lastIndexOf("@") + 1).toLowerCase().split(".");
+  const { data: blocked, error: lookupError } = await createServiceSupabase().rpc("sf_domain_blocked", {
+    p_domains: labels.slice(0, -1).map((_, i) => labels.slice(i).join(".")),
+  });
+  if (lookupError) return { message: "Não foi possível validar o e-mail. Tente novamente.", values };
+  if (blocked) return { errors: { email: "Use um e-mail permanente para criar sua conta." }, values };
+  const domain = await emailDomainStatus(input.email);
+  if (domain === "invalid") {
+    return { errors: { email: "Este domínio não recebe e-mails. Confira o endereço digitado." }, values };
+  }
+  if (domain === "retry") {
+    return { message: "Não foi possível verificar o domínio do e-mail agora. Tente novamente em instantes.", values };
+  }
+
   const consents = [
-    { type: "terms", version: CONSENT_VERSION },
-    { type: "privacy", version: CONSENT_VERSION },
+    { type: "terms", version: input.termsVersion },
+    { type: "privacy", version: input.privacyVersion },
     { type: "age_18", version: CONSENT_VERSION },
     ...(input.marketing ? [{ type: "marketing", version: CONSENT_VERSION }] : []),
   ];
+
+  const { data: ticket, error: claimError } = await createServiceSupabase().rpc("claim_signup_captcha", {
+    p_signature: signature, p_email: input.email,
+  });
+  if (claimError || !ticket) return { message: "Refaça o CAPTCHA e tente novamente.", values };
 
   const { error } = await supabase.auth.signUp({
     email: input.email,
     password: input.password,
     options: {
-      emailRedirectTo: `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=${input.intent === "creator" ? "/estudio/verificacao" : "/inicio"}`,
+      emailRedirectTo: await authCallbackUrl(
+        input.intent === "business" ? "/empresa" : input.intent === "creator" ? "/estudio/verificacao" : "/inicio",
+      ),
       data: {
+        signup_ticket: ticket,
         handle: input.handle,
         display_name: input.displayName,
+        business_intent: input.intent === "business",
         creator_intent: input.intent === "creator",
         consents,
+        ...(ageProof ? { audience_age_proof: ageProof } : {}),
       },
     },
   });
@@ -70,6 +128,7 @@ export async function signUpAction(_: FormState, fd: FormData): Promise<FormStat
       values,
     };
   }
+  await signal("signup", await clientIp());
   // Resposta idêntica para e-mail novo ou já cadastrado (evita enumeração de contas).
   redirect(`/confirmar-email?email=${encodeURIComponent(input.email)}`);
 }
@@ -88,6 +147,7 @@ export async function signInAction(_: FormState, fd: FormData): Promise<FormStat
     password: parsed.data.password,
   });
   if (error) {
+    await signal("login_failed", await clientIp());
     const message =
       error.code === "email_not_confirmed"
         ? "Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada."
@@ -112,7 +172,7 @@ export async function forgotPasswordAction(_: FormState, fd: FormData): Promise<
 
   const supabase = await createServerSupabase();
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/callback?next=/redefinir-senha`,
+    redirectTo: await authCallbackUrl("/redefinir-senha"),
   });
   return {
     ok: true,

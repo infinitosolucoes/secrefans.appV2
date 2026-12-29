@@ -1,4 +1,6 @@
 import "server-only";
+import { RedisError, redisHttpError, redisReason, type RedisReason } from "./redisDiagnostics";
+import { redisUnavailable, signal } from "./signals";
 import { headers } from "next/headers";
 
 /**
@@ -43,6 +45,7 @@ export function createMemoryRateLimiter(
 export interface UpstashConfig {
   url: string;
   token: string;
+  namespace?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -50,7 +53,14 @@ export interface UpstashConfig {
 export function upstashFromEnv(env = process.env): UpstashConfig | null {
   const url = env.UPSTASH_REDIS_REST_URL || env.KV_REST_API_URL;
   const token = env.UPSTASH_REDIS_REST_TOKEN || env.KV_REST_API_TOKEN;
-  return url && token ? { url: url.replace(/\/$/, ""), token } : null;
+  if (!url || !token) return null;
+  // Produção e homologação usam a mesma instância. O escopo inclui a sonda do painel.
+  const namespace = env.VERCEL_PROJECT_ID || env.APP_STAGE;
+  return {
+    url: url.replace(/\/$/, ""),
+    token,
+    ...(namespace && { namespace: `${namespace}:${env.VERCEL_ENV || "local"}` }),
+  };
 }
 
 /** Janela fixa no Redis: INCR na chave da janela atual + expiração do tamanho da janela. */
@@ -62,7 +72,8 @@ export async function upstashHit(
   now = Date.now(),
 ): Promise<RateLimitResult> {
   const windowIndex = Math.floor(now / windowMs);
-  const redisKey = `rl:${key}:${windowIndex}`;
+  const prefix = cfg.namespace ? `rl:${cfg.namespace}` : "rl";
+  const redisKey = `${prefix}:${key}:${windowIndex}`;
   const res = await (cfg.fetchImpl ?? fetch)(`${cfg.url}/pipeline`, {
     method: "POST",
     headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
@@ -73,10 +84,24 @@ export async function upstashHit(
     signal: AbortSignal.timeout(1500),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`upstash ${res.status}`);
+  if (!res.ok) throw redisHttpError(res.status);
   const data = (await res.json()) as Array<{ result?: number; error?: string }>;
-  const count = Number(data[0]?.result);
-  if (!Number.isFinite(count)) throw new Error("upstash: resposta inválida");
+  if (!Array.isArray(data) || data.length !== 2) throw new RedisError("response");
+  for (const entry of data) {
+    if (!entry?.error) continue;
+    if (/NOAUTH|WRONGPASS|NOPERM|unauthorized|forbidden/i.test(entry.error))
+      throw new RedisError("auth");
+    if (/quota|limit exceeded|exceeded.*limit/i.test(entry.error)) throw new RedisError("quota");
+    throw new RedisError("response");
+  }
+  const count = data[0]?.result;
+  if (
+    data[1]?.result !== 1 ||
+    typeof count !== "number" ||
+    !Number.isSafeInteger(count) ||
+    count < 1
+  )
+    throw new RedisError("response");
   const resetAt = (windowIndex + 1) * windowMs;
   return {
     allowed: count <= limit,
@@ -84,8 +109,20 @@ export async function upstashHit(
   };
 }
 
+/** Exercita INCR e PEXPIRE sem tocar nas chaves dos usuários. */
+export async function probeRedis(cfg = upstashFromEnv()): Promise<RedisReason | null> {
+  if (!cfg) return "config";
+  try {
+    await upstashHit(cfg, "health:admin", Number.MAX_SAFE_INTEGER, 60_000);
+    return null;
+  } catch (error) {
+    return redisReason(error);
+  }
+}
+
 const POLICIES = {
   signup: { limit: 10, windowMs: 60_000 },
+  age_verification: { limit: 6, windowMs: 15 * 60_000 },
   signin: { limit: 10, windowMs: 60_000 },
   forgot: { limit: 10, windowMs: 60_000 },
   checkout: { limit: 20, windowMs: 60_000 },
@@ -117,13 +154,15 @@ export async function hitRateLimit(
   const { limit, windowMs } = POLICIES[action];
   const key = `${action}:${subject}`;
   const cfg = upstashFromEnv();
+  let reason: RedisReason = "config";
   if (cfg) {
     try {
       return await upstashHit(cfg, key, limit, windowMs);
-    } catch {
-      // Upstash fora do ar: segue com a memória desta instância.
+    } catch (error) {
+      reason = redisReason(error);
     }
   }
+  if (process.env.VERCEL_ENV === "production") await redisUnavailable(reason);
   return memoryFor(action).hit(key);
 }
 
@@ -131,7 +170,9 @@ const tooMany = (s: number) => `Muitas tentativas. Tente novamente em ${s}s.`;
 
 /** Login, cadastro e senha: limite por IP. Retorna a mensagem de erro se excedeu. */
 export async function checkAuthRateLimit(action: "signup" | "signin" | "forgot") {
-  const r = await hitRateLimit(action, await clientIp());
+  const ip = await clientIp();
+  const r = await hitRateLimit(action, ip);
+  if (!r.allowed) await signal("auth_limit", ip);
   return r.allowed ? null : tooMany(r.retryAfterSeconds);
 }
 

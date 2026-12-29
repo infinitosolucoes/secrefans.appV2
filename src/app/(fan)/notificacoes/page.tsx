@@ -5,6 +5,7 @@ import {
   Bell,
   CalendarClock,
   Heart,
+  Megaphone,
   MessageSquare,
   ShieldCheck,
   CreditCard,
@@ -17,7 +18,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { Button, EmptyState, PageHeader } from "@/components/ui";
+import { Button, buttonClasses, EmptyState, PageHeader } from "@/components/ui";
+import { SUPPORT_PATH } from "@/features/support/constants";
 import { cn } from "@/lib/cn";
 import { formatRelative } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
@@ -42,6 +44,7 @@ const ICONS: Record<string, LucideIcon> = {
   comment: MessageSquare,
   verification: ShieldCheck,
   subscription_expiring: CalendarClock,
+  platform_announcement: Megaphone,
 };
 
 export default async function Page() {
@@ -56,13 +59,18 @@ export default async function Page() {
         title="Notificações"
         description="Vendas, mensagens, novos posts e avisos da sua conta."
         actions={
-          unread > 0 ? (
-            <form action={markAllNotificationsReadAction}>
-              <Button type="submit" variant="secondary" size="sm">
-                Marcar todas como lidas
-              </Button>
-            </form>
-          ) : undefined
+          <div className="flex flex-wrap gap-2">
+            <Link href={SUPPORT_PATH} className={buttonClasses("secondary", "sm")}>
+              Falar com o suporte
+            </Link>
+            {unread > 0 && (
+              <form action={markAllNotificationsReadAction}>
+                <Button type="submit" variant="secondary" size="sm">
+                  Marcar todas como lidas
+                </Button>
+              </form>
+            )}
+          </div>
         }
       />
       <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
@@ -76,38 +84,53 @@ export default async function Page() {
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface-alt">
               {items.map((n) => {
                 const Icon = ICONS[n.kind] ?? Bell;
-                return (
-                  <li key={n.id}>
-                    <Link
-                      href={n.link}
+                const isAnnouncement = n.kind === "platform_announcement";
+                const rowClass = cn("flex items-start gap-3 px-4 py-3", !n.read && "bg-surface");
+                const content = (
+                  <>
+                    <Icon
                       className={cn(
-                        "flex items-start gap-3 px-4 py-3 hover:bg-surface",
-                        !n.read && "bg-surface",
+                        "mt-0.5 size-5 shrink-0",
+                        n.read ? "text-ink-muted" : "text-accent",
                       )}
-                    >
-                      <Icon
+                      aria-hidden
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p
                         className={cn(
-                          "mt-0.5 size-5 shrink-0",
-                          n.read ? "text-ink-muted" : "text-accent",
+                          "type-label",
+                          isAnnouncement && "break-words",
+                          n.read ? "text-ink-muted" : "font-semibold text-ink",
                         )}
-                        aria-hidden
-                      />
-                      <div className="min-w-0 flex-1">
+                      >
+                        {n.title}
+                      </p>
+                      {n.body && (
                         <p
                           className={cn(
-                            "type-label",
-                            n.read ? "text-ink-muted" : "font-semibold text-ink",
+                            "type-caption text-ink-muted",
+                            isAnnouncement ? "mt-1 whitespace-pre-wrap break-words" : "truncate",
                           )}
                         >
-                          {n.title}
+                          {n.body}
                         </p>
-                        {n.body && <p className="truncate type-caption text-ink-muted">{n.body}</p>}
-                      </div>
-                      <time dateTime={n.createdAt} className="shrink-0 type-caption text-ink-muted">
-                        {formatRelative(n.createdAt)}
-                      </time>
-                      {!n.read && <span className="sr-only">(não lida)</span>}
-                    </Link>
+                      )}
+                    </div>
+                    <time dateTime={n.createdAt} className="shrink-0 type-caption text-ink-muted">
+                      {formatRelative(n.createdAt)}
+                    </time>
+                    {!n.read && <span className="sr-only">(não lida)</span>}
+                  </>
+                );
+                return (
+                  <li key={n.id}>
+                    {isAnnouncement ? (
+                      <div className={rowClass}>{content}</div>
+                    ) : (
+                      <Link href={n.link} className={cn(rowClass, "hover:bg-surface")}>
+                        {content}
+                      </Link>
+                    )}
                   </li>
                 );
               })}

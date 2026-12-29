@@ -1,9 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { USERS, confirmationLink, login, serviceClient } from "./helpers";
+import { LEGAL_DOCUMENT_VERSIONS } from "../../src/lib/legal-documents";
+import { USERS, confirmationLink, login, serviceClient, solveSignupCaptcha } from "./helpers";
 
 test("cadastro → confirmação de e-mail → sessão ativa com papel fan", async ({ page }) => {
   const stamp = Date.now();
-  const email = `novo${stamp}@secretfans.test`;
+  // O cadastro exige um domínio que receba e-mails (MX real); a mensagem só vai à caixa local de teste.
+  const email = `novo${stamp}@gmail.com`;
   await page.goto("/criar-conta");
   await page.getByLabel("Nome público").fill("Pessoa Nova");
   await page.getByLabel(/Nome de usuário/).fill(`novo${stamp}`.slice(0, 30));
@@ -11,6 +13,7 @@ test("cadastro → confirmação de e-mail → sessão ativa com papel fan", asy
   await page.getByLabel(/^Senha/).fill("Segura12345A");
   await page.getByLabel(/18 anos ou mais/).check();
   await page.getByLabel(/termos de uso/).check();
+  await solveSignupCaptcha(page);
   await page.getByRole("button", { name: "Criar conta" }).click();
 
   await page.waitForURL("**/confirmar-email**");
@@ -36,6 +39,18 @@ test("cadastro → confirmação de e-mail → sessão ativa com papel fan", asy
     .single();
   const { data: roles } = await db.from("user_roles").select("role").eq("user_id", profile!.id);
   expect(roles?.map((r) => r.role)).toEqual(["fan"]);
+
+  const { data: consents, error: consentError } = await db
+    .from("consent_records")
+    .select("consent_type, version, granted")
+    .eq("user_id", profile!.id)
+    .order("consent_type");
+  expect(consentError).toBeNull();
+  expect(consents).toEqual([
+    { consent_type: "age_18", version: "2026-11", granted: true },
+    { consent_type: "privacy", version: LEGAL_DOCUMENT_VERSIONS.privacy, granted: true },
+    { consent_type: "terms", version: LEGAL_DOCUMENT_VERSIONS.terms, granted: true },
+  ]);
 });
 
 test("cadastro valida maioridade e termos", async ({ page }) => {

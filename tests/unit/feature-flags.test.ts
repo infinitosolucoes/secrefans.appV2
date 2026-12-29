@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpc = vi.fn();
+const launch = vi.hoisted(() => ({ paid: true }));
 const requireStaffMfa = vi.fn(async () => ({ id: "admin" }));
 
 vi.mock("react", async (orig) => ({
@@ -9,6 +10,11 @@ vi.mock("react", async (orig) => ({
   cache: <T extends (...a: never[]) => unknown>(fn: T) => fn,
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/launch", () => ({
+  get PAID_FEATURES_ENABLED() {
+    return launch.paid;
+  },
+}));
 vi.mock("@/server/auth/session", () => ({ requireStaffMfa }));
 vi.mock("@/server/auth/supabase", () => ({ createServerSupabase: async () => ({ rpc }) }));
 
@@ -17,8 +23,19 @@ const { featureBlockedMessage, isFeatureEnabled, FEATURE_FLAGS } =
 const { setFeatureFlagAction } = await import("@/features/super-admin/flags-actions");
 
 beforeEach(() => {
+  launch.paid = true;
   rpc.mockReset();
   requireStaffMfa.mockClear();
+});
+
+it("desliga pagamentos e carteiras mesmo quando o banco ligou as flags", async () => {
+  launch.paid = false;
+  rpc.mockResolvedValue({
+    data: { payments_enabled: true, wallets: true, creator_publishing: true },
+  });
+  expect(await isFeatureEnabled("payments_enabled")).toBe(false);
+  expect(await isFeatureEnabled("wallets")).toBe(false);
+  expect(await isFeatureEnabled("creator_publishing")).toBe(true);
 });
 
 describe("feature flags", () => {

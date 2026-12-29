@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
+import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal-documents";
+import { SignupCaptcha } from "./SignupCaptcha";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import {
@@ -85,7 +88,7 @@ export function SignInForm({ next }: { next?: string }) {
   );
 }
 
-export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | "creator" }) {
+export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | "creator" | "business" }) {
   const [state, action] = useActionState(signUpAction, {});
   const intent = state.values?.intent || defaultIntent;
   return (
@@ -93,11 +96,20 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
       <FormMessage state={state} />
       <fieldset>
         <legend className="mb-2 type-label text-ink">Como você quer usar a Secretfans?</legend>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 [&>*:nth-child(3)]:col-span-2">
           {(
             [
-              ["fan", "Sou fã", "Assinar e comprar"],
-              ["creator", "Sou criador", "Publicar e vender"],
+              [
+                "fan",
+                "Sou fã",
+                PAID_FEATURES_ENABLED ? "Assinar e comprar" : "Acompanhar criadores",
+              ],
+              [
+                "creator",
+                "Sou criador",
+                PAID_FEATURES_ENABLED ? "Publicar e vender" : "Publicar conteúdo",
+              ],
+              ...(process.env.NEXT_PUBLIC_SHOPPING_ENABLED === "true" ? [["business","Loja ou anunciante","Divulgar minha marca"] as const] : []),
             ] as const
           ).map(([value, label, hint]) => (
             <RadioCard
@@ -153,7 +165,12 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
         <Checkbox name="age18" error={state.errors?.age18}>
           Declaro que tenho <strong className="text-ink">18 anos ou mais</strong>.
         </Checkbox>
-        <Checkbox name="terms" error={state.errors?.terms}>
+        <input type="hidden" name="termsVersion" value={LEGAL_DOCUMENT_VERSIONS.terms} />
+        <input type="hidden" name="privacyVersion" value={LEGAL_DOCUMENT_VERSIONS.privacy} />
+        <Checkbox
+          name="terms"
+          error={state.errors?.termsVersion ?? state.errors?.privacyVersion ?? state.errors?.terms}
+        >
           Li e aceito os{" "}
           <Link href="/termos" className="text-accent-text underline">
             termos de uso
@@ -166,6 +183,7 @@ export function SignUpForm({ defaultIntent = "fan" }: { defaultIntent?: "fan" | 
         </Checkbox>
         <Checkbox name="marketing">Quero receber novidades por e-mail (opcional).</Checkbox>
       </div>
+      <SignupCaptcha attempt={state} />
       <Submit>Criar conta</Submit>
       <p className="text-center type-caption text-ink-muted">
         Já tem conta?{" "}

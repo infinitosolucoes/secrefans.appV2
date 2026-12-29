@@ -128,7 +128,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   Não foi possível carregar os dados de pagamento agora. Tente atualizar a página.
                 </Alert>
               )}
-              <PendingOrderWatcher />
+              <PendingOrderWatcher
+                orderId={order.id}
+                retryCharge={order.method === "pix" ? !charge?.pix : !charge?.checkoutUrl}
+              />
             </>
           )}
 

@@ -77,7 +77,7 @@ export const REPORT_REASONS = [
 ] as const;
 
 export type ReportReason = (typeof REPORT_REASONS)[number]["value"];
-export type ReportTarget = "post" | "comment" | "profile";
+export type ReportTarget = "post" | "comment" | "profile" | "event";
 
 export const REPORT_REASON_LABEL = Object.fromEntries(
   REPORT_REASONS.map((r) => [r.value, r.label]),
@@ -86,11 +86,10 @@ export const REPORT_REASON_LABEL = Object.fromEntries(
 export const formatBRL = (cents: number | null | undefined) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format((cents ?? 0) / 100);
 
-/** URL pública de avatar/banner (buckets públicos, nomes aleatórios). */
+/** Endereço de imagem intermediado pelo controle de acesso da aplicação. */
 export function publicImageUrl(bucket: string, path: string | null | undefined): string | null {
   if (!path) return null;
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  return `${base}/storage/v1/object/public/${bucket}/${path}`;
+  return "/api/imagem/" + bucket + "/" + path.split("/").map(encodeURIComponent).join("/");
 }
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";

@@ -1,9 +1,18 @@
 import "server-only";
 import { cache } from "react";
 import { createServerSupabase } from "@/server/auth/supabase";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 /** Chaves de `feature_flags` que o código consulta. */
 export const FEATURE_FLAGS = {
+  events_enabled: {
+    label: "Eventos",
+    off: "Os eventos estão temporariamente indisponíveis.",
+  },
+  audience_age_verification: {
+    label: "Verificação de idade do público",
+    off: "A verificação de idade está temporariamente indisponível.",
+  },
   payments_enabled: {
     label: "Pagamentos",
     off: "Os pagamentos estão temporariamente indisponíveis. Tente novamente mais tarde.",
@@ -38,6 +47,7 @@ const loadFlags = cache(async (): Promise<Record<string, boolean>> => {
 });
 
 export async function isFeatureEnabled(key: FeatureFlagKey): Promise<boolean> {
+  if (!PAID_FEATURES_ENABLED && (key === "payments_enabled" || key === "wallets")) return false;
   return (await loadFlags())[key] === true;
 }
 

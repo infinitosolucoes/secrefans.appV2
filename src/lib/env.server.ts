@@ -28,7 +28,7 @@ const serverSchema = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   /** E-mails de notificação (Resend). Sem a chave, as notificações ficam só no site. */
   RESEND_API_KEY: z.string().min(10).optional(),
-  EMAIL_FROM: z.string().min(5).default("Secretfans <nao-responda@secretfans.app.br>"),
+  EMAIL_FROM: z.string().min(5).default("Secretfans <notify@secretfans.app.br>"),
 });
 
 export function serverEnv() {

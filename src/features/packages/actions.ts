@@ -83,6 +83,8 @@ const schema = (userId: string) =>
 
 export async function savePackageAction(input: unknown): Promise<PackageResult> {
   const user = await requireRole(["creator"], "/estudio/pacotes");
+  const commerceBlocked = await featureBlockedMessage("payments_enabled");
+  if (commerceBlocked) return { ok: false, message: commerceBlocked };
   const parsed = schema(user.id).safeParse(input);
   if (!parsed.success) return { ok: false, errors: flattenErrors(parsed.error) };
   const d = parsed.data;
@@ -130,7 +132,12 @@ export async function setPackageStatusAction(fd: FormData): Promise<void> {
   const id = String(fd.get("packageId") ?? "");
   const status = String(fd.get("status") ?? "");
   if (!UUID_RE.test(id) || (status !== "archived" && status !== "published")) return;
-  if (status === "published" && (await featureBlockedMessage("creator_publishing"))) return;
+  if (
+    status === "published" &&
+    ((await featureBlockedMessage("creator_publishing")) ||
+      (await featureBlockedMessage("payments_enabled")))
+  )
+    return;
   const supabase = await createServerSupabase();
   await supabase.rpc("set_package_status", { p_package_id: id, p_status: status });
   revalidatePath("/estudio/pacotes");

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEGAL_DOCUMENT_VERSIONS } from "@/lib/legal-documents";
 import {
   handleSchema,
   passwordSchema,
@@ -51,12 +52,18 @@ describe("signUpSchema", () => {
     intent: "fan",
     age18: "on",
     terms: "on",
+    termsVersion: LEGAL_DOCUMENT_VERSIONS.terms,
+    privacyVersion: LEGAL_DOCUMENT_VERSIONS.privacy,
   };
   it("aceita cadastro completo", () => expect(signUpSchema.safeParse(base).success).toBe(true));
   it("exige declaração de 18+", () =>
     expect(signUpSchema.safeParse({ ...base, age18: undefined }).success).toBe(false));
   it("exige aceite dos termos", () =>
     expect(signUpSchema.safeParse({ ...base, terms: undefined }).success).toBe(false));
+  it.each(["termsVersion", "privacyVersion"] as const)("exige a versão atual de %s", (field) => {
+    expect(signUpSchema.safeParse({ ...base, [field]: "2026-11" }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...base, [field]: undefined }).success).toBe(false);
+  });
   it("não aceita papel arbitrário como intenção", () =>
     expect(signUpSchema.safeParse({ ...base, intent: "super_admin" }).success).toBe(false));
 });

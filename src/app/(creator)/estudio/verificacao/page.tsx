@@ -6,6 +6,7 @@ import { AppealForm, VerificationForm } from "@/features/creators/VerificationFo
 import { requireUser } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
 import { formatDateTime } from "@/lib/format";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 
 export const metadata: Metadata = { title: "Verificação de criador" };
 
@@ -25,7 +26,11 @@ export default async function Page() {
       <PageHeader
         eyebrow="Creator Studio"
         title="Verificação de identidade"
-        description="Para publicar conteúdo e receber pagamentos, confirmamos sua identidade e maioridade. É obrigatório por lei e protege você e seus fãs."
+        description={
+          PAID_FEATURES_ENABLED
+            ? "Para publicar conteúdo e receber pagamentos, confirmamos sua identidade e maioridade."
+            : "Para publicar conteúdo, confirmamos sua identidade e maioridade."
+        }
       />
       {latest && (
         <Card className="mb-6">
@@ -51,7 +56,9 @@ export default async function Page() {
           )}
           {latest.status === "approved" && (
             <p className="mt-3 type-body text-ink-muted">
-              Tudo certo! Você já pode publicar, vender e sacar seus ganhos.
+              {PAID_FEATURES_ENABLED
+                ? "Tudo certo! Você já pode publicar, vender e sacar seus ganhos."
+                : "Tudo certo! Você já pode publicar fotos e vídeos pelo estúdio."}
             </p>
           )}
           {latest.status === "rejected" && <AppealForm verificationId={latest.id} />}

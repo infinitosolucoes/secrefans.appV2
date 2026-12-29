@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { BadgeCheck, Crown, Gift, Lock, LockOpen, MessageCircle } from "lucide-react";
 import { Avatar } from "@/components/domain/Avatar";
-import { Badge, buttonClasses } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { checkoutHref } from "@/features/commerce/constants";
 import { TipButton } from "@/features/commerce/TipModal";
 import { cn } from "@/lib/cn";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { formatRelative } from "@/lib/format";
 import { formatBRL, formatDuration, formatMediaCount, VISIBILITY_LABEL } from "./constants";
 import { LikeButton, ReportButton } from "./interactions";
@@ -63,7 +64,7 @@ export function LockedMedia({ post }: { post: FeedPost }) {
   const ppv = post.visibility === "ppv";
   const photos = post.mediaCount - post.videoCount;
   return (
-    <div className="relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-border bg-[radial-gradient(70%_80%_at_50%_30%,color-mix(in_srgb,var(--rosa-neon)_22%,var(--surface)),var(--surface)_88%)] p-6 text-center">
+    <div className="relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-border bg-[radial-gradient(70%_80%_at_50%_30%,color-mix(in_srgb,var(--rosa-neon)_22%,var(--surface)),var(--surface)_88%)] p-6 text-center claro:locked-preview">
       {ppv ? (
         <Lock className="size-6 text-accent" aria-hidden />
       ) : (
@@ -78,6 +79,7 @@ export function LockedMedia({ post }: { post: FeedPost }) {
           : "Assine o criador para ver esta publicação"}
       </p>
       <Link
+        prefetch={false}
         href={ppv ? checkoutHref("ppv", post.id) : checkoutHref("assinatura", post.creatorId)}
         className="mt-3 inline-flex h-11 items-center gap-2 rounded-pill bg-rosa-profundo px-6 type-label font-bold text-on-accent shadow-glow-sm hover:brightness-110 sm:absolute sm:bottom-5 sm:mt-0"
       >
@@ -104,17 +106,18 @@ export function PostCard({
   /** Quem está vendo: o próprio criador não vê o botão de mimo nos seus posts. */
   viewerId?: string | null;
 }) {
-  const canGift = viewerId !== post.creatorId;
+  const canGift = PAID_FEATURES_ENABLED && viewerId !== post.creatorId;
   const name = post.displayName || post.handle;
   const badgeTone = post.visibility === "free" ? "neutral" : "accent";
   return (
-    <article className="flex flex-col gap-3.5 rounded-lg border border-border bg-surface-alt p-4 md:p-5">
+    <article className="flex flex-col gap-3.5 rounded-lg border border-border bg-surface-alt p-4 md:p-5 claro:bg-surface claro:shadow-card">
       <header className="flex items-center gap-3">
-        <Link href={`/${post.handle}`} aria-hidden tabIndex={-1}>
+        <Link prefetch={false} href={`/${post.handle}`} aria-hidden tabIndex={-1}>
           <Avatar path={post.avatarPath} name={name} />
         </Link>
         <div className="min-w-0 flex-1">
           <Link
+            prefetch={false}
             href={`/${post.handle}`}
             className="flex items-center gap-1.5 type-body-strong text-ink hover:underline"
           >
@@ -159,6 +162,7 @@ export function PostCard({
         />
         {linkToPost ? (
           <Link
+            prefetch={false}
             href={`/p/${post.id}`}
             className="inline-flex min-h-11 items-center gap-2 rounded-pill px-3 type-label text-ink-muted hover:text-ink"
             aria-label={`${post.commentCount} comentários. Abrir publicação`}
@@ -185,6 +189,7 @@ export function PostCard({
             />
           ) : (
             <Link
+              prefetch={false}
               href={checkoutHref("mimo", post.creatorId)}
               className="inline-flex min-h-11 items-center gap-2 rounded-pill px-3 type-label text-ink-muted hover:text-accent-text"
               aria-label={`Enviar um mimo para ${name}`}

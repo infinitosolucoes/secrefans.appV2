@@ -12,6 +12,7 @@ import {
   type PostVisibility,
 } from "./constants";
 import { parsePriceToCents } from "./schemas";
+import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { savePostAction, type ActionResult } from "./actions";
 import { ATTESTATION_REQUIRED, ContentAttestation } from "./ContentAttestation";
 import { MediaPicker, type PickedFile } from "./MediaPicker";
@@ -124,17 +125,19 @@ export function Composer({ userId }: { userId: string }) {
       <fieldset>
         <legend className="mb-2 type-label text-ink">Quem pode ver</legend>
         <div className="grid gap-3 sm:grid-cols-3">
-          {VISIBILITY_OPTIONS.map((o) => (
-            <RadioCard
-              key={o.value}
-              name="visibility"
-              value={o.value}
-              title={o.label}
-              description={o.description}
-              checked={visibility === o.value}
-              onChange={() => setVisibility(o.value)}
-            />
-          ))}
+          {VISIBILITY_OPTIONS.filter((o) => PAID_FEATURES_ENABLED || o.value === "free").map(
+            (o) => (
+              <RadioCard
+                key={o.value}
+                name="visibility"
+                value={o.value}
+                title={o.label}
+                description={o.description}
+                checked={visibility === o.value}
+                onChange={() => setVisibility(o.value)}
+              />
+            ),
+          )}
         </div>
         {visibility !== "free" && (
           <p className="mt-3 type-caption text-ink-muted">
