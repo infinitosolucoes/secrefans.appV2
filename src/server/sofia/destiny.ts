@@ -23,13 +23,27 @@ export function chooseModel(ids: string[]) {
 
 let cached: { model: string; expires: number } | undefined;
 
-export async function destinyModel(signal: AbortSignal) {
+export async function destinyModel(signal: AbortSignal, selected = "auto") {
   const key = process.env.DESTINY_AI_API_KEY?.trim();
   if (!key) return undefined;
   const fixed = process.env.DESTINY_AI_MODEL?.trim();
   if (fixed && !/^[a-zA-Z0-9._-]{1,100}$/.test(fixed)) throw new Error("Invalid Destiny model");
-  if (cached && cached.expires > Date.now()) return cached.model;
   if (fixed) return fixed;
+  if (selected !== "auto") {
+    if (!priorities.some((pattern) => pattern.test(selected)))
+      throw new Error("Invalid Destiny model");
+    return selected;
+  }
+  if (cached && cached.expires > Date.now()) return cached.model;
+  const model = chooseModel(await destinyCatalog(signal));
+  console.info("sofia.destiny.model", model);
+  cached = { model, expires: Date.now() + 300000 };
+  return model;
+}
+
+export async function destinyCatalog(signal: AbortSignal) {
+  const key = process.env.DESTINY_AI_API_KEY?.trim();
+  if (!key) return [];
   const response = await fetch(baseURL + "/models", {
     headers: { Authorization: "Bearer " + key },
     cache: "no-store",
@@ -40,10 +54,12 @@ export async function destinyModel(signal: AbortSignal) {
     throw Object.assign(new Error("Destiny AI catalog unavailable"), {
       statusCode: response.status,
     });
-  const model = chooseModel(catalog.parse(await response.json()).data.map((item) => item.id));
-  console.info("sofia.destiny.model", model);
-  cached = { model, expires: Date.now() + 300000 };
-  return model;
+  const ids = catalog.parse(await response.json()).data.map((item) => item.id);
+  return [
+    ...new Set(
+      ids.filter((id) => id.length <= 100 && priorities.some((pattern) => pattern.test(id))),
+    ),
+  ].sort();
 }
 
 export function destinyProvider() {

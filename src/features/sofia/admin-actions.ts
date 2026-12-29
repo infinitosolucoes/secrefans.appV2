@@ -54,6 +54,7 @@ export async function saveSofiaSettings(
   });
   if (error) return { ok: false, message: "Não foi possível salvar as configurações da Sofia." };
   revalidatePath("/super-admin/sofia");
+  revalidatePath("/super-admin/finops");
   revalidatePath("/estudio", "layout");
   return { ok: true, message: "Configuração salva e registrada na auditoria." };
 }

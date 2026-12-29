@@ -31,7 +31,7 @@ export default async function Page() {
       : Promise.resolve(null),
   ]);
   const editable = (settings.data ?? []).filter((s) => isEditableSetting(s.key));
-  const fixed = (settings.data ?? []).filter((s) => !isEditableSetting(s.key));
+  const fixed = (settings.data ?? []).filter((s) => !isEditableSetting(s.key) && s.key !== "sofia_destiny_finops");
   const tg = telegram?.data;
 
   return (

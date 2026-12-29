@@ -112,6 +112,11 @@ export class TurnUsage {
   private cost = 0;
   private known = true;
   private priced = true;
+  private destiny?: { model: string; rate?: [number, number] };
+
+  setDestinyRate(model: string, rate?: [number, number]) {
+    this.destiny = { model, rate };
+  }
 
   add(model: string, usage: LanguageModelUsage | undefined) {
     if (usage?.inputTokens == null || usage.outputTokens == null) {
@@ -120,12 +125,16 @@ export class TurnUsage {
     }
     this.input += usage.inputTokens;
     this.output += usage.outputTokens;
-    if (!prices[model]) {
+    const rate = this.destiny
+      ? this.destiny.model === model
+        ? this.destiny.rate
+        : undefined
+      : prices[model];
+    if (!rate) {
       this.priced = false;
       return;
     }
-    this.cost +=
-      (usage.inputTokens * prices[model][0] + usage.outputTokens * prices[model][1]) / 1e6;
+    this.cost += (usage.inputTokens * rate[0] + usage.outputTokens * rate[1]) / 1e6;
   }
 
   snapshot() {

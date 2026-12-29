@@ -18,7 +18,9 @@ const field = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-
 export function SofiaSettings({
   config,
   configured,
+  destiny = false,
 }: {
+  destiny?: boolean;
   config: SofiaConfig;
   configured: boolean;
 }) {
@@ -30,12 +32,10 @@ export function SofiaSettings({
         para fãs e criadores
       </label>
       {!configured && (
-        <p className="text-sm text-ink-muted">
-          A credencial da IA está ausente neste ambiente.
-        </p>
+        <p className="text-sm text-ink-muted">A credencial da IA está ausente neste ambiente.</p>
       )}
-      <div className="grid gap-4 md:grid-cols-3">
-        <label className="space-y-1 text-sm">
+      <div className={destiny ? "grid gap-4 md:grid-cols-2" : "grid gap-4 md:grid-cols-3"}>
+        <label hidden={destiny} className="space-y-1 text-sm">
           Modelo padrão do AI Gateway
           <select name="model" defaultValue={config.model} className={field}>
             {SOFIA_MODELS.map(([value, label]) => (

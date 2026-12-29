@@ -98,6 +98,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       icon: Settings,
       show: user.roles.includes("super_admin"),
     },
+    {
+      href: "/super-admin/finops",
+      label: "FinOps da Sofia",
+      icon: Settings,
+      show: user.roles.includes("super_admin"),
+    },
   ].filter((i) => i.show);
 
   return (

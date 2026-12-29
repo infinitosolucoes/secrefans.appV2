@@ -1,4 +1,5 @@
 import { destinyModel } from "@/server/sofia/destiny";
+import { runtimePolicy, ratesFor } from "@/server/sofia/finops";
 import { after } from "next/server";
 import { PAID_FEATURES_ENABLED } from "@/lib/launch";
 import { z } from "zod";
@@ -123,7 +124,9 @@ export async function POST(request: Request) {
         let phase = "catalog";
         try {
           signal.throwIfAborted();
-          const destiny = await destinyModel(signal);
+          const policy = await runtimePolicy();
+          const destiny = await destinyModel(signal, policy?.model);
+          if (destiny) usage.setDestinyRate(destiny, ratesFor(policy, destiny));
           const modelOverride = destiny ?? sofiaModelOverride();
           const moderationModel = modelOverride ?? MODERATION_MODEL;
           const generationModel = modelOverride ?? setup.data.model;

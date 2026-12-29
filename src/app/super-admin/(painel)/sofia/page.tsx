@@ -3,7 +3,7 @@ import { inboxUrl } from "@/features/support/inbox";
 import { buttonClasses } from "@/components/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { overview } from "@/features/sofia/overview";
 import { SofiaSettings } from "@/features/sofia/SofiaSettings";
 import { requireStaffMfa } from "@/server/auth/session";
 import { createServerSupabase } from "@/server/auth/supabase";
@@ -14,28 +14,6 @@ export const metadata: Metadata = {
   title: "Sofia AI · Super Admin",
   robots: { index: false, follow: false },
 };
-
-const overview = z.object({
-  config: z.object({
-    enabled: z.boolean(),
-    model: z.string(),
-    daily_limit: z.number(),
-    max_output_tokens: z.number(),
-    prompt: z.string(),
-    prompt_version: z.number(),
-  }),
-  metrics: z.object({
-    attempts: z.number(),
-    complete: z.number(),
-    failed: z.number(),
-    blocked: z.number(),
-    cancelled: z.number(),
-    unknown_usage: z.number(),
-    input_tokens: z.number(),
-    output_tokens: z.number(),
-    estimated_cost: z.number(),
-  }),
-});
 
 export default async function SofiaAdminPage() {
   const user = await requireStaffMfa("settings.manage");
@@ -67,6 +45,9 @@ export default async function SofiaAdminPage() {
     <div className="space-y-6">
       <h1 className="type-feature-title text-ink">Sofia AI</h1>
       <nav className="flex flex-wrap gap-2" aria-label="Conversas de suporte">
+        <Link href="/super-admin/finops" className={buttonClasses("secondary", "sm")}>
+          FinOps, tokens e modelos
+        </Link>
         <Link href={inboxUrl("sofia")} className={buttonClasses("secondary", "sm")}>
           Respondidas pela Sofia
         </Link>
@@ -76,8 +57,7 @@ export default async function SofiaAdminPage() {
       </nav>
       {process.env.DESTINY_AI_API_KEY?.trim() ? (
         <p className="text-sm text-ink-muted">
-          Destiny AI para respostas e moderação. Modelo{" "}
-          {process.env.DESTINY_AI_MODEL?.trim() || "automático conforme o catálogo da conta"}.
+          Destiny AI para respostas e moderação. Consulte o modelo ativo em FinOps.
         </p>
       ) : (
         sofiaModelOverride() && (
@@ -86,7 +66,12 @@ export default async function SofiaAdminPage() {
           </p>
         )
       )}
-      <SofiaSettings key={JSON.stringify(config)} config={config} configured={sofiaConfigured()} />
+      <SofiaSettings
+        key={JSON.stringify(config)}
+        config={config}
+        configured={sofiaConfigured()}
+        destiny={!!process.env.DESTINY_AI_API_KEY?.trim()}
+      />
       <section aria-label="Uso nos últimos 30 dias">
         <h2 className="mb-3 font-semibold text-ink">Uso nos últimos 30 dias</h2>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
