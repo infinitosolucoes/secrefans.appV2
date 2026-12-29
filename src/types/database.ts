@@ -23,7 +23,145 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "admin_audit_logs": {
+            "ad_campaigns": {
+                  Row: {
+                    "alternate": string,"business_id": string,"context": string,"created_at": string | null,"days": number,"device": string,"hour_from": number,"hour_to": number,"id": string,"image": string,"note": string,"region": string,"slot": string,"starts": string,"status": string,"title": string,"url": string,"weekdays": (number)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alternate": string,"business_id": string,"context": string,"created_at"?: string | null,"days": number,"device": string,"hour_from": number,"hour_to": number,"id"?: string,"image": string,"note"?: string,"region": string,"slot": string,"starts": string,"status"?: string,"title": string,"url": string,"weekdays": (number)[]
+                  }
+                  Update: {
+                    "alternate"?: string,"business_id"?: string,"context"?: string,"created_at"?: string | null,"days"?: number,"device"?: string,"hour_from"?: number,"hour_to"?: number,"id"?: string,"image"?: string,"note"?: string,"region"?: string,"slot"?: string,"starts"?: string,"status"?: string,"title"?: string,"url"?: string,"weekdays"?: (number)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ad_campaigns_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ad_campaigns_slot_fkey"
+      columns: ["slot"]
+isOneToOne: false
+      referencedRelation: "ad_rates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ad_events": {
+                  Row: {
+                    "business_id": string,"created_at": string,"id": number,"kind": string,"target": string,"variant": string,"visitor": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"id"?: never,"kind": string,"target": string,"variant": string,"visitor": string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"id"?: never,"kind"?: string,"target"?: string,"variant"?: string,"visitor"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ad_events_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ad_log": {
+                  Row: {
+                    "action": string,"actor": string | null,"business_id": string | null,"created_at": string | null,"detail": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor"?: string | null,"business_id"?: string | null,"created_at"?: string | null,"detail": string,"id"?: string
+                  }
+                  Update: {
+                    "action"?: string,"actor"?: string | null,"business_id"?: string | null,"created_at"?: string | null,"detail"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ad_log_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ad_orders": {
+                  Row: {
+                    "allowance": number,"amount": number,"business_id": string,"campaign_id": string | null,"canceled": boolean | null,"charge": string | null,"created_at": string,"credit": number,"credit_source": string | null,"expires": string,"id": string,"invoice": string | null,"method": string,"paid_at": string | null,"pix": string | null,"rate": string,"status": string,"subscription": string | null,"valid_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allowance"?: number,"amount": number,"business_id": string,"campaign_id"?: string | null,"canceled"?: boolean | null,"charge"?: string | null,"created_at"?: string,"credit"?: number,"credit_source"?: string | null,"expires"?: string,"id"?: string,"invoice"?: string | null,"method": string,"paid_at"?: string | null,"pix"?: string | null,"rate": string,"status"?: string,"subscription"?: string | null,"valid_until"?: string | null
+                  }
+                  Update: {
+                    "allowance"?: number,"amount"?: number,"business_id"?: string,"campaign_id"?: string | null,"canceled"?: boolean | null,"charge"?: string | null,"created_at"?: string,"credit"?: number,"credit_source"?: string | null,"expires"?: string,"id"?: string,"invoice"?: string | null,"method"?: string,"paid_at"?: string | null,"pix"?: string | null,"rate"?: string,"status"?: string,"subscription"?: string | null,"valid_until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ad_orders_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ad_orders_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "ad_campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ad_orders_credit_source_fkey"
+      columns: ["credit_source"]
+isOneToOne: false
+      referencedRelation: "ad_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ad_orders_rate_fkey"
+      columns: ["rate"]
+isOneToOne: false
+      referencedRelation: "ad_rates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ad_partnerships": {
+                  Row: {
+                    "business_id": string,"created_at": string | null,"creator": string,"id": string,"proposal": string,"status": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string | null,"creator": string,"id"?: string,"proposal": string,"status"?: string | null
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string | null,"creator"?: string,"id"?: string,"proposal"?: string,"status"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ad_partnerships_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ad_rates": {
+                  Row: {
+                    "capacity": number,"coupons": number,"credit": number,"discount": number,"enabled": boolean,"id": string,"label": string,"prices": (number)[],"products": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "capacity"?: number,"coupons"?: number,"credit"?: number,"discount"?: number,"enabled"?: boolean,"id": string,"label": string,"prices": (number)[],"products"?: number
+                  }
+                  Update: {
+                    "capacity"?: number,"coupons"?: number,"credit"?: number,"discount"?: number,"enabled"?: boolean,"id"?: string,"label"?: string,"prices"?: (number)[],"products"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"admin_audit_logs": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"id": number,"metadata": NonNullable<Json>,"reason": string | null,"target_id": string | null,"target_type": string
                   }
@@ -61,6 +199,20 @@ export type Database = {
                   }
                   Update: {
                     "expires_at"?: string,"id"?: string,"provider_session"?: string | null,"return_path"?: string,"user_id"?: string | null,"verified_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"businesses": {
+                  Row: {
+                    "bio": string,"category": string,"cnpj": string,"contact": string,"cover": string,"created_at": string | null,"customer": string | null,"document": string,"id": string,"legal": string,"logo": string,"name": string,"note": string,"owner_id": string,"phone": string,"region": string,"site": string,"slug": string,"status": string,"storefront": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bio": string,"category": string,"cnpj": string,"contact": string,"cover": string,"created_at"?: string | null,"customer"?: string | null,"document": string,"id"?: string,"legal": string,"logo": string,"name": string,"note"?: string,"owner_id": string,"phone": string,"region": string,"site": string,"slug": string,"status"?: string,"storefront"?: boolean
+                  }
+                  Update: {
+                    "bio"?: string,"category"?: string,"cnpj"?: string,"contact"?: string,"cover"?: string,"created_at"?: string | null,"customer"?: string | null,"document"?: string,"id"?: string,"legal"?: string,"logo"?: string,"name"?: string,"note"?: string,"owner_id"?: string,"phone"?: string,"region"?: string,"site"?: string,"slug"?: string,"status"?: string,"storefront"?: boolean
                   }
                   Relationships: [
                     
@@ -223,14 +375,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "banner_id": string | null,"admission": string,"city": string | null,"description": string,"id": string,"modality": string,"online_url": string | null,"organizer_id": string,"starts_at": string,"status": string,"ticket_url": string | null,"time_zone": string,"title": string,"venue": string | null
+                    "admission": string,"banner_id": string | null,"city": string | null,"description": string,"id": string,"modality": string,"online_url": string | null,"organizer_id": string,"starts_at": string,"status": string,"ticket_url": string | null,"time_zone": string,"title": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "banner_id": string | null,"admission": string,"city"?: string | null,"description": string,"id"?: string,"modality": string,"online_url"?: string | null,"organizer_id": string,"starts_at": string,"status"?: string,"ticket_url"?: string | null,"time_zone": string,"title": string,"venue"?: string | null
+                    "admission": string,"banner_id"?: string | null,"city"?: string | null,"description": string,"id"?: string,"modality": string,"online_url"?: string | null,"organizer_id": string,"starts_at": string,"status"?: string,"ticket_url"?: string | null,"time_zone": string,"title": string,"venue"?: string | null
                   }
                   Update: {
-                    "banner_id"?: string | null,"admission"?: string,"city"?: string | null,"description"?: string,"id"?: string,"modality"?: string,"online_url"?: string | null,"organizer_id"?: string,"starts_at"?: string,"status"?: string,"ticket_url"?: string | null,"time_zone"?: string,"title"?: string,"venue"?: string | null
+                    "admission"?: string,"banner_id"?: string | null,"city"?: string | null,"description"?: string,"id"?: string,"modality"?: string,"online_url"?: string | null,"organizer_id"?: string,"starts_at"?: string,"status"?: string,"ticket_url"?: string | null,"time_zone"?: string,"title"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     {
@@ -727,6 +879,192 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"prd_ad_campaigns": {
+                  Row: {
+                    "alternate": string,"business_id": string,"context": string,"created_at": string | null,"days": number,"device": string,"hour_from": number,"hour_to": number,"id": string,"image": string,"note": string,"region": string,"slot": string,"starts": string,"status": string,"title": string,"url": string,"weekdays": (number)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alternate": string,"business_id": string,"context": string,"created_at"?: string | null,"days": number,"device": string,"hour_from": number,"hour_to": number,"id"?: string,"image": string,"note"?: string,"region": string,"slot": string,"starts": string,"status"?: string,"title": string,"url": string,"weekdays": (number)[]
+                  }
+                  Update: {
+                    "alternate"?: string,"business_id"?: string,"context"?: string,"created_at"?: string | null,"days"?: number,"device"?: string,"hour_from"?: number,"hour_to"?: number,"id"?: string,"image"?: string,"note"?: string,"region"?: string,"slot"?: string,"starts"?: string,"status"?: string,"title"?: string,"url"?: string,"weekdays"?: (number)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prd_ad_campaigns_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "prd_businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prd_ad_campaigns_slot_fkey"
+      columns: ["slot"]
+isOneToOne: false
+      referencedRelation: "prd_ad_rates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prd_ad_events": {
+                  Row: {
+                    "business_id": string,"created_at": string,"id": number,"kind": string,"target": string,"variant": string,"visitor": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"id"?: never,"kind": string,"target": string,"variant": string,"visitor": string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"id"?: never,"kind"?: string,"target"?: string,"variant"?: string,"visitor"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prd_ad_events_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "prd_businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prd_ad_log": {
+                  Row: {
+                    "action": string,"actor": string | null,"business_id": string | null,"created_at": string | null,"detail": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor"?: string | null,"business_id"?: string | null,"created_at"?: string | null,"detail": string,"id"?: string
+                  }
+                  Update: {
+                    "action"?: string,"actor"?: string | null,"business_id"?: string | null,"created_at"?: string | null,"detail"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prd_ad_log_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "prd_businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prd_ad_orders": {
+                  Row: {
+                    "allowance": number,"amount": number,"business_id": string,"campaign_id": string | null,"canceled": boolean | null,"charge": string | null,"created_at": string,"credit": number,"credit_source": string | null,"expires": string,"id": string,"invoice": string | null,"method": string,"paid_at": string | null,"pix": string | null,"rate": string,"status": string,"subscription": string | null,"valid_until": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allowance"?: number,"amount": number,"business_id": string,"campaign_id"?: string | null,"canceled"?: boolean | null,"charge"?: string | null,"created_at"?: string,"credit"?: number,"credit_source"?: string | null,"expires"?: string,"id"?: string,"invoice"?: string | null,"method": string,"paid_at"?: string | null,"pix"?: string | null,"rate": string,"status"?: string,"subscription"?: string | null,"valid_until"?: string | null
+                  }
+                  Update: {
+                    "allowance"?: number,"amount"?: number,"business_id"?: string,"campaign_id"?: string | null,"canceled"?: boolean | null,"charge"?: string | null,"created_at"?: string,"credit"?: number,"credit_source"?: string | null,"expires"?: string,"id"?: string,"invoice"?: string | null,"method"?: string,"paid_at"?: string | null,"pix"?: string | null,"rate"?: string,"status"?: string,"subscription"?: string | null,"valid_until"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prd_ad_orders_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "prd_businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prd_ad_orders_campaign_id_fkey"
+      columns: ["campaign_id"]
+isOneToOne: false
+      referencedRelation: "prd_ad_campaigns"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prd_ad_orders_credit_source_fkey"
+      columns: ["credit_source"]
+isOneToOne: false
+      referencedRelation: "prd_ad_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prd_ad_orders_rate_fkey"
+      columns: ["rate"]
+isOneToOne: false
+      referencedRelation: "prd_ad_rates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prd_ad_partnerships": {
+                  Row: {
+                    "business_id": string,"created_at": string | null,"creator": string,"id": string,"proposal": string,"status": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string | null,"creator": string,"id"?: string,"proposal": string,"status"?: string | null
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string | null,"creator"?: string,"id"?: string,"proposal"?: string,"status"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prd_ad_partnerships_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "prd_businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prd_ad_rates": {
+                  Row: {
+                    "capacity": number,"coupons": number,"credit": number,"discount": number,"enabled": boolean,"id": string,"label": string,"prices": (number)[],"products": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "capacity"?: number,"coupons"?: number,"credit"?: number,"discount"?: number,"enabled"?: boolean,"id": string,"label": string,"prices": (number)[],"products"?: number
+                  }
+                  Update: {
+                    "capacity"?: number,"coupons"?: number,"credit"?: number,"discount"?: number,"enabled"?: boolean,"id"?: string,"label"?: string,"prices"?: (number)[],"products"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"prd_businesses": {
+                  Row: {
+                    "bio": string,"category": string,"cnpj": string,"contact": string,"cover": string,"created_at": string | null,"customer": string | null,"document": string,"id": string,"legal": string,"logo": string,"name": string,"note": string,"owner_id": string,"phone": string,"region": string,"site": string,"slug": string,"status": string,"storefront": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bio": string,"category": string,"cnpj": string,"contact": string,"cover": string,"created_at"?: string | null,"customer"?: string | null,"document": string,"id"?: string,"legal": string,"logo": string,"name": string,"note"?: string,"owner_id": string,"phone": string,"region": string,"site": string,"slug": string,"status"?: string,"storefront"?: boolean
+                  }
+                  Update: {
+                    "bio"?: string,"category"?: string,"cnpj"?: string,"contact"?: string,"cover"?: string,"created_at"?: string | null,"customer"?: string | null,"document"?: string,"id"?: string,"legal"?: string,"logo"?: string,"name"?: string,"note"?: string,"owner_id"?: string,"phone"?: string,"region"?: string,"site"?: string,"slug"?: string,"status"?: string,"storefront"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"prd_shop_favorites": {
+                  Row: {
+                    "target": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "target": string,"user_id": string
+                  }
+                  Update: {
+                    "target"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"prd_shop_items": {
+                  Row: {
+                    "active": boolean,"business_id": string,"code": string,"created_at": string | null,"description": string,"ends": string | null,"id": string,"image": string,"kind": string,"price": number,"title": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"business_id": string,"code": string,"created_at"?: string | null,"description": string,"ends"?: string | null,"id"?: string,"image": string,"kind": string,"price": number,"title": string,"url": string
+                  }
+                  Update: {
+                    "active"?: boolean,"business_id"?: string,"code"?: string,"created_at"?: string | null,"description"?: string,"ends"?: string | null,"id"?: string,"image"?: string,"kind"?: string,"price"?: number,"title"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prd_shop_items_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "prd_businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pre_registrations": {
                   Row: {
                     "consented_at": string,"converted_user_id": string | null,"created_at": string | null,"email": string,"id": string,"imported_at": string | null,"imported_from": string | null,"instagram": string | null,"invited_at": string | null,"ip_hash": string | null,"lgpd_consent": boolean,"name": string,"profile_type": string,"referrer": string | null,"source": string | null,"utm_campaign": string | null,"utm_content": string | null,"utm_medium": string | null,"utm_source": string | null,"utm_term": string | null,"whatsapp": string | null
@@ -789,6 +1127,40 @@ isOneToOne: false
       referencedColumns: ["key"]
     }
                   ]
+                },"shop_favorites": {
+                  Row: {
+                    "target": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "target": string,"user_id": string
+                  }
+                  Update: {
+                    "target"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"shop_items": {
+                  Row: {
+                    "active": boolean,"business_id": string,"code": string,"created_at": string | null,"description": string,"ends": string | null,"id": string,"image": string,"kind": string,"price": number,"title": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"business_id": string,"code": string,"created_at"?: string | null,"description": string,"ends"?: string | null,"id"?: string,"image": string,"kind": string,"price": number,"title": string,"url": string
+                  }
+                  Update: {
+                    "active"?: boolean,"business_id"?: string,"code"?: string,"created_at"?: string | null,"description"?: string,"ends"?: string | null,"id"?: string,"image"?: string,"kind"?: string,"price"?: number,"title"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shop_items_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sofia_config": {
                   Row: {
                     "daily_limit": number,"enabled": boolean,"id": boolean,"max_output_tokens": number,"model": string,"prompt_version": number,"updated_at": string
@@ -847,7 +1219,7 @@ isOneToOne: false
                     "content"?: string,"id"?: never,"published"?: boolean,"source_path"?: string,"title"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"sofia_messages": {
                   Row: {
@@ -997,14 +1369,14 @@ isOneToOne: false
                   ]
                 },"support_messages": {
                   Row: {
-                    "body": string,"created_at": string,"from_staff": boolean,"from_sofia": boolean,"support_route": string | null,"id": string,"user_id": string
+                    "body": string,"created_at": string,"from_sofia": boolean,"from_staff": boolean,"id": string,"support_route": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"created_at"?: string,"from_staff": boolean,"from_sofia"?: boolean,"support_route"?: string | null,"id": string,"user_id": string
+                    "body": string,"created_at"?: string,"from_sofia"?: boolean,"from_staff": boolean,"id": string,"support_route"?: string | null,"user_id": string
                   }
                   Update: {
-                    "body"?: string,"created_at"?: string,"from_staff"?: boolean,"from_sofia"?: boolean,"support_route"?: string | null,"id"?: string,"user_id"?: string
+                    "body"?: string,"created_at"?: string,"from_sofia"?: boolean,"from_staff"?: boolean,"id"?: string,"support_route"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1242,6 +1614,58 @@ isOneToOne: true
             "accept_commission_rule":
 { Args: { "p_rule_id": string }; Returns: undefined
                            },
+"ad_book":
+{ Args: { "bid": string,"campaign": string,"pay": string,"placement": string }; Returns: {
+              "allowance": number,
+"amount": number,
+"business_id": string,
+"campaign_id": string | null,
+"canceled": boolean | null,
+"charge": string | null,
+"created_at": string,
+"credit": number,
+"credit_source": string | null,
+"expires": string,
+"id": string,
+"invoice": string | null,
+"method": string,
+"paid_at": string | null,
+"pix": string | null,
+"rate": string,
+"status": string,
+"subscription": string | null,
+"valid_until": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "ad_orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"ad_plan":
+{ Args: { "bid": string }; Returns: {
+              "capacity": number,
+"coupons": number,
+"credit": number,
+"discount": number,
+"enabled": boolean,
+"id": string,
+"label": string,
+"prices": (number)[],
+"products": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "ad_rates"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"ad_settle":
+{ Args: { "gross": number,"payment": string,"ref": string,"result": string,"sub": string }; Returns: string
+                           },
+"ad_track":
+{ Args: { "bid": string,"event": string,"item": string,"version": string,"who": string }; Returns: boolean
+                           },
 "admin_dashboard_counts":
 { Args: Record<PropertyKey, never>; Returns: {
               "audit_events_24h": number,"creators_total": number,"pending_verifications": number,"users_total": number
@@ -1256,6 +1680,9 @@ isOneToOne: true
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string }; Returns: {
               "created_at": string,"display_name": string,"email": string,"handle": string,"id": string,"roles": (Database["public"]['Enums']["app_role"])[],"status": Database["public"]['Enums']["account_status"],"total_count": number
             }[]
+                           },
+"admin_support_inbox":
+{ Args: { "p_filter": string,"p_page": number,"p_size": number }; Returns: Json
                            },
 "appeal_creator_verification":
 { Args: { "p_text": string,"p_verification_id": string }; Returns: undefined
@@ -1286,6 +1713,9 @@ isOneToOne: true
                            },
 "cancel_withdrawal":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"claim_signup_captcha":
+{ Args: { "p_email": string,"p_signature": string }; Returns: string
                            },
 "confirm_payment":
 { Args: { "p_event_id": string,"p_net_cents"?: number,"p_payload"?: Json,"p_provider": string,"p_provider_ref": string,"p_split_cents"?: number,"p_status": string }; Returns: string
@@ -1338,16 +1768,6 @@ isOneToOne: true
 "decide_commission_rule":
 { Args: { "p_approve": boolean,"p_reason": string,"p_rule_id": string }; Returns: undefined
                            },
-sf_pending_domains: { Args: Record<PropertyKey, never>; Returns: {domain:string;total:number}[] };
-sf_stage_domains: { Args: { p_domains:string[] }; Returns: undefined };
-sf_domain_blocked: { Args: { p_domains:string[] }; Returns: boolean };
-sf_review_domains: { Args: { p_domains:string[];p_state:string }; Returns: undefined };
-sf_redis_observe: { Args: { p_reason: string }; Returns: string | null };
-sf_security_signal: { Args: { p_kind: string; p_subject: string }; Returns: undefined };
-sf_security_feed: { Args: Record<PropertyKey, never>; Returns: {kind:string;subject:string;hits:number;last_seen:string}[] };
-sf_security_maintenance: { Args: Record<PropertyKey, never>; Returns: number };
-sf_claim_disposal: { Args: { p_hash: string }; Returns: {path:string}[] };
-claim_signup_captcha: { Args: { p_signature: string; p_email: string }; Returns: string | null };
 "decide_creator_verification":
 { Args: { "p_reason": string,"p_status": Database["public"]['Enums']["verification_status"],"p_verification_id": string }; Returns: undefined
                            },
@@ -1403,8 +1823,8 @@ claim_signup_captcha: { Args: { p_signature: string; p_email: string }; Returns:
                            },
 "events_for_moderation":
 { Args: { "p_event_ids": (string)[] }; Returns: {
-              "banner_id": string | null,
               "admission": string,
+"banner_id": string | null,
 "city": string | null,
 "description": string,
 "id": string,
@@ -1501,6 +1921,86 @@ claim_signup_captcha: { Args: { p_signature: string; p_email: string }; Returns:
               "duration_seconds": number,"height": number,"kind": string,"position": number,"poster_path": string,"storage_path": string,"width": number
             }[]
                            },
+"prd_ad_book":
+{ Args: { "bid": string,"campaign": string,"pay": string,"placement": string }; Returns: {
+              "allowance": number,
+"amount": number,
+"business_id": string,
+"campaign_id": string | null,
+"canceled": boolean | null,
+"charge": string | null,
+"created_at": string,
+"credit": number,
+"credit_source": string | null,
+"expires": string,
+"id": string,
+"invoice": string | null,
+"method": string,
+"paid_at": string | null,
+"pix": string | null,
+"rate": string,
+"status": string,
+"subscription": string | null,
+"valid_until": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "prd_ad_orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"prd_ad_book_free":
+{ Args: { "bid": string,"campaign": string,"placement": string }; Returns: {
+              "allowance": number,
+"amount": number,
+"business_id": string,
+"campaign_id": string | null,
+"canceled": boolean | null,
+"charge": string | null,
+"created_at": string,
+"credit": number,
+"credit_source": string | null,
+"expires": string,
+"id": string,
+"invoice": string | null,
+"method": string,
+"paid_at": string | null,
+"pix": string | null,
+"rate": string,
+"status": string,
+"subscription": string | null,
+"valid_until": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "prd_ad_orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"prd_ad_plan":
+{ Args: { "bid": string }; Returns: {
+              "capacity": number,
+"coupons": number,
+"credit": number,
+"discount": number,
+"enabled": boolean,
+"id": string,
+"label": string,
+"prices": (number)[],
+"products": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "prd_ad_rates"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"prd_ad_settle":
+{ Args: { "gross": number,"payment": string,"ref": string,"result": string,"sub": string }; Returns: string
+                           },
+"prd_ad_track":
+{ Args: { "bid": string,"event": string,"item": string,"version": string,"who": string }; Returns: boolean
+                           },
 "prepare_order_charge":
 { Args: { "p_order_id": string,"p_provider": string }; Returns: number
                            },
@@ -1522,12 +2022,19 @@ claim_signup_captcha: { Args: { p_signature: string; p_email: string }; Returns:
 "revoke_role":
 { Args: { "p_reason": string,"p_role": Database["public"]['Enums']["app_role"],"p_user_id": string }; Returns: boolean
                            },
+"route_support_question":
+{ Args: { "p_automatic": boolean,"p_body": string,"p_human_only": boolean,"p_id": string }; Returns: boolean
+                           },
 "save_app_release":
 { Args: { "p_id": string,"p_items": (string)[],"p_publish": boolean,"p_reason": string,"p_title": string,"p_version": string }; Returns: string
                            },
-"save_event_with_banner": { Args: Database["public"]["Functions"]["save_event"]["Args"] & { p_banner_id: string | null }; Returns: { event_id: string; previous_banner: string | null }[] },
 "save_event":
-{ Args: { "p_admission": string,"p_city": string | null,"p_description": string,"p_event_id": string | null,"p_local_start": string,"p_modality": string,"p_online_url": string | null,"p_ticket_url": string | null,"p_time_zone": string,"p_title": string,"p_venue": string | null }; Returns: string
+{ Args: { "p_admission": string,"p_city": string,"p_description": string,"p_event_id": string,"p_local_start": string,"p_modality": string,"p_online_url": string,"p_ticket_url": string,"p_time_zone": string,"p_title": string,"p_venue": string }; Returns: string
+                           },
+"save_event_with_banner":
+{ Args: { "p_admission": string,"p_banner_id": string,"p_city": string,"p_description": string,"p_event_id": string,"p_local_start": string,"p_modality": string,"p_online_url": string,"p_ticket_url": string,"p_time_zone": string,"p_title": string,"p_venue": string }; Returns: {
+              "event_id": string,"previous_banner": string
+            }[]
                            },
 "save_package":
 { Args: { "p_attested"?: boolean,"p_audience": Database["public"]['Enums']["package_audience"],"p_category": string,"p_cover_path": string,"p_description": string,"p_items": Json,"p_package_id": string,"p_price_cents": number,"p_publish": boolean,"p_title": string }; Returns: number
@@ -1541,12 +2048,11 @@ claim_signup_captcha: { Args: { p_signature: string; p_email: string }; Returns:
 "send_message":
 { Args: { "p_attested"?: boolean,"p_body": string,"p_conversation_id": string,"p_media"?: Json,"p_message_id": string,"p_price_cents"?: number }; Returns: string
                            },
-"admin_support_inbox": { Args: { p_filter:string; p_page:number; p_size:number }; Returns: Json },
-"route_support_question": { Args: { p_id:string; p_body:string; p_automatic:boolean; p_human_only:boolean }; Returns: boolean },
-"send_support_question": { Args: { p_id: string; p_body: string; p_automatic: boolean }; Returns: boolean },
-"sofia_support_reply": { Args: { p_message: string; p_answer: string }; Returns: boolean },
 "send_support_message":
 { Args: { "p_body": string,"p_id": string,"p_user_id"?: string }; Returns: undefined
+                           },
+"send_support_question":
+{ Args: { "p_automatic": boolean,"p_body": string,"p_id": string }; Returns: boolean
                            },
 "send_voice_message":
 { Args: { "p_conversation_id": string,"p_message_id": string }; Returns: string
@@ -1581,6 +2087,39 @@ claim_signup_captcha: { Args: { p_signature: string; p_email: string }; Returns:
 "settle_withdrawal":
 { Args: { "p_fee_cents"?: number,"p_id": string,"p_reason"?: string,"p_status": string }; Returns: string
                            },
+"sf_claim_disposal":
+{ Args: { "p_hash": string }; Returns: {
+              "path": string
+            }[]
+                           },
+"sf_domain_blocked":
+{ Args: { "p_domains": (string)[] }; Returns: boolean
+                           },
+"sf_pending_domains":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "domain": string,"total": number
+            }[]
+                           },
+"sf_redis_observe":
+{ Args: { "p_reason": string }; Returns: string
+                           },
+"sf_review_domains":
+{ Args: { "p_domains": (string)[],"p_state": string }; Returns: undefined
+                           },
+"sf_security_feed":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "hits": number,"kind": string,"last_seen": string,"subject": string
+            }[]
+                           },
+"sf_security_maintenance":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"sf_security_signal":
+{ Args: { "p_kind": string,"p_subject": string }; Returns: undefined
+                           },
+"sf_stage_domains":
+{ Args: { "p_domains": (string)[] }; Returns: undefined
+                           },
 "signal_chat_typing":
 { Args: { "p_conversation_id": string,"p_typing": boolean }; Returns: undefined
                            },
@@ -1607,6 +2146,9 @@ claim_signup_captcha: { Args: { p_signature: string; p_email: string }; Returns:
                            },
 "sofia_reserve":
 { Args: { "p_conversation"?: string,"p_creator": string,"p_request": string,"p_retry"?: string }; Returns: Json
+                           },
+"sofia_support_reply":
+{ Args: { "p_answer": string,"p_message": string }; Returns: boolean
                            },
 "staff_can":
 { Args: { "permission": string }; Returns: boolean
